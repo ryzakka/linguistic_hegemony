@@ -11,10 +11,6 @@ import 'game_controller.dart';
 import 'language_contest_card.dart';
 import '../domain/doctrine_balance.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PALET & FORMAT
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _Palette {
   const _Palette._();
 
@@ -35,7 +31,6 @@ class _Palette {
   static const Color positive = Color(0xFF2E7D32);
   static const Color negative = Color(0xFFD32F2F);
   static const Color warning = Color(0xFFEF6C00);
-  static const Color teal = Color(0xFF00796B);
 }
 
 final NumberFormat _compactFmt = NumberFormat.compact();
@@ -43,8 +38,6 @@ final NumberFormat _compactFmt = NumberFormat.compact();
 String _pct(double v, [int digits = 1]) =>
     '${(v * 100).toStringAsFixed(digits)}%';
 
-/// Mengecilkan isi secara otomatis bila ruang kurang tinggi,
-/// sehingga tidak pernah overflow maupun perlu digulir.
 class _FitTop extends StatelessWidget {
   final Widget child;
 
@@ -62,10 +55,6 @@ class _FitTop extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  DIALOG UTAMA — HUD satu layar, tanpa gulir
-// ─────────────────────────────────────────────────────────────────────────────
-
 class CountryDashboardDialog extends ConsumerStatefulWidget {
   final String countryId;
 
@@ -81,12 +70,12 @@ class CountryDashboardDialog extends ConsumerStatefulWidget {
 
 class _CountryDashboardDialogState
     extends ConsumerState<CountryDashboardDialog> {
-  int _mainTab = 0; // mode potret: 0 Peta, 1 Data, 2 Operasi
-  int _dataTab = 0; // tab di panel data
+  int _mainTab = 0;
+  int _dataTab = 0;
 
   @override
   Widget build(BuildContext context) {
-    final gameState = ref.watch(gameControllerProvider);
+    final gameState = ref.watch(techTreeProvider.select((_) => ref.watch(gameControllerProvider)));
     final techNodes = ref.watch(techTreeProvider);
     final controller = ref.read(gameControllerProvider.notifier);
 
@@ -99,7 +88,9 @@ class _CountryDashboardDialogState
     t.isUnlocked &&
         (t.id == 'inst_academic_journals' ||
             t.id == 'inst_code_llm_corpus')) ||
-        gameState.doctrine == LanguageDoctrine.technocratic;
+        gameState.doctrine == LanguageDoctrine.technocratic ||
+        (gameState.writingScript == WritingScript.logographic &&
+            gameState.globalPrestige >= 36.0);
 
     final hasUnTreaty =
     techNodes.any((t) => t.isUnlocked && t.id == 'inst_un_treaty');
@@ -114,6 +105,10 @@ class _CountryDashboardDialogState
     final balance = DoctrineBalance.of(gameState.doctrine);
     final lobbyCost = balance.lobbyCost;
     final coerceCost = balance.coerceCost;
+    final mediaCost = gameState.mediaExpeditionCost;
+    final standardizeCost = gameState.standardizeDialectCost;
+    final playerColor = gameState.playerColor;
+
     final distance = LinguisticMatrix.calculateDistance(
       gameState.playerFamily,
       country.nativeFamily,
@@ -125,7 +120,6 @@ class _CountryDashboardDialogState
     );
     final languageName = gameState.languageName;
 
-    // ── Ukuran: kanvas desain tetap, otomatis mengecil bila layar sempit ──
     final size = MediaQuery.sizeOf(context);
     const inset = 12.0;
     final availW = size.width - inset * 2;
@@ -139,17 +133,21 @@ class _CountryDashboardDialogState
         ? availH.clamp(470.0, 520.0).toDouble()
         : availH.clamp(560.0, 700.0).toDouble();
 
-    // ── Panel ────────────────────────────────────────────────────────────
     final hasRivals = gameState.rivals != null;
     final tabCount = hasRivals ? 5 : 4;
     final int dataTab = _dataTab.clamp(0, tabCount - 1).toInt();
 
-    final mapPanel = _MapPanel(country: country, all: gameState.countries);
-    final kpiGrid = _KpiGrid(country: country);
+    final mapPanel = _MapPanel(
+      country: country,
+      all: gameState.countries,
+      playerColor: playerColor,
+    );
+    final kpiGrid = _KpiGrid(country: country, playerColor: playerColor);
     final dataPanel = _DataPanel(
       country: country,
       ceiling: ceiling,
       languageName: languageName,
+      playerColor: playerColor,
       distance: distance,
       rivals: gameState.rivals,
       history: gameState.history,
@@ -159,6 +157,8 @@ class _CountryDashboardDialogState
     final opsPanel = _OperationsPanel(
       country: country,
       culturalPoints: gameState.culturalPoints,
+      mediaCost: mediaCost,
+      standardizeCost: standardizeCost,
       coerceCost: coerceCost,
       lobbyCost: lobbyCost,
       onResolveCrisis: () => controller.resolveCountryCrisis(country.id),
@@ -257,6 +257,7 @@ class _CountryDashboardDialogState
           _HudHeader(
             country: country,
             diagnostic: diagnostic,
+            playerColor: playerColor,
             compact: !landscape,
             onClose: () => Navigator.of(context).pop(),
           ),
@@ -273,10 +274,6 @@ class _CountryDashboardDialogState
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  KOMPONEN DASAR
-// ─────────────────────────────────────────────────────────────────────────────
 
 class _Card extends StatelessWidget {
   final Widget child;
@@ -408,19 +405,17 @@ class _SegmentedTabs extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  HEADER
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _HudHeader extends StatelessWidget {
   final Country country;
   final String diagnostic;
+  final Color playerColor;
   final bool compact;
   final VoidCallback onClose;
 
   const _HudHeader({
     required this.country,
     required this.diagnostic,
+    required this.playerColor,
     required this.compact,
     required this.onClose,
   });
@@ -436,7 +431,7 @@ class _HudHeader extends StatelessWidget {
       color = _Palette.warning;
       icon = Icons.warning_amber_rounded;
     } else {
-      color = _Palette.teal;
+      color = Color.lerp(playerColor, Colors.black, 0.20)!;
       icon = Icons.insights_rounded;
     }
 
@@ -451,10 +446,13 @@ class _HudHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF334155), _Palette.inkDeep],
+                colors: [
+                  Color.lerp(playerColor, _Palette.inkDeep, 0.35)!,
+                  _Palette.inkDeep,
+                ],
               ),
               borderRadius: BorderRadius.circular(10),
             ),
@@ -532,15 +530,16 @@ class _HudHeader extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PETA (dengan lencana overlay) + KPI
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _MapPanel extends StatelessWidget {
   final Country country;
   final List<Country> all;
+  final Color playerColor;
 
-  const _MapPanel({required this.country, required this.all});
+  const _MapPanel({
+    required this.country,
+    required this.all,
+    required this.playerColor,
+  });
 
   Widget _onMap(Widget child) => DecoratedBox(
     decoration: BoxDecoration(
@@ -553,6 +552,7 @@ class _MapPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resistanceHot = country.isCoerced || country.resistanceStage >= 2;
+    final lightTint = Color.lerp(Colors.white, playerColor, 0.25)!;
 
     return Container(
       decoration: BoxDecoration(
@@ -571,10 +571,13 @@ class _MapPanel extends StatelessWidget {
         children: [
           Positioned.fill(
             child: CustomPaint(
-              painter: _CountryMapPainter(country: country, all: all),
+              painter: _CountryMapPainter(
+                country: country,
+                all: all,
+                playerColor: playerColor,
+              ),
             ),
           ),
-          // Lencana atas
           Positioned(
             top: 8,
             left: 8,
@@ -610,7 +613,6 @@ class _MapPanel extends StatelessWidget {
               ],
             ),
           ),
-          // Info bawah
           Positioned(
             left: 8,
             right: 8,
@@ -630,8 +632,8 @@ class _MapPanel extends StatelessWidget {
                           height: 6,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(3),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFCFE8E5), _Palette.teal],
+                            gradient: LinearGradient(
+                              colors: [lightTint, playerColor],
                             ),
                           ),
                         ),
@@ -700,8 +702,9 @@ class _MapPanel extends StatelessWidget {
 
 class _KpiGrid extends StatelessWidget {
   final Country country;
+  final Color playerColor;
 
-  const _KpiGrid({required this.country});
+  const _KpiGrid({required this.country, required this.playerColor});
 
   @override
   Widget build(BuildContext context) {
@@ -747,7 +750,7 @@ class _KpiGrid extends StatelessWidget {
                     icon: Icons.school_rounded,
                     value: _compactFmt.format(country.deepSpeakers),
                     caption: 'Fasih · ${_pct(country.deepFluencyRatio)}',
-                    color: _Palette.native,
+                    color: playerColor,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -841,14 +844,11 @@ class _KpiTile extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PANEL DATA BERTAB (Penutur · Dinamika · Struktur · Sejarah · Lawan)
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _DataPanel extends StatelessWidget {
   final Country country;
   final double ceiling;
   final String languageName;
+  final Color playerColor;
   final num distance;
   final RivalWorld? rivals;
   final List<HistoricalSnapshot> history;
@@ -859,6 +859,7 @@ class _DataPanel extends StatelessWidget {
     required this.country,
     required this.ceiling,
     required this.languageName,
+    required this.playerColor,
     required this.distance,
     required this.rivals,
     required this.history,
@@ -883,14 +884,19 @@ class _DataPanel extends StatelessWidget {
           country: country,
           ceiling: ceiling,
           languageName: languageName,
+          playerColor: playerColor,
           rivals: rivals,
         );
         break;
       case 2:
-        content = _StructureView(country: country, distance: distance);
+        content = _StructureView(
+          country: country,
+          distance: distance,
+          playerColor: playerColor,
+        );
         break;
       case 3:
-        content = _TimelineView(history: history);
+        content = _TimelineView(history: history, playerColor: playerColor);
         break;
       case 4:
         content = _FitTop(
@@ -898,11 +904,12 @@ class _DataPanel extends StatelessWidget {
             country: country,
             rivals: rivals!,
             languageName: languageName,
+            playerColor: playerColor,
           ),
         );
         break;
       default:
-        content = _SpeakersView(country: country);
+        content = _SpeakersView(country: country, playerColor: playerColor);
     }
 
     return _Card(
@@ -998,12 +1005,11 @@ class _ChipTabs extends StatelessWidget {
   }
 }
 
-// ── Tab 1: Penutur (donut + legenda) ────────────────────────────────────────
-
 class _SpeakersView extends StatelessWidget {
   final Country country;
+  final Color playerColor;
 
-  const _SpeakersView({required this.country});
+  const _SpeakersView({required this.country, required this.playerColor});
 
   @override
   Widget build(BuildContext context) {
@@ -1032,7 +1038,7 @@ class _SpeakersView extends StatelessWidget {
           share: share(country.fluentSpeakers),
         ),
         _StatRow(
-          color: _Palette.native,
+          color: playerColor,
           label: 'Penutur Asli (L1)',
           value: _compactFmt.format(country.nativeSpeakers),
           share: share(country.nativeSpeakers),
@@ -1052,8 +1058,11 @@ class _SpeakersView extends StatelessWidget {
               duration: const Duration(milliseconds: 800),
               curve: Curves.easeOutCubic,
               builder: (context, p, _) => CustomPaint(
-                painter:
-                _PopulationDonutPainter(country: country, progress: p),
+                painter: _PopulationDonutPainter(
+                  country: country,
+                  nativeColor: playerColor,
+                  progress: p,
+                ),
               ),
             ),
           ),
@@ -1185,18 +1194,18 @@ class _StatRow extends StatelessWidget {
   }
 }
 
-// ── Tab 2: Dinamika (bar progres + perlawanan) ──────────────────────────────
-
 class _DynamicsView extends StatelessWidget {
   final Country country;
   final double ceiling;
   final String languageName;
+  final Color playerColor;
   final RivalWorld? rivals;
 
   const _DynamicsView({
     required this.country,
     required this.ceiling,
     required this.languageName,
+    required this.playerColor,
     required this.rivals,
   });
 
@@ -1216,7 +1225,7 @@ class _DynamicsView extends StatelessWidget {
           _MarkerBar(
             title: 'Kefasihan mendalam (Fasih + L1)',
             ratio: country.deepFluencyRatio,
-            color: _Palette.native,
+            color: playerColor,
             markers: const [
               (0.38, 'Sekutu 38%'),
               (0.50, 'Dominan 50%'),
@@ -1453,13 +1462,16 @@ class _MiniMetricBar extends StatelessWidget {
   }
 }
 
-// ── Tab 3: Struktur (radar + profil) ────────────────────────────────────────
-
 class _StructureView extends StatelessWidget {
   final Country country;
   final num distance;
+  final Color playerColor;
 
-  const _StructureView({required this.country, required this.distance});
+  const _StructureView({
+    required this.country,
+    required this.distance,
+    required this.playerColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1478,7 +1490,11 @@ class _StructureView extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, t, _) => CustomPaint(
         size: Size.infinite,
-        painter: _RadarPainter(axes: axes, progress: t),
+        painter: _RadarPainter(
+          axes: axes,
+          accentColor: playerColor,
+          progress: t,
+        ),
       ),
     );
 
@@ -1574,8 +1590,6 @@ class _FactRow extends StatelessWidget {
   }
 }
 
-// ── Tab 4: Sejarah global (interaktif) ──────────────────────────────────────
-
 class _SeriesDef {
   final String label;
   final Color color;
@@ -1584,16 +1598,17 @@ class _SeriesDef {
   const _SeriesDef(this.label, this.color, this.selector);
 }
 
-final List<_SeriesDef> _timelineSeries = [
+List<_SeriesDef> _buildTimelineSeries(Color playerColor) => [
   _SeriesDef('Paparan', const Color(0xFFF59E0B), (s) => s.exposureRatio),
-  _SeriesDef('Fasih + L1', const Color(0xFF16A34A), (s) => s.deepFluencyRatio),
+  _SeriesDef('Fasih + L1', playerColor, (s) => s.deepFluencyRatio),
   _SeriesDef('Riset AI', const Color(0xFFE53935), (s) => s.aiProgress),
 ];
 
 class _TimelineView extends StatefulWidget {
   final List<HistoricalSnapshot> history;
+  final Color playerColor;
 
-  const _TimelineView({required this.history});
+  const _TimelineView({required this.history, required this.playerColor});
 
   @override
   State<_TimelineView> createState() => _TimelineViewState();
@@ -1616,22 +1631,23 @@ class _TimelineViewState extends State<_TimelineView> {
   @override
   Widget build(BuildContext context) {
     final history = widget.history;
+    final series = _buildTimelineSeries(widget.playerColor);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            for (var i = 0; i < _timelineSeries.length; i++) ...[
+            for (var i = 0; i < series.length; i++) ...[
               if (i > 0) const SizedBox(width: 6),
               Flexible(
                 child: _LegendToggle(
-                  label: _timelineSeries[i].label,
-                  color: _timelineSeries[i].color,
+                  label: series[i].label,
+                  color: series[i].color,
                   active: !_hidden.contains(i),
                   onTap: () => setState(() {
                     if (!_hidden.remove(i)) {
-                      if (_hidden.length < _timelineSeries.length - 1) {
+                      if (_hidden.length < series.length - 1) {
                         _hidden.add(i);
                       }
                     }
@@ -1667,6 +1683,7 @@ class _TimelineViewState extends State<_TimelineView> {
                   size: Size(c.maxWidth, c.maxHeight),
                   painter: _TimelinePainter(
                     history: history,
+                    series: series,
                     hidden: _hidden,
                     hover: _hover,
                   ),
@@ -1745,13 +1762,11 @@ class _LegendToggle extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  OPERASI — kisi kartu aksi yang mengisi tinggi tersedia
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _OperationsPanel extends StatelessWidget {
   final Country country;
   final num culturalPoints;
+  final int mediaCost;
+  final int standardizeCost;
   final int coerceCost;
   final int lobbyCost;
   final String? mediaBlockReason;
@@ -1765,6 +1780,8 @@ class _OperationsPanel extends StatelessWidget {
   const _OperationsPanel({
     required this.country,
     required this.culturalPoints,
+    required this.mediaCost,
+    required this.standardizeCost,
     required this.coerceCost,
     required this.lobbyCost,
     required this.mediaBlockReason,
@@ -1821,10 +1838,11 @@ class _OperationsPanel extends StatelessWidget {
           title: 'Ekspedisi Media',
           subtitle:
           mediaBlockReason ?? '25 hari · dorong penutur harian secara damai',
-          cost: 8,
+          cost: mediaCost,
           color: const Color(0xFF0288D1),
-          enabled:
-          culturalPoints >= 8 && !busy && mediaBlockReason == null,
+          enabled: culturalPoints >= mediaCost &&
+              !busy &&
+              mediaBlockReason == null,
           onTap: onBoostMedia,
         ),
         tile(
@@ -1842,9 +1860,11 @@ class _OperationsPanel extends StatelessWidget {
           icon: Icons.verified_rounded,
           title: 'Sertifikasi Baku',
           subtitle: '25 hari · ubah penutur ke Fasih, cegah kreol',
-          cost: 7,
+          cost: standardizeCost,
           color: const Color(0xFFF59E0B),
-          enabled: culturalPoints >= 7 && !busy && country.passiveLearners > 0,
+          enabled: culturalPoints >= standardizeCost &&
+              !busy &&
+              country.passiveLearners > 0,
           onTap: onStandardize,
         ),
         tile(
@@ -2114,7 +2134,6 @@ class _OpTile extends StatelessWidget {
                 ],
               );
             }
-            // Ruang sempit: skala turun otomatis, tanpa overflow
             return FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.topLeft,
@@ -2134,19 +2153,19 @@ class _OpTile extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PAINTER
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _CountryMapPainter extends CustomPainter {
   final Country country;
   final List<Country> all;
+  final Color playerColor;
 
-  _CountryMapPainter({required this.country, required this.all});
+  _CountryMapPainter({
+    required this.country,
+    required this.all,
+    required this.playerColor,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Latar laut
     final bg = Rect.fromLTWH(0, 0, size.width, size.height);
     canvas.drawRect(
       bg,
@@ -2160,7 +2179,6 @@ class _CountryMapPainter extends CustomPainter {
     canvas.save();
     canvas.clipRect(bg);
 
-    // Bounding box negara terpilih
     double minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
     for (final poly in country.polygons) {
       for (final p in poly) {
@@ -2178,7 +2196,6 @@ class _CountryMapPainter extends CustomPainter {
     final spanLon = max(maxLon - minLon, 5.0);
     final cLat = (minLat + maxLat) / 2;
     final cLon = (minLon + maxLon) / 2;
-    // Beri ruang konteks di sekeliling
     final scale =
     min(size.width / (spanLon * 1.55), size.height / (spanLat * 1.55));
 
@@ -2202,7 +2219,6 @@ class _CountryMapPainter extends CustomPainter {
       return path;
     }
 
-    // Grid graticule tipis
     final gridPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.55)
       ..strokeWidth = 0.8;
@@ -2227,7 +2243,6 @@ class _CountryMapPainter extends CustomPainter {
       ..strokeWidth = 1.1
       ..strokeJoin = StrokeJoin.round;
 
-    // 1) Negara lain
     for (final c in all) {
       if (c.id == country.id) continue;
       final path = pathFor(c);
@@ -2236,15 +2251,11 @@ class _CountryMapPainter extends CustomPainter {
       canvas.drawPath(path, borderPaint);
     }
 
-    // 2) Negara terpilih
     final selPath = pathFor(country);
-    final intensity = pow(country.adoptionRatio.clamp(0.0, 1.0), 0.6)
-        .toDouble();
-    final fill = Color.lerp(
-      const Color(0xFFCFE8E5),
-      _Palette.teal,
-      intensity,
-    )!;
+    final intensity =
+    pow(country.adoptionRatio.clamp(0.0, 1.0), 0.6).toDouble();
+    final lightTint = Color.lerp(Colors.white, playerColor, 0.22)!;
+    final fill = Color.lerp(lightTint, playerColor, intensity)!;
     canvas.drawShadow(selPath, Colors.black.withValues(alpha: 0.5), 3, false);
     canvas.drawPath(selPath, Paint()..color = fill);
     canvas.drawPath(
@@ -2256,7 +2267,6 @@ class _CountryMapPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    // 3) Label tetangga
     for (final c in all) {
       if (!neighborIds.contains(c.id)) continue;
       final pos = proj(c.labelCoord[0], c.labelCoord[1]);
@@ -2273,14 +2283,13 @@ class _CountryMapPainter extends CustomPainter {
       );
     }
 
-    // 4) Pin negara terpilih
     final pin = proj(country.labelCoord[0], country.labelCoord[1]);
     canvas.drawCircle(
       pin,
       9,
       Paint()..color = Colors.white.withValues(alpha: 0.9),
     );
-    canvas.drawCircle(pin, 5, Paint()..color = _Palette.negative);
+    canvas.drawCircle(pin, 5, Paint()..color = playerColor);
     final label = TextPainter(
       text: TextSpan(
         text: country.name,
@@ -2308,7 +2317,6 @@ class _CountryMapPainter extends CustomPainter {
 
     canvas.restore();
 
-    // Bingkai tipis
     canvas.drawRect(
       bg.deflate(0.5),
       Paint()
@@ -2327,15 +2335,21 @@ class _CountryMapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CountryMapPainter old) =>
-      old.country != country || old.all != all;
+      old.country != country ||
+          old.all != all ||
+          old.playerColor != playerColor;
 }
-
 
 class _PopulationDonutPainter extends CustomPainter {
   final Country country;
+  final Color nativeColor;
   final double progress;
 
-  _PopulationDonutPainter({required this.country, this.progress = 1.0});
+  _PopulationDonutPainter({
+    required this.country,
+    required this.nativeColor,
+    this.progress = 1.0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2360,7 +2374,7 @@ class _PopulationDonutPainter extends CustomPainter {
       ((country.unawarePopulation / total) * 2 * pi, _Palette.unaware),
       ((country.passiveLearners / total) * 2 * pi, _Palette.passive),
       ((country.fluentSpeakers / total) * 2 * pi, _Palette.fluent),
-      ((country.nativeSpeakers / total) * 2 * pi, _Palette.native),
+      ((country.nativeSpeakers / total) * 2 * pi, nativeColor),
     ];
     final visibleCount = segments.where((s) => s.$1 > 0).length;
     final gap = visibleCount > 1 ? 0.04 : 0.0;
@@ -2392,15 +2406,21 @@ class _PopulationDonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PopulationDonutPainter old) =>
-      old.progress != progress || old.country != country;
+      old.progress != progress ||
+          old.country != country ||
+          old.nativeColor != nativeColor;
 }
-
 
 class _RadarPainter extends CustomPainter {
   final List<(String, double)> axes;
+  final Color accentColor;
   final double progress;
 
-  _RadarPainter({required this.axes, required this.progress});
+  _RadarPainter({
+    required this.axes,
+    required this.accentColor,
+    required this.progress,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2440,24 +2460,25 @@ class _RadarPainter extends CustomPainter {
     data.close();
     canvas.drawPath(
       data,
-      Paint()..color = _Palette.teal.withValues(alpha: 0.22),
+      Paint()..color = accentColor.withValues(alpha: 0.22),
     );
     canvas.drawPath(
       data,
       Paint()
-        ..color = _Palette.teal
+        ..color = accentColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.2
         ..strokeJoin = StrokeJoin.round,
     );
 
+    final deepAccent = Color.lerp(accentColor, Colors.black, 0.25)!;
+
     for (var i = 0; i < n; i++) {
       final double v = axes[i].$2.clamp(0.0, 1.0).toDouble();
       final p = pt(i, v * progress);
       canvas.drawCircle(p, 4, Paint()..color = Colors.white);
-      canvas.drawCircle(p, 3, Paint()..color = _Palette.teal);
+      canvas.drawCircle(p, 3, Paint()..color = accentColor);
 
-      // Label sumbu + nilai
       final tp = TextPainter(
         text: TextSpan(
           children: [
@@ -2471,10 +2492,10 @@ class _RadarPainter extends CustomPainter {
             ),
             TextSpan(
               text: '${(v * 100).round()}%',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w900,
-                color: _Palette.teal,
+                color: deepAccent,
               ),
             ),
           ],
@@ -2494,17 +2515,20 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RadarPainter old) =>
-      old.progress != progress || old.axes != axes;
+      old.progress != progress ||
+          old.axes != axes ||
+          old.accentColor != accentColor;
 }
-
 
 class _TimelinePainter extends CustomPainter {
   final List<HistoricalSnapshot> history;
+  final List<_SeriesDef> series;
   final Set<int> hidden;
   final int? hover;
 
   _TimelinePainter({
     required this.history,
+    required this.series,
     required this.hidden,
     required this.hover,
   });
@@ -2541,7 +2565,6 @@ class _TimelinePainter extends CustomPainter {
       tp.paint(canvas, Offset(chart.left - tp.width - 6, y - tp.height / 2));
     }
 
-    // Label sumbu X
     void xLabel(String text, double x, {bool alignRight = false}) {
       final tp = TextPainter(
         text: TextSpan(
@@ -2565,9 +2588,9 @@ class _TimelinePainter extends CustomPainter {
     double yAt(double v) =>
         chart.bottom - v.clamp(0.0, 1.0).toDouble() * chart.height;
 
-    for (var s = 0; s < _timelineSeries.length; s++) {
+    for (var s = 0; s < series.length; s++) {
       if (hidden.contains(s)) continue;
-      final def = _timelineSeries[s];
+      final def = series[s];
       final path = Path();
       Offset last = Offset.zero;
       for (var i = 0; i < history.length; i++) {
@@ -2609,7 +2632,6 @@ class _TimelinePainter extends CustomPainter {
       canvas.drawCircle(last, 3, Paint()..color = def.color);
     }
 
-    // Penunjuk (tooltip) saat disentuh
     final h = hover;
     if (h != null && h >= 0 && h < history.length) {
       final x = xAt(h);
@@ -2622,9 +2644,9 @@ class _TimelinePainter extends CustomPainter {
       );
 
       final lines = <(String, Color)>[];
-      for (var s = 0; s < _timelineSeries.length; s++) {
+      for (var s = 0; s < series.length; s++) {
         if (hidden.contains(s)) continue;
-        final def = _timelineSeries[s];
+        final def = series[s];
         final v = def.selector(history[h]);
         canvas.drawCircle(
           Offset(x, yAt(v)),

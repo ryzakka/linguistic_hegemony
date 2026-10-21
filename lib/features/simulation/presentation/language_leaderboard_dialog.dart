@@ -4,10 +4,6 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../domain/country.dart';
 import '../domain/game_state.dart';
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PALET & FORMAT
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _Palette {
   const _Palette._();
 
@@ -17,11 +13,6 @@ class _Palette {
   static const Color faint = Color(0xFF94A3B8);
   static const Color line = Color(0xFFE2E8F0);
   static const Color surface = Color(0xFFF1F5F9);
-
-  static const Color player = Color(0xFF43A047);
-  static const Color playerDeep = Color(0xFF1B5E20);
-  static const Color playerText = Color(0xFF2E7D32);
-  static const Color playerFill = Color(0xFFE8F5E9);
 
   static const Color gold = Color(0xFFFFB300);
   static const Color silver = Color(0xFF90A4AE);
@@ -34,7 +25,6 @@ final NumberFormat _compactFmt = NumberFormat.compact();
 
 String _pct(double v) => '${(v * 100).toStringAsFixed(1)}%';
 
-/// Warna blok bahasa; selaras dengan pewarnaan mode "Blok Regional" di peta.
 Color _blocColor(LinguaFrancaBloc bloc) {
   switch (bloc) {
     case LinguaFrancaBloc.anglophone:
@@ -54,7 +44,6 @@ Color _blocColor(LinguaFrancaBloc bloc) {
   }
 }
 
-/// Satu entri peringkat yang sudah siap tampil.
 class _Entry {
   final int rank;
   final String name;
@@ -75,7 +64,6 @@ class _Entry {
   });
 }
 
-/// Mengecilkan isi otomatis bila ruang kurang, tanpa overflow/gulir.
 class _FitLeft extends StatelessWidget {
   final Widget child;
 
@@ -93,10 +81,6 @@ class _FitLeft extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  DIALOG — HUD satu layar, tanpa gulir
-// ─────────────────────────────────────────────────────────────────────────────
-
 class LanguageLeaderboardDialog extends StatefulWidget {
   final GameState gameState;
 
@@ -108,15 +92,14 @@ class LanguageLeaderboardDialog extends StatefulWidget {
 }
 
 class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
-  int _tab = 0; // mode potret: 0 Peringkat, 1 Grafik
+  int _tab = 0;
 
   List<_Entry> _buildEntries(GameState gameState) {
     final totalPop = gameState.totalGlobalPopulation;
     final rivals = gameState.rivals;
 
-    final playerKey = '${gameState.languageName} (Bahasa Anda)';
-    // Fasih + asli, sama dengan syarat kemenangan dan dengan cara bahasa
-    // pesaing dihitung (fraksi warga yang fasih).
+    final playerKey =
+        '${gameState.languageName} [${gameState.identityBadge}]';
     final Map<String, int> standings = {
       playerKey: gameState.totalFluentAndNative,
     };
@@ -137,7 +120,6 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
               : 'Prestise ${lang.prestige.round()}';
         }
       } else {
-        // Cadangan bila data pesaing belum tersedia (simpanan lama).
         blocSpeakers = 0;
         for (final c
         in gameState.countries.where((c) => c.regionalBloc == bloc)) {
@@ -166,7 +148,7 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
           ratio: ratioOf(sorted[i].value),
           isPlayer: sorted[i].key == playerKey,
           color: sorted[i].key == playerKey
-              ? _Palette.player
+              ? gameState.playerColor
               : (barColors[sorted[i].key] ?? const Color(0xFF0288D1)),
           trend: trendByName[sorted[i].key],
         ),
@@ -198,6 +180,7 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
       total: entries.length,
       ratio: player.ratio,
       languageName: gameState.languageName,
+      playerColor: gameState.playerColor,
     );
 
     Widget body;
@@ -294,10 +277,6 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  KOMPONEN UMUM
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _Card extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -386,10 +365,6 @@ class _SegmentedTabs extends StatelessWidget {
     );
   }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  HEADER & RINGKASAN
-// ─────────────────────────────────────────────────────────────────────────────
 
 class _Header extends StatelessWidget {
   final bool compact;
@@ -484,37 +459,39 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// Strip ringkas (mode potret): posisi bahasa pemain di antara poros bahasa.
 class _PlayerSummary extends StatelessWidget {
   final int rank;
   final int total;
   final double ratio;
   final String languageName;
+  final Color playerColor;
 
   const _PlayerSummary({
     required this.rank,
     required this.total,
     required this.ratio,
     required this.languageName,
+    required this.playerColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final isLeader = rank == 1;
+    final deep = Color.lerp(playerColor, Colors.black, 0.35)!;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: _Palette.playerFill,
+        color: playerColor.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _Palette.player.withValues(alpha: 0.35)),
+        border: Border.all(color: playerColor.withValues(alpha: 0.45)),
       ),
       child: Row(
         children: [
           Icon(
             isLeader ? Icons.military_tech_rounded : Icons.flag_rounded,
             size: 18,
-            color: _Palette.playerText,
+            color: deep,
           ),
           const SizedBox(width: 7),
           Expanded(
@@ -524,10 +501,10 @@ class _PlayerSummary extends StatelessWidget {
                   : '$languageName di posisi #$rank dari $total',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
-                color: _Palette.playerDeep,
+                color: deep,
               ),
             ),
           ),
@@ -535,7 +512,7 @@ class _PlayerSummary extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
-              color: _Palette.player,
+              color: playerColor,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
@@ -553,10 +530,6 @@ class _PlayerSummary extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  DAFTAR PERINGKAT (baris mengisi tinggi yang tersedia)
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _RankList extends StatelessWidget {
   final List<_Entry> entries;
 
@@ -564,7 +537,6 @@ class _RankList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Skala bilah relatif terhadap pemimpin agar perbedaan terlihat jelas.
     final maxRatio =
     entries.fold<double>(0.0, (m, e) => max(m, e.ratio)).clamp(0.01, 1.0);
 
@@ -599,7 +571,7 @@ class _RankRow extends StatelessWidget {
       case 3:
         return _Palette.bronze;
       default:
-        return entry.isPlayer ? _Palette.player : _Palette.neutralRank;
+        return entry.isPlayer ? entry.color : _Palette.neutralRank;
     }
   }
 
@@ -607,8 +579,8 @@ class _RankRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final medal = e.rank <= 3 || e.isPlayer;
+    final playerDeep = Color.lerp(e.color, Colors.black, 0.35)!;
 
-    // Muncul bertahap: baris lebih bawah sedikit lebih lambat.
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: Duration(milliseconds: 300 + (e.rank - 1) * 50),
@@ -623,10 +595,10 @@ class _RankRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
-          color: e.isPlayer ? _Palette.playerFill : Colors.white,
+          color: e.isPlayer ? e.color.withValues(alpha: 0.12) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: e.isPlayer ? _Palette.player : _Palette.line,
+            color: e.isPlayer ? e.color : _Palette.line,
             width: e.isPlayer ? 1.8 : 1.0,
           ),
         ),
@@ -675,15 +647,13 @@ class _RankRow extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w900,
-                              color: e.isPlayer
-                                  ? _Palette.playerDeep
-                                  : _Palette.ink,
+                              color: e.isPlayer ? playerDeep : _Palette.ink,
                             ),
                           ),
                         ),
                         if (e.isPlayer) ...[
                           const SizedBox(width: 5),
-                          _MiniBadge(label: 'ANDA', color: _Palette.player),
+                          _MiniBadge(label: 'ANDA', color: e.color),
                         ],
                         if (!e.isPlayer && e.trend != null) ...[
                           const SizedBox(width: 5),
@@ -711,7 +681,7 @@ class _RankRow extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w900,
-                    color: e.isPlayer ? _Palette.playerText : _Palette.ink,
+                    color: e.isPlayer ? playerDeep : _Palette.ink,
                     height: 1.1,
                   ),
                 ),
@@ -801,10 +771,6 @@ class _RatioBar extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  PANEL GRAFIK (donut pangsa + statistik)
-// ─────────────────────────────────────────────────────────────────────────────
-
 class _InsightPanel extends StatelessWidget {
   final List<_Entry> entries;
   final _Entry player;
@@ -822,15 +788,15 @@ class _InsightPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final leader = entries.first;
     final second = entries.length > 1 ? entries[1] : null;
+    final playerDeep = Color.lerp(player.color, Colors.black, 0.25)!;
 
-    // Selisih penting: jarak ke pemimpin, atau keunggulan atas peringkat 2.
     final String gapLabel;
     final String gapValue;
     final Color gapColor;
     if (player.rank == 1 && second != null) {
       gapLabel = 'Unggul atas #2';
       gapValue = '+${_compactFmt.format(player.value - second.value)}';
-      gapColor = _Palette.playerText;
+      gapColor = playerDeep;
     } else {
       gapLabel = 'Selisih ke #1';
       gapValue = '-${_compactFmt.format(max(0, leader.value - player.value))}';
@@ -916,10 +882,10 @@ class _InsightPanel extends StatelessWidget {
                               ),
                               Text(
                                 '#${player.rank}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 28,
                                   fontWeight: FontWeight.w900,
-                                  color: _Palette.playerText,
+                                  color: playerDeep,
                                   height: 1.1,
                                 ),
                               ),

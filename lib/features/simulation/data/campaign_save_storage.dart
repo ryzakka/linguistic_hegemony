@@ -27,8 +27,6 @@ class SavedCampaignSummary {
 class CampaignSaveStorage {
   static const String _fileName = 'linguistic_hegemony_autosave.json';
 
-  /// Berkas simpanan di folder dokumen aplikasi (tidak dibersihkan OS
-  /// seperti folder sementara/cache).
   static Future<File> _file() async {
     final dir = await getApplicationDocumentsDirectory();
     return File('${dir.path}/$_fileName');
@@ -48,6 +46,7 @@ class CampaignSaveStorage {
         'doctrine': state.doctrine.name,
         'writingScript': state.writingScript.name,
         'phonologyStyle': state.phonologyStyle.name,
+        'playerColorValue': state.playerColorValue,
         'difficulty': state.difficulty,
         'culturalPoints': state.culturalPoints,
         'currentDate': state.currentDate.toIso8601String(),
@@ -88,7 +87,6 @@ class CampaignSaveStorage {
         'infectedMilestones': infectedMilestones,
         'fluencyMilestones': fluencyMilestones,
         'history': state.history.map((h) => h.toJson()).toList(),
-        // BARU: status bahasa-bahasa pesaing & pangsa penutur per negara
         'rivals': state.rivals?.toJson(),
         'countries': state.countries
             .map((c) => {
@@ -226,14 +224,14 @@ class CampaignSaveStorage {
           (e) => e.name == map['phonologyStyle'],
       orElse: () => PhonologyStyle.analyticIsolating,
     );
+    final playerColorValue =
+        (map['playerColorValue'] as num?)?.toInt() ?? 0xFF00ADB5;
 
-    // Simpanan lama (tanpa data pesaing) otomatis memakai kondisi awal.
     final restoredRivals = RivalWorld.fromJson(
       map['rivals'] as Map<String, dynamic>?,
       restoredCountries,
     );
 
-    // Pusat pemain; simpanan lama memakai negara dengan penutur terbanyak.
     String? hubId = map['playerHubId'] as String?;
     if (hubId == null) {
       int bestSpeakers = 0;
@@ -251,7 +249,7 @@ class CampaignSaveStorage {
     final restoredCooldown = <String, int>{};
     (map['wingRegionCooldown'] as Map<String, dynamic>? ?? {})
         .forEach((k, v) => restoredCooldown[k] = (v as num).toInt());
-    // Sidang dewan yang sedang berjalan.
+
     CouncilResolution? restoredResolution;
     final rawRes = map['activeResolution'];
     if (rawRes is Map<String, dynamic> &&
@@ -283,6 +281,7 @@ class CampaignSaveStorage {
       doctrine: doctrine,
       writingScript: script,
       phonologyStyle: phonology,
+      playerColorValue: playerColorValue,
       difficulty: map['difficulty'] as String? ?? 'Normal',
       culturalPoints: (map['culturalPoints'] as num?)?.toInt() ?? 15,
       currentDate: DateTime.tryParse(map['currentDate'] as String? ?? '') ??

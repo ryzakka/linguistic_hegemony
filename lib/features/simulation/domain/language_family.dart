@@ -1,3 +1,17 @@
+import 'package:flutter/material.dart';
+
+/// Palet 8 warna identitas bahasa pemain yang bisa dipilih saat Setup Awal.
+const List<(String, Color)> kPlayerColorPalette = [
+  ('Zamrud Nusantara', Color(0xFF00ADB5)),
+  ('Merah Imperium', Color(0xFFE53935)),
+  ('Biru Samudra', Color(0xFF1E88E5)),
+  ('Ungu Byzantium', Color(0xFF8E24AA)),
+  ('Emas Surya', Color(0xFFF59E0B)),
+  ('Hijau Khatulistiwa', Color(0xFF2E7D32)),
+  ('Koral Tropis', Color(0xFFFF6D00)),
+  ('Indigo Kosmik', Color(0xFF3949AB)),
+];
+
 enum LanguageFamily {
   austronesian,
   indoEuroWest,
@@ -20,11 +34,11 @@ enum LanguageDoctrine {
   imperialDecree,
 }
 
-/// BARU (#3): Pilihan Sistem Aksara di Conlang Studio
+/// Pilihan Sistem Aksara di Conlang Studio
 enum WritingScript {
-  phonemicAlphabet, // Alfabet Fonemis (Daya Tular +6, Risiko Kreol +4)
-  abugidaSyllabary, // Aksara Silabis/Abugida (Seimbang: Daya Tular +3, Prestise +4)
-  logographic,      // Aksara Logografis/Ideogram (Prestise +8, Risiko Kreol -8, Daya Tular -3)
+  phonemicAlphabet, // Alfabet Fonemis
+  abugidaSyllabary, // Aksara Silabis/Abugida
+  logographic,      // Aksara Logografis/Ideogram
 }
 
 extension WritingScriptExt on WritingScript {
@@ -39,23 +53,35 @@ extension WritingScriptExt on WritingScript {
     }
   }
 
+  /// Glif singkat yang tampil di HUD, lencana pangkalan, dan peta.
+  String get badgeGlyph {
+    switch (this) {
+      case WritingScript.phonemicAlphabet:
+        return 'Aa';
+      case WritingScript.abugidaSyllabary:
+        return '☸';
+      case WritingScript.logographic:
+        return '字';
+    }
+  }
+
   String get effectText {
     switch (this) {
       case WritingScript.phonemicAlphabet:
-        return '+6 Daya Tular, +4 Risiko Kreol (Mudah diketik & cepat viral)';
+        return '+6 Daya Tular, +25% sebaran di negara digital tinggi & diskon Ekspedisi Media (6 CIP), namun +20% laju kreol.';
       case WritingScript.abugidaSyllabary:
-        return '+3 Daya Tular, +4 Prestise (Harmoni estetika & fonetik)';
+        return '+3 Daya Tular, +4 Prestise, +15% konversi Fasih & lobi/gelembung purisme 1,5x lebih ampuh meredam nasionalisme.';
       case WritingScript.logographic:
-        return '+8 Prestise, -8 Risiko Kreol, -3 Daya Tular (Kuat secara filosofis)';
+        return '+8 Prestise, -8 Risiko Kreol, kebal Krisis Mutasi Pijin Liar, syarat Tier-1 turun -8 & Sertifikasi Baku hemat (5 CIP).';
     }
   }
 }
 
-/// BARU (#3): Pilihan Struktur Fonologi & Morfologi di Conlang Studio
+/// Pilihan Struktur Fonologi & Morfologi di Conlang Studio
 enum PhonologyStyle {
-  analyticIsolating,   // Isolatif Analitik (Daya Tular +5, Dominasi +2)
-  harmonicAgglutinative, // Aglutinatif Harmonis (Prestise +5, Risiko Kreol -5)
-  tonalMelodic,        // Tonal Melodis (Dominasi L1 +6, Prestise +3, Daya Tular -2)
+  analyticIsolating,    // Isolatif Analitik
+  harmonicAgglutinative, // Aglutinatif Harmonis
+  tonalMelodic,         // Tonal Melodis
 }
 
 extension PhonologyStyleExt on PhonologyStyle {
@@ -70,14 +96,26 @@ extension PhonologyStyleExt on PhonologyStyle {
     }
   }
 
+  /// Simbol gelombang suara singkat untuk HUD.
+  String get waveBadge {
+    switch (this) {
+      case PhonologyStyle.analyticIsolating:
+        return '∿';
+      case PhonologyStyle.harmonicAgglutinative:
+        return '≋';
+      case PhonologyStyle.tonalMelodic:
+        return '♪';
+    }
+  }
+
   String get effectText {
     switch (this) {
       case PhonologyStyle.analyticIsolating:
-        return '+5 Daya Tular, +2 Dominasi (Tanpa imbuhan rumit)';
+        return '+5 Daya Tular, +20% pertumbuhan pemula harian & Ekspedisi Media menjangkau 15.000 penutur awal.';
       case PhonologyStyle.harmonicAgglutinative:
-        return '+5 Prestise, -5 Risiko Kreol (Imbuhan sistematis & teratur)';
+        return '+5 Prestise, -5 Risiko Kreol, +20% konversi Fasih & struktur imbuhan memperlambat riset AI lawan -12%.';
       case PhonologyStyle.tonalMelodic:
-        return '+6 Dominasi L1, +3 Prestise, -2 Daya Tular (Kaya makna per suku kata)';
+        return '+6 Dominasi L1, +35% laju asimilasi Penutur Asli (L1) & penutur 25% lebih tahan lupa bahasa (atresi).';
     }
   }
 }
@@ -98,18 +136,48 @@ extension LanguageDoctrineExt on LanguageDoctrine {
     }
   }
 
+  String get shortTag {
+    switch (this) {
+      case LanguageDoctrine.tradePidgin:
+        return 'Niaga';
+      case LanguageDoctrine.sacredLiturgical:
+        return 'Kitab';
+      case LanguageDoctrine.popSlang:
+        return 'Pop';
+      case LanguageDoctrine.technocratic:
+        return 'Tekno';
+      case LanguageDoctrine.imperialDecree:
+        return 'Imperial';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case LanguageDoctrine.tradePidgin:
+        return Icons.directions_boat_rounded;
+      case LanguageDoctrine.sacredLiturgical:
+        return Icons.menu_book_rounded;
+      case LanguageDoctrine.popSlang:
+        return Icons.podcasts_rounded;
+      case LanguageDoctrine.technocratic:
+        return Icons.memory_rounded;
+      case LanguageDoctrine.imperialDecree:
+        return Icons.gavel_rounded;
+    }
+  }
+
   String get subtitle {
     switch (this) {
       case LanguageDoctrine.tradePidgin:
-        return 'Cepat menular via pelabuhan & minim ancaman politik. Sulit menjadi bahasa akademik & rawan pecah dialek.';
+        return 'Cepat menular via pelabuhan (+1 CIP ekstra tiap pelabuhan baru) & minim ancaman politik. Sulit menembus negara maju.';
       case LanguageDoctrine.sacredLiturgical:
-        return 'Penutur fasih tidak pernah lupa (0% Decay) & kebal pecah dialek. Penyebaran awal lambat.';
+        return 'Penutur fasih tidak pernah lupa (kebal atresi) & kebal pecah dialek. Penyebaran awal lambat.';
       case LanguageDoctrine.popSlang:
         return 'Viral sangat cepat & banyak gelembung CIP. Namun penutur pemula cepat bosan/lupa jika tak dibakukan.';
       case LanguageDoctrine.technocratic:
         return 'Mampu menembus negara maju (Tier-1) tanpa syarat & meredam AI. Sulit menyebar di wilayah agraris.';
       case LanguageDoctrine.imperialDecree:
-        return 'Modal awal besar & dekrit pemaksaan (koersi) lebih murah, tetapi memicu kewaspadaan Dewan Politik lebih cepat.';
+        return 'Modal awal besar, dekrit/lobi murah & diskon biaya Sayap Ekspansi -20%, tetapi memicu kewaspadaan Dewan Politik.';
     }
   }
 }

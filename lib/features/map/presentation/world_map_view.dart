@@ -17,6 +17,10 @@ import 'world_map_controller.dart';
 class WorldMapView extends StatefulWidget {
   final List<Country> countries;
   final LanguageFamily playerFamily;
+  final Color playerColor;
+  final WritingScript writingScript;
+  final PhonologyStyle phonologyStyle;
+  final LanguageDoctrine doctrine;
   final List<MapBubble> bubbles;
   final List<TransmissionArc> arcs;
   final MapColorMode colorMode;
@@ -31,6 +35,10 @@ class WorldMapView extends StatefulWidget {
     super.key,
     required this.countries,
     required this.playerFamily,
+    this.playerColor = const Color(0xFF00ADB5),
+    this.writingScript = WritingScript.phonemicAlphabet,
+    this.phonologyStyle = PhonologyStyle.analyticIsolating,
+    this.doctrine = LanguageDoctrine.tradePidgin,
     required this.bubbles,
     required this.arcs,
     required this.colorMode,
@@ -57,18 +65,13 @@ class WorldMapView extends StatefulWidget {
 
 class _WorldMapViewState extends State<WorldMapView>
     with TickerProviderStateMixin {
-  /// Zona terdekat yang masih dianggap "kena tap" jika tap meleset dari negara.
   static const double _tapFallbackRadius = 42.0;
-
-  /// Ambang zoom untuk beralih dari kode negara ke nama lengkap.
   static const double _labelZoomThreshold = 1.15;
 
   final TransformationController _transformController =
   TransformationController();
   final Map<String, Path> _countryPaths = {};
   final Map<String, Rect> _countryBounds = {};
-  /// Satu ticker bersama untuk animasi rute & gelembung. Dibatasi ~30 fps
-  /// dan hanya berjalan bila ada rute/gelembung yang perlu bergerak.
   late final Ticker _clock = createTicker(_onClockTick);
   final ValueNotifier<int> _routeTick = ValueNotifier<int>(0);
   final ValueNotifier<double> _bubbleT = ValueNotifier<double>(0);
@@ -78,7 +81,6 @@ class _WorldMapViewState extends State<WorldMapView>
   bool _bubblesActive = false;
   static const int _bubbleLoopMs = 2400;
 
-  /// Naik setiap kali bentuk negara disusun ulang → lapisan statis digambar ulang.
   int _pathsVersion = 0;
   Path _landUnion = Path();
   double _currentZoom = 1.0;
@@ -102,7 +104,6 @@ class _WorldMapViewState extends State<WorldMapView>
       oldWidget.mapController?.detach(_countryAtGlobal);
       widget.mapController?.attach(_countryAtGlobal);
     }
-    // Susun ulang path hanya bila daftar negara benar-benar berubah jumlahnya.
     if (oldWidget.countries.length != widget.countries.length) {
       _compileGeoPaths();
     }
@@ -128,11 +129,12 @@ class _WorldMapViewState extends State<WorldMapView>
     }
   }
 
-  /// Tanda tangan visual: berubah hanya bila sesuatu yang terlihat berubah
-  /// (persen dibulatkan 1%), sehingga tick yang tidak mengubah tampilan
-  /// tidak memicu penggambaran ulang seluruh peta.
   int _countrySignature() {
-    var h = widget.countries.length;
+    var h = Object.hash(
+      widget.countries.length,
+      widget.playerColor,
+      widget.writingScript,
+    );
     for (final c in widget.countries) {
       h = Object.hash(
         h,
@@ -150,7 +152,6 @@ class _WorldMapViewState extends State<WorldMapView>
   void _onZoomChanged() {
     final z = _transformController.value.getMaxScaleOnAxis();
     final bs = (1 / z).clamp(0.2, 3.2).toDouble();
-    // Skala gelembung hanya diperbarui bila berubah >4% (bukan tiap geseran).
     if ((bs - _bubbleScale.value).abs() / _bubbleScale.value > 0.04) {
       _bubbleScale.value = bs;
     }
@@ -217,8 +218,6 @@ class _WorldMapViewState extends State<WorldMapView>
     _pathsVersion++;
   }
 
-  /// Raster daratan → peta navigasi laut (async, hanya sekali per daftar negara).
-  /// Selama belum siap, rute kapal memakai busur lengkung sementara.
   Future<void> _buildSeaRouter() async {
     final token = ++_routerToken;
     final router = await SeaRouter.build(
@@ -230,8 +229,6 @@ class _WorldMapViewState extends State<WorldMapView>
     setState(() => _seaRouter = router);
   }
 
-  /// Negara pada titik [scenePoint] (koordinat peta), termasuk cadangan
-  /// "negara terdekat" untuk negara kecil.
   Country? _countryAtScene(Offset scenePoint) {
     for (final country in widget.countries) {
       final bounds = _countryBounds[country.id];
@@ -271,7 +268,6 @@ class _WorldMapViewState extends State<WorldMapView>
     if (country != null) widget.onCountryTap?.call(country);
   }
 
-  /// Susunan penanda; beberapa penanda di negara yang sama digeser menyamping.
   List<({BaseMarker marker, Offset pos})> _layoutMarkers() {
     final byCountry = <String, List<BaseMarker>>{};
     for (final m in widget.baseMarkers) {
@@ -301,6 +297,8 @@ class _WorldMapViewState extends State<WorldMapView>
         scale: scale,
         child: _CleanMapPinBubble(
           bubble: bubble,
+          playerColor: widget.playerColor,
+          phonologyStyle: widget.phonologyStyle,
           clock: _bubbleT,
           onTap: () => widget.onBubbleTap?.call(bubble.id),
         ),
@@ -310,13 +308,10 @@ class _WorldMapViewState extends State<WorldMapView>
 
   @override
   Widget build(BuildContext context) {
-    // Selaraskan pelacak rute: perjalanan yang datanya sudah hilang tetap
-    // diselesaikan dulu sebelum dibuang.
     _tracker.sync(widget.arcs);
     _syncClock();
     final sig = _countrySignature();
 
-    // Warna dasar mengikuti tepi laut agar area di luar peta tidak "putus".
     return ColoredBox(
       color: _MapPalette.oceanEdge,
       child: GestureDetector(
@@ -347,6 +342,8 @@ class _WorldMapViewState extends State<WorldMapView>
                           land: _landUnion,
                           countries: widget.countries,
                           playerFamily: widget.playerFamily,
+                          playerColor: widget.playerColor,
+                          writingScript: widget.writingScript,
                           countryPaths: _countryPaths,
                           countryBounds: _countryBounds,
                           colorMode: widget.colorMode,
@@ -371,7 +368,7 @@ class _WorldMapViewState extends State<WorldMapView>
                             painter: _HoverPainter(
                               path: path,
                               color: hover.ok
-                                  ? const Color(0xFF43A047)
+                                  ? widget.playerColor
                                   : const Color(0xFFE53935),
                             ),
                           );
@@ -387,6 +384,9 @@ class _WorldMapViewState extends State<WorldMapView>
                           tracker: _tracker,
                           repaint: _routeTick,
                           seaRouter: _seaRouter,
+                          playerColor: widget.playerColor,
+                          phonologyStyle: widget.phonologyStyle,
+                          doctrine: widget.doctrine,
                         ),
                       ),
                     ),
@@ -402,8 +402,6 @@ class _WorldMapViewState extends State<WorldMapView>
                       ),
                     ),
                   ),
-                // Gelembung: ukuran di layar dijaga konstan (dikompensasi zoom).
-                // Satu RepaintBoundary + satu jam bersama untuk semua gelembung.
                 if (widget.bubbles.isNotEmpty)
                   Positioned.fill(
                     child: RepaintBoundary(
@@ -435,7 +433,6 @@ class _WorldMapViewState extends State<WorldMapView>
 class _MapPalette {
   const _MapPalette._();
 
-  // Laut
   static const Color oceanTop = Color(0xFF17617F);
   static const Color oceanMid = Color(0xFF2185AE);
   static const Color oceanBottom = Color(0xFF124B6E);
@@ -443,7 +440,6 @@ class _MapPalette {
   static const Color oceanEdge = Color(0xFF0F3A55);
   static const Color shallow = Color(0xFF5EE0E8);
 
-  // Biom daratan
   static const Color ice = Color(0xFFE6EEF5);
   static const Color desert = Color(0xFFD2BC85);
   static const Color boreal = Color(0xFF5E8B63);
@@ -468,8 +464,6 @@ class _MapPalette {
   };
   static const Set<String> borealIds = {'CAN', 'RUS', 'NOR', 'FIN'};
 
-  // Penanda
-  static const Color hegemony = Color(0xFFD32F2F);
   static const Color closedBorder = Color(0xFFE53935);
   static const Color selectedBorder = Color(0xFFFFEE58);
   static const Color border = Color(0xFF263238);
@@ -479,14 +473,9 @@ class _MapPalette {
   static const Color badgeDark = Color(0xFF1E293B);
   static const Color labelActive = Color(0xFFFFEE58);
 
-  // Rute
   static const Color routeRival = Color(0xFFD500F9);
-  static const Color routeAir = Color(0xFFE53935);
-  static const Color routeSea = Color(0xFF29B6F6);
-  static const Color routeLand = Color(0xFFFFB300);
 }
 
-/// Cache glyph ikon (putih) supaya TextPainter tidak dibuat ulang tiap frame.
 final Map<String, TextPainter> _glyphCache = {};
 
 TextPainter _iconGlyph(IconData icon, double fontSize) {
@@ -507,7 +496,6 @@ TextPainter _iconGlyph(IconData icon, double fontSize) {
   });
 }
 
-/// Lingkaran bertepi putih dengan ikon di tengah (dipakai badge & kendaraan).
 void _drawIconDisc(
     Canvas canvas,
     Offset pos, {
@@ -517,7 +505,6 @@ void _drawIconDisc(
       required double iconSize,
       required double borderWidth,
     }) {
-  // Bayangan tipis
   canvas.drawCircle(
     pos.translate(0, 1.4),
     radius + 0.6,
@@ -550,6 +537,8 @@ class _StaticLandPainter extends CustomPainter {
   final Path land;
   final List<Country> countries;
   final LanguageFamily playerFamily;
+  final Color playerColor;
+  final WritingScript writingScript;
   final Map<String, Path> countryPaths;
   final Map<String, Rect> countryBounds;
   final MapColorMode colorMode;
@@ -563,14 +552,14 @@ class _StaticLandPainter extends CustomPainter {
     required this.land,
     required this.countries,
     required this.playerFamily,
+    required this.playerColor,
+    required this.writingScript,
     required this.countryPaths,
     required this.countryBounds,
     required this.colorMode,
     this.selectedCountryId,
     required this.isZoomedIn,
   });
-
-  // ── Pewarnaan ─────────────────────────────────────────────────────────────
 
   Color _getNaturalBiomeColor(Country c) {
     if (_MapPalette.iceIds.contains(c.id)) return _MapPalette.ice;
@@ -591,7 +580,6 @@ class _StaticLandPainter extends CustomPainter {
       base = _MapPalette.temperate;
     }
 
-    // Variasi halus per negara supaya daratan tidak terlihat rata.
     final h = (c.id.hashCode & 0xFF) / 255.0;
     return Color.lerp(
       base,
@@ -653,12 +641,11 @@ class _StaticLandPainter extends CustomPainter {
         if (country.totalSpeakers == 0) return baseBiome;
         return Color.lerp(
           baseBiome,
-          _MapPalette.hegemony,
-          (country.adoptionRatio * 0.85).clamp(0.0, 1.0),
+          playerColor,
+          (country.adoptionRatio * 0.88).clamp(0.0, 1.0),
         )!;
       case MapColorMode.languageFamily:
         final nativeColor = _getFamilyColor(country.nativeFamily);
-        final playerColor = _getFamilyColor(playerFamily);
         return Color.lerp(
           nativeColor,
           playerColor,
@@ -668,7 +655,7 @@ class _StaticLandPainter extends CustomPainter {
         final blocColor = _getBlocColor(country.regionalBloc);
         return Color.lerp(
           blocColor,
-          const Color(0xFF00E676),
+          playerColor,
           (country.deepFluencyRatio * 1.3).clamp(0.0, 1.0),
         )!;
       case MapColorMode.resistance:
@@ -680,9 +667,6 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
-  // ── Urutan penggambaran ───────────────────────────────────────────────────
-
-  /// Gabungan seluruh daratan (dipakai bayangan, pantai, dan relief).
   Path get _land => land;
 
   @override
@@ -704,8 +688,6 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
-  /// Laut: gradasi, palung gelap di tengah, kilau matahari, riak halus,
-  /// es kutub, dan vinyet lembut di tepi.
   void _paintOcean(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
 
@@ -724,7 +706,6 @@ class _StaticLandPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Perairan dalam di tengah samudra
     canvas.drawRect(
       rect,
       Paint()
@@ -738,7 +719,6 @@ class _StaticLandPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Kilau cahaya dari barat laut
     canvas.drawRect(
       rect,
       Paint()
@@ -754,7 +734,6 @@ class _StaticLandPainter extends CustomPainter {
 
     _paintWaves(canvas, size);
 
-    // Es laut di kutub
     final northH = size.height * 0.055;
     final northRect = Rect.fromLTWH(0, 0, size.width, northH);
     canvas.drawRect(
@@ -778,7 +757,6 @@ class _StaticLandPainter extends CustomPainter {
         ).createShader(southRect),
     );
 
-    // Vinyet
     canvas.drawRect(
       rect,
       Paint()
@@ -793,7 +771,6 @@ class _StaticLandPainter extends CustomPainter {
     );
   }
 
-  /// Goresan riak kecil acak (seed tetap, jadi selalu sama).
   void _paintWaves(Canvas canvas, Size size) {
     final rng = Random(7);
     final paint = Paint()
@@ -814,8 +791,6 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
-  /// Garis lintang/bujur, garis balik & lingkar kutub (putus-putus),
-  /// plus label derajat di tepi peta.
   void _paintGraticule(Canvas canvas, Size size) {
     final gridPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.05)
@@ -839,7 +814,6 @@ class _StaticLandPainter extends CustomPainter {
       );
     }
 
-    // Garis balik & lingkar kutub
     final special = Paint()
       ..color = Colors.white.withValues(alpha: 0.075)
       ..strokeWidth = 1.0;
@@ -855,7 +829,6 @@ class _StaticLandPainter extends CustomPainter {
       }
     }
 
-    // Label derajat
     for (double lon = -150; lon <= 150; lon += 30) {
       final p = WorldMapView.latLonToOffset(0, lon);
       final txt = lon == 0
@@ -888,7 +861,6 @@ class _StaticLandPainter extends CustomPainter {
     tp.paint(canvas, at);
   }
 
-  /// Bayangan daratan + tiga lapis perairan dangkal di sekeliling pantai.
   void _paintLandBase(Canvas canvas) {
     final land = _land;
 
@@ -905,7 +877,6 @@ class _StaticLandPainter extends CustomPainter {
     );
     canvas.restore();
 
-    // Perairan dangkal: lebar & samar → sempit & jelas
     for (final (double w, double a) in const [(24.0, 0.05), (14.0, 0.10), (6.0, 0.28)]) {
       canvas.drawPath(
         land,
@@ -918,7 +889,6 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
-  /// Relief: bayangan dalam di pantai & tepi negara, sorotan di sisi barat laut.
   void _paintLandRelief(Canvas canvas) {
     canvas.save();
     canvas.clipPath(_land);
@@ -949,7 +919,6 @@ class _StaticLandPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Awan tipis (gradasi radial, tanpa blur supaya murah).
   void _paintClouds(Canvas canvas, Size size) {
     final rng = Random(21);
     for (int c = 0; c < 16; c++) {
@@ -977,7 +946,6 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
-  /// Bingkai tipis di tepi peta.
   void _paintFrame(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(
@@ -996,13 +964,44 @@ class _StaticLandPainter extends CustomPainter {
     );
   }
 
-  /// Isi negara, kilau halus, titik hegemoni, dan garis batas biasa.
+  /// Partikel sebaran di dalam negara digambar sesuai sistem aksara:
+  ///  - Alfabet Fonemis : titik bulat rapi
+  ///  - Abugida Silabis : belah ketupat (diamond)
+  ///  - Logografis      : persegi stempel aksara
+  void _drawScriptParticle(Canvas canvas, Offset pt, Paint paint) {
+    switch (writingScript) {
+      case WritingScript.phonemicAlphabet:
+        canvas.drawCircle(pt, 2.8, paint);
+        break;
+      case WritingScript.abugidaSyllabary:
+        final d = Path()
+          ..moveTo(pt.dx, pt.dy - 3.4)
+          ..lineTo(pt.dx + 3.4, pt.dy)
+          ..lineTo(pt.dx, pt.dy + 3.4)
+          ..lineTo(pt.dx - 3.4, pt.dy)
+          ..close();
+        canvas.drawPath(d, paint);
+        break;
+      case WritingScript.logographic:
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: pt, width: 5.2, height: 5.2),
+            const Radius.circular(1.0),
+          ),
+          paint,
+        );
+        break;
+    }
+  }
+
   void _paintCountries(Canvas canvas) {
     final borderPaint = Paint()
       ..color = _MapPalette.border.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 1.0;
+
+    final brightDot = Color.lerp(playerColor, Colors.white, 0.35)!;
 
     for (final country in countries) {
       final path = countryPaths[country.id];
@@ -1016,7 +1015,6 @@ class _StaticLandPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      // Kilau halus: terang di utara, sedikit gelap di selatan
       if (bounds != null && !bounds.isEmpty) {
         canvas.drawPath(
           path,
@@ -1043,21 +1041,18 @@ class _StaticLandPainter extends CustomPainter {
 
         canvas.save();
         canvas.clipPath(path);
-        final dotPaint = Paint()
-          ..color = const Color(0xFFFF1744).withValues(alpha: 0.78);
+        final dotPaint = Paint()..color = brightDot.withValues(alpha: 0.85);
 
         for (int i = 0; i < dotCount; i++) {
           final dx = bounds.left + seededRng.nextDouble() * bounds.width;
           final dy = bounds.top + seededRng.nextDouble() * bounds.height;
-          canvas.drawCircle(Offset(dx, dy), 2.8, dotPaint);
+          _drawScriptParticle(canvas, Offset(dx, dy), dotPaint);
         }
         canvas.restore();
       }
     }
   }
 
-  /// Perbatasan tertutup & negara terpilih digambar belakangan supaya
-  /// tidak tertimpa isi negara tetangga.
   void _paintHighlightedBorders(Canvas canvas) {
     for (final country in countries) {
       final path = countryPaths[country.id];
@@ -1111,7 +1106,6 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
-  /// Ikon transit, penanda krisis, dan label tiap negara.
   void _paintMarkersAndLabels(Canvas canvas) {
     for (final country in countries) {
       final anchor = WorldMapView.latLonToOffset(
@@ -1149,7 +1143,6 @@ class _StaticLandPainter extends CustomPainter {
         ..strokeWidth = 1.4,
     );
 
-    // Tanda seru di tengah belah ketupat
     final tp = _iconGlyph(Icons.priority_high_rounded, 11);
     tp.paint(
       canvas,
@@ -1209,8 +1202,12 @@ class _StaticLandPainter extends CustomPainter {
   void _drawLabel(Canvas canvas, Offset anchor, Country country) {
     final ratioPct = (country.adoptionRatio * 100);
     final displayTitle = isZoomedIn ? country.name : country.id;
+    // Tambahkan glif aksara kecil pada negara yang sudah fasih >= 25%
+    final glyphPrefix = country.deepFluencyRatio >= 0.25
+        ? '${writingScript.badgeGlyph} '
+        : '';
     final labelText = ratioPct >= 0.5
-        ? '$displayTitle (${ratioPct.toStringAsFixed(0)}%)'
+        ? '$glyphPrefix$displayTitle (${ratioPct.toStringAsFixed(0)}%)'
         : displayTitle;
 
     final fontSize = isZoomedIn ? 9.5 : 8.5;
@@ -1220,7 +1217,6 @@ class _StaticLandPainter extends CustomPainter {
     var pair = _labelCache[key];
     if (pair == null) {
       if (_labelCache.length > 1200) _labelCache.clear();
-      // Garis tepi gelap di bawah teks agar terbaca di atas warna apa pun
       final outline = TextPainter(
         text: TextSpan(
           text: labelText,
@@ -1262,16 +1258,19 @@ class _StaticLandPainter extends CustomPainter {
     switch (layer) {
       case _LandLayer.base:
       case _LandLayer.relief:
-        return false; // statis: tak bergantung pada keadaan permainan
+        return false;
       case _LandLayer.fills:
         return old.signature != signature ||
             old.colorMode != colorMode ||
-            old.playerFamily != playerFamily;
+            old.playerFamily != playerFamily ||
+            old.playerColor != playerColor ||
+            old.writingScript != writingScript;
       case _LandLayer.overlay:
         return old.signature != signature ||
             old.colorMode != colorMode ||
             old.selectedCountryId != selectedCountryId ||
-            old.isZoomedIn != isZoomedIn;
+            old.isZoomedIn != isZoomedIn ||
+            old.writingScript != writingScript;
     }
   }
 }
@@ -1280,16 +1279,12 @@ class _StaticLandPainter extends CustomPainter {
 //  PAINTER RUTE TRANSMISI (ANIMASI)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Bentuk kendaraan dalam koordinat lokal, menghadap sumbu +x (arah gerak).
 class _Craft {
   final List<Path> body;
   final List<Path> accents;
   const _Craft(this.body, this.accents);
 }
 
-/// Geometri satu rute: jalur + cara mengambil posisi/arah di titik t (0..1).
-/// Rute laut yang melewati tepi peta punya [shift] ≠ 0: rute digambar dua
-/// kali (asli + salinan digeser) supaya kapal muncul di sisi seberang.
 class _RouteGeom {
   final Path path;
   final Offset start;
@@ -1322,13 +1317,11 @@ class _RouteGeom {
   }
 }
 
-/// Satu rute yang dilacak. Disimpan di state (bukan di painter) supaya
-/// perjalanan tetap diselesaikan walau rutenya sudah hilang dari `arcs`.
 class _TrackedArc {
   TransmissionArc arc;
   final double startedAt;
   bool live = true;
-  double? endAt; // saat boleh dibuang, bila sudah tidak ada di `arcs`
+  double? endAt;
   _RouteGeom? geom;
   SeaRouter? geomRouter;
   _TrackedArc(this.arc, this.startedAt);
@@ -1338,7 +1331,6 @@ class _RouteTracker {
   final Stopwatch _sw = Stopwatch()..start();
   final Map<String, _TrackedArc> items = {};
 
-  /// Waktu berjalan (detik), kontinu — dipakai semua animasi rute.
   double get now => _sw.elapsedMicroseconds / 1e6;
 
   bool get isEmpty => items.isEmpty;
@@ -1347,8 +1339,6 @@ class _RouteTracker {
       '${a.fromLat},${a.fromLon}>${a.toLat},${a.toLon}'
           '|${a.routeType}|${a.isRivalCounter}|${a.rivalColor}';
 
-  /// Selaraskan dengan daftar rute terbaru: yang baru mulai berangkat dari
-  /// asal; yang sudah hilang ditandai tidak-live (diselesaikan dulu).
   void sync(List<TransmissionArc> arcs) {
     for (final it in items.values) {
       it.live = false;
@@ -1370,61 +1360,68 @@ class _RouteTracker {
 class _ActiveRoutesPainter extends CustomPainter {
   final _RouteTracker tracker;
   final SeaRouter? seaRouter;
+  final Color playerColor;
+  final PhonologyStyle phonologyStyle;
+  final LanguageDoctrine doctrine;
 
   _ActiveRoutesPainter({
     required this.tracker,
     required Listenable repaint,
     this.seaRouter,
+    required this.playerColor,
+    required this.phonologyStyle,
+    required this.doctrine,
   }) : super(repaint: repaint);
 
-  /// Kecepatan tetap (px peta per detik): tidak bergantung panjang rute,
-  /// jadi rute jauh memang memakan waktu lebih lama.
   static const double airSpeed = 240;
   static const double landSpeed = 100;
   static const double seaSpeed = 55;
-
-  /// Serangan balasan sedikit lebih cepat.
   static const double counterSpeedFactor = 1.25;
-
-  /// Jeda (detik) di tujuan: kendaraan hilang, efek tiba dimainkan.
   static const double arrivalPause = 0.9;
 
-  static double _speedFor(TransmissionArc arc) {
-    final base = arc.routeType == RouteType.air
+  double _speedFor(TransmissionArc arc) {
+    double base = arc.routeType == RouteType.air
         ? airSpeed
         : (arc.routeType == RouteType.sea ? seaSpeed : landSpeed);
+    if (!arc.isRivalCounter && arc.rivalColor == null) {
+      // Visual kecepatan sesuai Doktrin & Fonologi pemain
+      if (doctrine == LanguageDoctrine.tradePidgin &&
+          arc.routeType == RouteType.sea) {
+        base *= 1.25;
+      } else if (phonologyStyle == PhonologyStyle.harmonicAgglutinative &&
+          arc.routeType == RouteType.land) {
+        base *= 1.25;
+      }
+    }
     return arc.isRivalCounter ? base * counterSpeedFactor : base;
   }
 
-  // ── Bentuk kendaraan ──────────────────────────────────────────────────────
-
-  /// Pesawat tampak atas: sayap, ekor, badan, kokpit, dan mesin.
   static final _Craft _plane = _Craft([
-    Path() // sayap kiri
+    Path()
       ..moveTo(3, -1.8)
       ..lineTo(-3, -11.5)
       ..lineTo(-6, -11.5)
       ..lineTo(-4, -1.8)
       ..close(),
-    Path() // sayap kanan
+    Path()
       ..moveTo(3, 1.8)
       ..lineTo(-3, 11.5)
       ..lineTo(-6, 11.5)
       ..lineTo(-4, 1.8)
       ..close(),
-    Path() // sirip ekor kiri
+    Path()
       ..moveTo(-7.5, -1)
       ..lineTo(-11, -5)
       ..lineTo(-12.8, -5)
       ..lineTo(-10, -0.8)
       ..close(),
-    Path() // sirip ekor kanan
+    Path()
       ..moveTo(-7.5, 1)
       ..lineTo(-11, 5)
       ..lineTo(-12.8, 5)
       ..lineTo(-10, 0.8)
       ..close(),
-    Path() // badan
+    Path()
       ..moveTo(12, 0)
       ..cubicTo(9, -2.4, -6, -2.2, -10, -0.8)
       ..lineTo(-10, 0.8)
@@ -1436,7 +1433,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     Path()..addOval(Rect.fromCenter(center: const Offset(-1, 6), width: 3.2, height: 2)),
   ]);
 
-  /// Kapal tampak atas: lambung runcing, kabin, cerobong.
   static final _Craft _ship = _Craft([
     Path()
       ..moveTo(13, 0)
@@ -1453,7 +1449,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     Path()..addRect(const Rect.fromLTRB(5, -0.6, 9, 0.6)),
   ]);
 
-  /// Lokomotif: moncong miring, kaca depan, lampu.
   static final _Craft _loco = _Craft([
     Path()
       ..moveTo(-9, -3.6)
@@ -1468,7 +1463,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     Path()..addOval(Rect.fromCenter(center: const Offset(10.4, 0), width: 1.8, height: 1.8)),
   ]);
 
-  /// Gerbong penumpang.
   static final _Craft _car = _Craft([
     Path()
       ..addRRect(RRect.fromLTRBR(-6.5, -3.2, 6.5, 3.2, const Radius.circular(1.6))),
@@ -1477,10 +1471,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     Path()..addRect(const Rect.fromLTRB(1.5, -1.2, 4.5, 1.2)),
   ]);
 
-  // ── Geometri ──────────────────────────────────────────────────────────────
-
-  /// Garis putus-putus; [phase] yang naik membuat pola mengalir MAJU
-  /// (dari asal ke tujuan).
   static Path _dashed(Path src, double dash, double gap, double phase) {
     final out = Path();
     final period = dash + gap;
@@ -1499,7 +1489,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     return c * c * (3 - 2 * c);
   }
 
-  /// Seberapa tajam lintasan berbelok di t (radian, bertanda) — untuk miring.
   static double _bank(_RouteGeom g, double t) {
     final d = 14.0 / g.length;
     final a1 = g.angleAt(t - d);
@@ -1520,7 +1509,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     final isAir = arc.routeType == RouteType.air;
     final isSea = arc.routeType == RouteType.sea;
 
-    // Kapal: ikuti jalur air hasil A* (tidak memotong daratan).
     final router = seaRouter;
     if (isSea && router != null) {
       final pts = router.route(start, end);
@@ -1543,7 +1531,6 @@ class _ActiveRoutesPainter extends CustomPainter {
       }
     }
 
-    // Pesawat, kereta (dan kapal bila jalur laut belum siap): busur lengkung.
     final control = Offset(
       (start.dx + end.dx) / 2,
       ((start.dy + end.dy) / 2) - (isAir ? 65 : (isSea ? -35 : 20)),
@@ -1554,9 +1541,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     return _RouteGeom.make(path, start, end);
   }
 
-  // ── Penggambar kendaraan ──────────────────────────────────────────────────
-
-  /// Menggambar [body] dalam bingkai lokal kendaraan (menghadap +x).
   static void _inFrame(
       Canvas canvas,
       Offset pos,
@@ -1618,7 +1602,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Riak di belakang kapal: garis V berdenyut + buih yang mengalir mundur.
   static void _drawWake(Canvas canvas, Offset pos, double angle, double now) {
     canvas.save();
     canvas.translate(pos.dx, pos.dy);
@@ -1646,7 +1629,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     canvas.restore();
   }
 
-  /// Gumpalan asap yang naik & hanyut ke belakang (kapal / lokomotif).
   static void _drawSmoke(
       Canvas canvas, {
         required Offset origin,
@@ -1687,8 +1669,6 @@ class _ActiveRoutesPainter extends CustomPainter {
     canvas.restore();
   }
 
-  // ── Lukis ─────────────────────────────────────────────────────────────────
-
   @override
   void paint(Canvas canvas, Size size) {
     final now = tracker.now;
@@ -1710,8 +1690,6 @@ class _ActiveRoutesPainter extends CustomPainter {
 
       final elapsed = now - tr.startedAt;
 
-      // Rute yang sudah hilang dari data tetap diselesaikan sampai akhir
-      // putaran perjalanannya (termasuk efek tiba), baru dibuang.
       if (!tr.live) {
         final cycle = geom.length / _speedFor(tr.arc) + arrivalPause;
         tr.endAt ??= tr.startedAt + ((elapsed / cycle).floor() + 1) * cycle;
@@ -1721,7 +1699,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         }
       }
 
-      // Rute yang melewati tepi peta digambar juga di sisi seberang.
       if (geom.shift != 0) {
         canvas.save();
         canvas.translate(geom.shift, 0);
@@ -1752,11 +1729,8 @@ class _ActiveRoutesPainter extends CustomPainter {
     final isCounter = arc.isRivalCounter;
     final isRival = isCounter || arc.rivalColor != null;
 
-    // pulse: 0..1 berulang tiap 2,4 dtk (denyut cincin, aliran garis).
     final pulse = (now % 2.4) / 2.4;
 
-    // Linimasa perjalanan pada kecepatan tetap:
-    //   berangkat → bergerak (t: 0..1) → tiba (after: 0..1) → ulang.
     final travel = g.length / _speedFor(arc);
     final local = elapsed % (travel + arrivalPause);
     final moving = local < travel;
@@ -1770,14 +1744,11 @@ class _ActiveRoutesPainter extends CustomPainter {
     } else if (isCounter) {
       routeColor = _MapPalette.routeRival;
     } else {
-      routeColor = isAir
-          ? _MapPalette.routeAir
-          : (isSea ? _MapPalette.routeSea : _MapPalette.routeLand);
+      // Rute ekspansi pemain mengikuti warna kustom pemain
+      routeColor = playerColor;
     }
 
-    // ── Garis rute ────────────────────────────────────────────────────────
     if (isLand) {
-      // Bantalan rel kereta di bawah garis.
       canvas.drawPath(
         _dashed(arcPath, 1.5, 5.5, 0),
         Paint()
@@ -1791,16 +1762,14 @@ class _ActiveRoutesPainter extends CustomPainter {
     canvas.drawPath(
       arcPath,
       Paint()
-        ..color = routeColor.withValues(alpha: isRival ? 0.34 : 0.26)
+        ..color = routeColor.withValues(alpha: isRival ? 0.34 : 0.30)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = isRival ? 8.5 : 6.5,
+        ..strokeWidth = isRival ? 8.5 : 7.0,
     );
 
     if (isRival) {
-      // Serangan dari luar: garis putus-putus agresif yang mengalir cepat
-      // menuju sasaran, dengan ujung panah.
       canvas.drawPath(
         _dashed(arcPath, 11, 7, pulse * 54),
         Paint()
@@ -1810,27 +1779,31 @@ class _ActiveRoutesPainter extends CustomPainter {
           ..strokeWidth = 2.8,
       );
     } else {
-      // Ekspansi sendiri: garis tipis solid + aliran titik lembut keluar.
       canvas.drawPath(
         arcPath,
         Paint()
-          ..color = routeColor.withValues(alpha: 0.5)
+          ..color = routeColor.withValues(alpha: 0.65)
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 1.6,
+          ..strokeWidth = 1.8,
       );
+      // Pola titik aliran rute sesuai Fonologi pemain
+      final (double dashLen, double gapLen) = switch (phonologyStyle) {
+        PhonologyStyle.analyticIsolating => (3.0, 14.0),
+        PhonologyStyle.harmonicAgglutinative => (6.5, 7.5),
+        PhonologyStyle.tonalMelodic => (2.5, 9.0),
+      };
       canvas.drawPath(
-        _dashed(arcPath, 3, 14, pulse * 34),
+        _dashed(arcPath, dashLen, gapLen, pulse * 34),
         Paint()
-          ..color = Colors.white.withValues(alpha: 0.85)
+          ..color = Colors.white.withValues(alpha: 0.88)
           ..style = PaintingStyle.stroke
           ..strokeCap = StrokeCap.round
           ..strokeWidth = 2.2,
       );
     }
 
-    // ── Titik asal (+ denyut peluncuran saat berangkat) ───────────────────
     if (isRival) {
       canvas.drawCircle(start, 5.2, Paint()..color = const Color(0xFF111111));
       canvas.drawCircle(
@@ -1842,10 +1815,10 @@ class _ActiveRoutesPainter extends CustomPainter {
           ..strokeWidth = 2.2,
       );
     } else {
-      canvas.drawCircle(start, 3.4, Paint()..color = routeColor);
+      canvas.drawCircle(start, 3.6, Paint()..color = routeColor);
       canvas.drawCircle(
         start,
-        3.4,
+        3.6,
         Paint()
           ..color = Colors.white
           ..style = PaintingStyle.stroke
@@ -1863,9 +1836,7 @@ class _ActiveRoutesPainter extends CustomPainter {
       );
     }
 
-    // ── Tujuan ────────────────────────────────────────────────────────────
     if (isRival) {
-      // Dua gelombang kejut + pembidik: terasa sebagai ancaman masuk.
       for (final phase in [pulse, (pulse + 0.5) % 1.0]) {
         canvas.drawCircle(
           end,
@@ -1880,7 +1851,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         ..color = routeColor.withValues(alpha: 0.9)
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round;
-      // Pembidik berputar pelan, mengunci sasaran.
       canvas.save();
       canvas.translate(end.dx, end.dy);
       canvas.rotate(now * 0.9);
@@ -1895,13 +1865,12 @@ class _ActiveRoutesPainter extends CustomPainter {
         end,
         5 + 11 * pulse,
         Paint()
-          ..color = routeColor.withValues(alpha: (1 - pulse) * 0.6)
+          ..color = routeColor.withValues(alpha: (1 - pulse) * 0.65)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6,
+          ..strokeWidth = 1.8,
       );
     }
 
-    // ── Efek tiba ─────────────────────────────────────────────────────────
     if (after >= 0) {
       final fade = 1 - after;
       canvas.drawCircle(
@@ -1913,7 +1882,6 @@ class _ActiveRoutesPainter extends CustomPainter {
           ..strokeWidth = 3.2 * fade + 0.8,
       );
       if (isRival) {
-        // Hantaman: kilatan merah + goresan silang.
         canvas.drawCircle(
           end,
           8 + 12 * after,
@@ -1936,24 +1904,19 @@ class _ActiveRoutesPainter extends CustomPainter {
       }
     }
 
-    // ── Kendaraan ─────────────────────────────────────────────────────────
-    // Pemain: badan putih, tepi warna jalur.
-    // Pesaing: badan berwarna blok, tepi hitam, aksen putih.
     final fill = isRival ? routeColor : Colors.white;
     final stroke = isRival ? const Color(0xFF111111) : routeColor;
     final accent = isRival ? Colors.white : routeColor;
 
-    if (!moving) return; // sudah tiba: hanya efek tiba yang tampil
+    if (!moving) return;
 
     final pos = g.pointAt(t);
     final angle = g.angleAt(t);
 
-    // Membesar saat berangkat, mengecil saat mendekati tujuan.
     final dist = t * g.length;
     final env =
     min(_smooth(dist / 45), _smooth((g.length - dist) / 45)).toDouble();
 
-    // Pesaing: cincin ancaman berdenyut mengelilingi kendaraan.
     if (isRival) {
       canvas.drawCircle(
         pos,
@@ -1963,10 +1926,19 @@ class _ActiveRoutesPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.8,
       );
+    } else if (phonologyStyle == PhonologyStyle.tonalMelodic) {
+      // Riak akustik melodis di sekitar kendaraan pemain
+      canvas.drawCircle(
+        pos,
+        8 + 10 * pulse,
+        Paint()
+          ..color = routeColor.withValues(alpha: (1 - pulse) * 0.45)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4,
+      );
     }
 
     if (isAir) {
-      // Kontrail putih di belakang pesawat.
       for (int k = 1; k <= 9; k++) {
         final tt = t - k * 9.0 / g.length;
         if (tt < 0) break;
@@ -1976,8 +1948,6 @@ class _ActiveRoutesPainter extends CustomPainter {
           Paint()..color = Colors.white.withValues(alpha: 0.55 - k * 0.055),
         );
       }
-      // Tinggi di tengah rute; lepas landas & mendarat lewat [env];
-      // miring (sayap memendek) saat berbelok.
       final alt = sin(pi * t);
       final roll = cos((_bank(g, t) * 2.2).clamp(-1.0, 1.0).toDouble());
       final scale = (1.0 + 0.35 * alt) * (0.55 + 0.45 * env);
@@ -1994,7 +1964,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         shadow: Offset(3 + 9 * alt, 5 + 11 * alt),
       );
       _inFrame(canvas, pos, angle, scale, roll, () {
-        // Nyala knalpot berkedip.
         final flick = 0.6 + 0.4 * sin(now * 34);
         canvas.drawCircle(
           const Offset(-14.4, 0),
@@ -2007,7 +1976,6 @@ class _ActiveRoutesPainter extends CustomPainter {
           Paint()
             ..color = const Color(0xFFFFE0B2).withValues(alpha: 0.9 * flick),
         );
-        // Lampu ujung sayap: merah (kiri) & hijau (kanan), berkedip.
         if (sin(now * 7) > 0.2) {
           canvas.drawCircle(
             const Offset(-4.8, -11.5),
@@ -2022,7 +1990,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         }
       });
     } else if (isSea) {
-      // Riak air melebar di sekitar kapal.
       canvas.drawCircle(
         pos,
         9 + 15 * pulse,
@@ -2032,7 +1999,6 @@ class _ActiveRoutesPainter extends CustomPainter {
           ..strokeWidth = 1.2,
       );
       _drawWake(canvas, pos, angle, now);
-      // Bergoyang naik-turun & miring mengikuti ombak.
       final scale = (1.05 + 0.03 * sin(now * 3.2)) * (0.6 + 0.4 * env);
       final roll = 1.0 - 0.07 * sin(now * 2.3);
       final heading = angle + 0.04 * sin(now * 2.1);
@@ -2049,7 +2015,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         shadow: const Offset(1.5, 2.5),
       );
       _inFrame(canvas, pos, heading, scale, roll, () {
-        // Buih haluan.
         final bow = Paint()
           ..color = Colors.white.withValues(alpha: 0.55)
           ..style = PaintingStyle.stroke
@@ -2057,7 +2022,6 @@ class _ActiveRoutesPainter extends CustomPainter {
           ..strokeWidth = 1.4;
         canvas.drawLine(const Offset(12.5, -1.5), const Offset(7.5, -6.8), bow);
         canvas.drawLine(const Offset(12.5, 1.5), const Offset(7.5, 6.8), bow);
-        // Asap cerobong.
         _drawSmoke(
           canvas,
           origin: const Offset(-3, 0),
@@ -2067,8 +2031,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         );
       });
     } else {
-      // Kereta: gerbong mengikuti lintasan dan sedikit bergoyang; lokomotif
-      // paling depan dengan lampu sorot dan asap.
       final carScale = 0.6 + 0.4 * env;
       final dt = 15.0 / g.length;
       for (int k = 3; k >= 1; k--) {
@@ -2099,7 +2061,6 @@ class _ActiveRoutesPainter extends CustomPainter {
         shadow: const Offset(1.2, 2.2),
       );
       _inFrame(canvas, pos, angle, locoScale, 1.0, () {
-        // Berkas lampu sorot di depan.
         final beamColor =
         isRival ? routeColor : const Color(0xFFFFF59D);
         final beam = Path()
@@ -2117,7 +2078,6 @@ class _ActiveRoutesPainter extends CustomPainter {
               ],
             ).createShader(const Rect.fromLTWH(11, -9, 22, 18)),
         );
-        // Asap lokomotif.
         _drawSmoke(
           canvas,
           origin: const Offset(2, 0),
@@ -2128,7 +2088,6 @@ class _ActiveRoutesPainter extends CustomPainter {
       });
     }
 
-    // Serangan balasan: lencana perisai melayang naik-turun di atas kendaraan.
     if (isCounter) {
       _drawIconDisc(
         canvas,
@@ -2144,7 +2103,11 @@ class _ActiveRoutesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ActiveRoutesPainter oldDelegate) =>
-      oldDelegate.tracker != tracker || oldDelegate.seaRouter != seaRouter;
+      oldDelegate.tracker != tracker ||
+          oldDelegate.seaRouter != seaRouter ||
+          oldDelegate.playerColor != playerColor ||
+          oldDelegate.phonologyStyle != phonologyStyle ||
+          oldDelegate.doctrine != doctrine;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2153,11 +2116,15 @@ class _ActiveRoutesPainter extends CustomPainter {
 
 class _CleanMapPinBubble extends StatefulWidget {
   final MapBubble bubble;
-  final ValueListenable<double> clock; // 0..1, jam bersama semua gelembung
+  final Color playerColor;
+  final PhonologyStyle phonologyStyle;
+  final ValueListenable<double> clock;
   final VoidCallback? onTap;
 
   const _CleanMapPinBubble({
     required this.bubble,
+    required this.playerColor,
+    required this.phonologyStyle,
     required this.clock,
     this.onTap,
   });
@@ -2172,7 +2139,6 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
   static const double _core = 48;
   static const double _hit = 68;
 
-  // Animasi muncul sekali jalan (ticker berhenti sendiri setelah selesai).
   late final AnimationController _spawn = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 800),
@@ -2211,12 +2177,16 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
       const Color(0xFFFF6D00),
       Icons.warning_rounded
       ),
-      BubbleType.origin => (const Color(0xFF43A047), Icons.flag_rounded),
-      BubbleType.trend => (const Color(0xFFFFB300), Icons.auto_awesome_rounded),
+      BubbleType.origin => (widget.playerColor, Icons.flag_rounded),
+      BubbleType.trend => (
+      const Color(0xFFFFB300),
+      widget.phonologyStyle == PhonologyStyle.tonalMelodic
+          ? Icons.music_note_rounded
+          : Icons.auto_awesome_rounded
+      ),
     };
     final type = widget.bubble.type;
 
-    // ── Bagian statis: dibuat sekali, tidak dibangun ulang tiap frame ──
     final aura = IgnorePointer(
       child: Container(
         width: _core + 22,
@@ -2253,7 +2223,6 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
       ),
     );
 
-    // Ikon: satu-satunya bagian dalam inti yang ikut berubah tiap frame.
     final iconBase = Icon(icon, size: 25, color: Colors.white);
     final animatedIcon = AnimatedBuilder(
       animation: widget.clock,
@@ -2348,7 +2317,6 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
       ),
     );
 
-    // ── Bagian bergerak: hanya Transform/Opacity di sekitar subtree statis ──
     return ScaleTransition(
       scale: _pop,
       child: AnimatedBuilder(

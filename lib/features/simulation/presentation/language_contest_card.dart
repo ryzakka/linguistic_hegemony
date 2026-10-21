@@ -30,21 +30,18 @@ class _Segment {
   const _Segment(this.name, this.share, this.color, {this.tag});
 }
 
-/// Kartu "Perebutan Bahasa" untuk dashboard negara: menampilkan pangsa bahasa
-/// pemain DAN bahasa-bahasa pesaing yang berpengaruh di negara itu.
-///
-/// Dirancang ringkas agar muat dalam satu layar tanpa gulir: hanya
-/// [_maxRivals] pesaing teratas yang dirinci, sisanya digabung ke "Lainnya".
 class LanguageContestCard extends StatelessWidget {
   final Country country;
   final RivalWorld rivals;
   final String languageName;
+  final Color playerColor;
 
   const LanguageContestCard({
     super.key,
     required this.country,
     required this.rivals,
     required this.languageName,
+    this.playerColor = const Color(0xFF2E7D32),
   });
 
   static const int _maxRivals = 5;
@@ -59,11 +56,11 @@ class LanguageContestCard extends StatelessWidget {
     final playerPassive =
     (country.adoptionRatio - playerDeep).clamp(0.0, 1.0).toDouble();
 
+    final passiveColor = Color.lerp(playerColor, Colors.white, 0.42)!;
+
     final segments = <_Segment>[
-      _Segment(languageName, playerDeep, const Color(0xFF2E7D32),
-          tag: 'fasih'),
-      _Segment(languageName, playerPassive, const Color(0xFF9CCC65),
-          tag: 'pemula'),
+      _Segment(languageName, playerDeep, playerColor, tag: 'fasih'),
+      _Segment(languageName, playerPassive, passiveColor, tag: 'pemula'),
     ];
 
     final rivalEntries = (rivals.influence[country.id] ?? {})
@@ -83,7 +80,6 @@ class LanguageContestCard extends StatelessWidget {
       ));
     }
 
-    // Pesaing kecil sisanya digabung agar tinggi kartu tetap terkendali.
     final restShare =
     rivalEntries.skip(_maxRivals).fold<double>(0.0, (a, e) => a + e.value);
     if (restShare >= 0.005) {
@@ -100,7 +96,6 @@ class LanguageContestCard extends StatelessWidget {
     final scale = sum > 1.0 ? sum : 1.0;
     final visible = segments.where((s) => s.share >= 0.005).toList();
 
-    // Siapa yang unggul?
     final topBloc = rivals.dominantBloc(country.id);
     final topInfluence = rivals.dominantInfluence(country.id);
     final diff = playerDeep - topInfluence;
@@ -111,7 +106,7 @@ class LanguageContestCard extends StatelessWidget {
       verdictColor = _muted;
     } else if (diff > 0.05) {
       verdict = '$languageName unggul';
-      verdictColor = const Color(0xFF2E7D32);
+      verdictColor = playerColor;
     } else if (diff < -0.05 && topBloc != null) {
       final n = topBloc == LinguaFrancaBloc.indigenous
           ? 'Bahasa lokal'
@@ -127,7 +122,6 @@ class LanguageContestCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Judul + putusan
         Row(
           children: [
             const Icon(Icons.swap_horiz_rounded,
@@ -169,8 +163,6 @@ class LanguageContestCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-
-        // Bilah gabungan (stacked bar)
         ClipRRect(
           borderRadius: BorderRadius.circular(7),
           child: SizedBox(
@@ -192,8 +184,6 @@ class LanguageContestCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-
-        // Legenda: 2 kolom bila lebar, 1 kolom bila sempit
         LayoutBuilder(builder: (context, c) {
           const gap = 12.0;
           final twoCols = c.maxWidth >= 360;

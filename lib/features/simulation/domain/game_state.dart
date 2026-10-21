@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import '../../map/domain/map_event.dart';
 import 'bases.dart';
 import 'country.dart';
@@ -83,6 +84,7 @@ class GameState {
   final LanguageDoctrine doctrine;
   final WritingScript writingScript;
   final PhonologyStyle phonologyStyle;
+  final int playerColorValue;
   final String difficulty;
   final int culturalPoints;
   final DateTime currentDate;
@@ -107,7 +109,7 @@ class GameState {
   final int totalCoercionsUsed;
   final int rivalCounterAttacksFaced;
 
-  // BARU: Bahasa-bahasa pesaing yang "hidup" (berkembang & menyebar sendiri)
+  // Bahasa-bahasa pesaing yang "hidup" (berkembang & menyebar sendiri)
   final RivalWorld? rivals;
 
   final List<Country> countries;
@@ -128,9 +130,6 @@ class GameState {
   final List<PlayerWing> playerWings;
   final int baseDisruptDays; // >0 = pangkalan baru diserang, penyebaran melemah
   final Map<String, int> wingRegionCooldown; // kawasan makro -> sisa hari jeda
-  // Delta teknologi yang BENAR-BENAR terpakai setelah clamp
-  // (id teknologi -> [daya tular, prestise, dominasi, kreol, ancaman]).
-  // Dipakai agar mencabut teknologi mengembalikan nilai persis seperti semula.
   final Map<String, List<double>> techApplied;
 
   const GameState({
@@ -139,6 +138,7 @@ class GameState {
     this.doctrine = LanguageDoctrine.tradePidgin,
     this.writingScript = WritingScript.phonemicAlphabet,
     this.phonologyStyle = PhonologyStyle.analyticIsolating,
+    this.playerColorValue = 0xFF00ADB5,
     this.difficulty = 'Normal',
     this.culturalPoints = 15,
     required this.currentDate,
@@ -173,6 +173,21 @@ class GameState {
     this.wingRegionCooldown = const {},
     this.techApplied = const {},
   });
+
+  /// Warna identitas bahasa pemain.
+  Color get playerColor => Color(playerColorValue);
+
+  /// Lencana ringkas Aksara + Fonologi untuk ditampilkan di HUD dan peta.
+  String get identityBadge =>
+      '${writingScript.badgeGlyph}·${phonologyStyle.waveBadge}';
+
+  /// Biaya Ekspedisi Media (Alfabet Fonemis mendapat diskon menjadi 6 CIP).
+  int get mediaExpeditionCost =>
+      writingScript == WritingScript.phonemicAlphabet ? 6 : 8;
+
+  /// Biaya Sertifikasi Baku (Aksara Logografis mendapat diskon menjadi 5 CIP).
+  int get standardizeDialectCost =>
+      writingScript == WritingScript.logographic ? 5 : 7;
 
   Set<String> get playerBaseIds => {
     if (playerHubId != null) playerHubId!,
@@ -313,14 +328,12 @@ class GameState {
         break;
     }
 
-    // Modifikasi visual berdasarkan Fonologi
     if (phonologyStyle == PhonologyStyle.tonalMelodic) {
       basePhrase = '$basePhrase ♪[nada:˥˧-˧˥]';
     } else if (phonologyStyle == PhonologyStyle.harmonicAgglutinative) {
       basePhrase = basePhrase.replaceAll(' ', '-');
     }
 
-    // Modifikasi visual berdasarkan Aksara
     if (writingScript == WritingScript.logographic) {
       basePhrase = '【語・界】 $basePhrase';
     } else if (writingScript == WritingScript.abugidaSyllabary) {
@@ -346,6 +359,7 @@ class GameState {
     LanguageDoctrine? doctrine,
     WritingScript? writingScript,
     PhonologyStyle? phonologyStyle,
+    int? playerColorValue,
     String? difficulty,
     int? culturalPoints,
     DateTime? currentDate,
@@ -389,6 +403,7 @@ class GameState {
       doctrine: doctrine ?? this.doctrine,
       writingScript: writingScript ?? this.writingScript,
       phonologyStyle: phonologyStyle ?? this.phonologyStyle,
+      playerColorValue: playerColorValue ?? this.playerColorValue,
       difficulty: difficulty ?? this.difficulty,
       culturalPoints: culturalPoints ?? this.culturalPoints,
       currentDate: currentDate ?? this.currentDate,
