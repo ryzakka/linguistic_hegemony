@@ -1,0 +1,2822 @@
+import 'dart:async';
+import 'dart:math';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/campaign_save_storage.dart';
+import '../data/initial_countries.dart';
+import '../domain/language_family.dart';
+import 'game_controller.dart';
+import 'main_game_screen.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  PALET & TEMA  (flat design: warna solid, tanpa bayangan / gradien)
+//
+//  Ornamen bernuansa bahasa:
+//  • Latar setiap tahap = pola glif aksara dunia (statis, digambar sekali).
+//  • Aksara   → glif sesuai jenis aksara (Latin, Han, Kana, Arab, dst).
+//  • Fonologi → gelombang frekuensi sesuai tipe (isolatif, aglutinatif, tonal).
+//  • Rumpun   → peta yang memperbesar diri ke wilayah rumpun terpilih.
+//
+//  Performa: lapisan statis dipisah RepaintBoundary; hanya kartu terpilih
+//  yang dianimasikan; geometri peta dibangun bertahap di latar belakang.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _C {
+  const _C._();
+  static const Color bg = Color(0xFFF6F8FA);
+  static const Color ink = Color(0xFF203447);
+  static const Color inkSoft = Color(0xFF687B8B);
+  static const Color primary = Color(0xFF397FA6);
+  static const Color primaryDeep = Color(0xFF2D6688);
+  static const Color green = Color(0xFF3F9468);
+  static const Color amber = Color(0xFFE9A93A);
+  static const Color sea = Color(0xFFDCEEF8);
+  static const Color land = Color(0xFFEFE9D8);
+}
+
+/// Jumlah tahap pengaturan (tidak termasuk beranda).
+const int _kTotalSteps = 5;
+
+Color _tone(Color c) => Color.lerp(c, _C.ink, 0.38)!;
+Color _inkA(double a) => _C.ink.withValues(alpha: a);
+Color _whiteA(double a) => Colors.white.withValues(alpha: a);
+Color _tint(Color c, double t) => Color.lerp(Colors.white, c, t)!;
+
+class _Theme {
+  final Color a;
+  final Color b;
+  final Color accent;
+  const _Theme(this.a, this.b, this.accent);
+}
+
+const List<_Theme> _themes = [
+  _Theme(Color(0xFFEAF6FC), Color(0xFFC9E6F4), Color(0xFF2B8DBF)),
+  _Theme(Color(0xFFF0EDFB), Color(0xFFD8D3F3), Color(0xFF6E5FC9)),
+  _Theme(Color(0xFFFCEFF4), Color(0xFFF3D3E0), Color(0xFFC95C86)),
+  _Theme(Color(0xFFEBF7EF), Color(0xFFCBE8D6), Color(0xFF3F9468)),
+  _Theme(Color(0xFFFCEEF8), Color(0xFFEFD0E6), Color(0xFFB4559A)),
+  _Theme(Color(0xFFFDF0EA), Color(0xFFF5D6C6), Color(0xFFD0673F)),
+  _Theme(Color(0xFFE9F7F6), Color(0xFFC6E8E4), Color(0xFF1F9A8E)),
+  _Theme(Color(0xFFFEF6E6), Color(0xFFF8E2B8), Color(0xFFCF8A1E)),
+];
+
+const List<IconData> _doctrineIcons = [
+  Icons.campaign_rounded,
+  Icons.gavel_rounded,
+  Icons.groups_rounded,
+  Icons.school_rounded,
+  Icons.public_rounded,
+  Icons.flag_rounded,
+  Icons.translate_rounded,
+  Icons.forum_rounded,
+];
+
+const List<IconData> _phonoIcons = [
+  Icons.graphic_eq_rounded,
+  Icons.record_voice_over_rounded,
+  Icons.mic_rounded,
+  Icons.hearing_rounded,
+  Icons.music_note_rounded,
+  Icons.waves_rounded,
+  Icons.surround_sound_rounded,
+  Icons.volume_up_rounded,
+];
+
+Color _familyColor(LanguageFamily f) => switch (f) {
+  LanguageFamily.austronesian => const Color(0xFF1E9FB8),
+  LanguageFamily.indoEuroWest => const Color(0xFF5C6BC0),
+  LanguageFamily.indoEuroSlavic => const Color(0xFF8E5BB5),
+  LanguageFamily.indoEuroIranian => const Color(0xFFE07B4F),
+  LanguageFamily.sinoTibetan => const Color(0xFFD65A5A),
+  LanguageFamily.kraDaiAustro => const Color(0xFF2FA88F),
+  LanguageFamily.afroasiatic => const Color(0xFFE0A526),
+  LanguageFamily.nigerCongo => const Color(0xFF5BAA5F),
+  LanguageFamily.japonicKoreanic => const Color(0xFFD9558A),
+  LanguageFamily.turkicUralic => const Color(0xFF3E9BD6),
+  LanguageFamily.dravidianConlang => const Color(0xFF8A9A2B),
+};
+
+IconData _familyIcon(LanguageFamily f) => switch (f) {
+  LanguageFamily.austronesian => Icons.sailing_rounded,
+  LanguageFamily.indoEuroWest => Icons.account_balance_rounded,
+  LanguageFamily.indoEuroSlavic => Icons.ac_unit_rounded,
+  LanguageFamily.indoEuroIranian => Icons.mosque_rounded,
+  LanguageFamily.sinoTibetan => Icons.temple_buddhist_rounded,
+  LanguageFamily.kraDaiAustro => Icons.rice_bowl_rounded,
+  LanguageFamily.afroasiatic => Icons.wb_sunny_rounded,
+  LanguageFamily.nigerCongo => Icons.forest_rounded,
+  LanguageFamily.japonicKoreanic => Icons.local_florist_rounded,
+  LanguageFamily.turkicUralic => Icons.terrain_rounded,
+  LanguageFamily.dravidianConlang => Icons.spa_rounded,
+};
+
+class _DragAnywhere extends MaterialScrollBehavior {
+  const _DragAnywhere();
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.trackpad,
+  };
+}
+
+double _pageDelta(PageController c, int i, int fallback) {
+  double p = fallback.toDouble();
+  if (c.hasClients && c.position.haveDimensions) p = c.page ?? p;
+  return p - i;
+}
+
+KeyEventResult _arrowKeys(KeyEvent e, VoidCallback left, VoidCallback right) {
+  if (e is! KeyDownEvent) return KeyEventResult.ignored;
+  if (e.logicalKey == LogicalKeyboardKey.arrowLeft ||
+      e.logicalKey == LogicalKeyboardKey.arrowUp) {
+    left();
+    return KeyEventResult.handled;
+  }
+  if (e.logicalKey == LogicalKeyboardKey.arrowRight ||
+      e.logicalKey == LogicalKeyboardKey.arrowDown) {
+    right();
+    return KeyEventResult.handled;
+  }
+  return KeyEventResult.ignored;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  JENIS ORNAMEN: AKSARA & FONOLOGI
+// ─────────────────────────────────────────────────────────────────────────────
+
+const List<String> _gLatin = ['A', 'B', 'a', 'g', 'R', 's', 'K', 'm', 'Q', 'e', 'T', 'n'];
+const List<String> _gHan = ['字', '語', '文', '書', '言', '話', '道', '心', '学', '国'];
+const List<String> _gKana = ['あ', 'ア', 'か', 'サ', 'ん', 'ゆ', 'ヨ', 'る', 'キ', 'の'];
+const List<String> _gHangul = ['한', '글', 'ㅎ', 'ㅂ', 'ㅏ', '말', 'ㄱ', 'ㅁ', '소', '리'];
+const List<String> _gArab = ['ب', 'ع', 'ر', 'ن', 'ك', 'م', 'ل', 'س', 'ح', 'د'];
+const List<String> _gDeva = ['अ', 'क', 'ह', 'म', 'त', 'ब', 'न', 'ज', 'स', 'र'];
+const List<String> _gCyr = ['Ж', 'Я', 'Д', 'Ф', 'Ш', 'Б', 'Ц', 'Ю', 'Л', 'Щ'];
+const List<String> _gGreek = ['Ω', 'Σ', 'Δ', 'Ψ', 'λ', 'π', 'Φ', 'θ', 'ξ', 'μ'];
+
+const List<List<String>> _gSets = [
+  _gLatin, _gHan, _gKana, _gArab, _gDeva, _gHangul, _gCyr, _gGreek,
+];
+
+/// Memilih himpunan glif dari nama enum (mis. phonemicAlphabet → huruf Latin).
+/// Bila namanya tidak dikenali, dipilih berdasarkan urutan.
+List<String> _scriptGlyphs(String raw, int i) {
+  final n = raw.toLowerCase();
+  if (n.contains('logo') || n.contains('hanzi') || n.contains('character')) {
+    return _gHan;
+  }
+  if (n.contains('abugida') || n.contains('devan') || n.contains('brahm')) {
+    return _gDeva;
+  }
+  if (n.contains('syllab') || n.contains('kana')) return _gKana;
+  if (n.contains('abjad') || n.contains('arab')) return _gArab;
+  if (n.contains('featur') || n.contains('hangul')) return _gHangul;
+  if (n.contains('cyril')) return _gCyr;
+  if (n.contains('alphabet') || n.contains('phonemic') || n.contains('latin')) {
+    return _gLatin;
+  }
+  return _gSets[i % _gSets.length];
+}
+
+enum _WaveKind { plain, dense, melodic, complex }
+
+_WaveKind _waveKind(String raw, int i) {
+  final n = raw.toLowerCase();
+  final tonal = n.contains('tonal') &&
+      !n.contains('nontonal') &&
+      !n.contains('non_tonal') &&
+      !n.contains('atonal');
+  if (tonal || n.contains('melod') || n.contains('pitch')) {
+    return _WaveKind.melodic;
+  }
+  if (n.contains('agglut')) return _WaveKind.dense;
+  if (n.contains('fusion') ||
+      n.contains('polysyn') ||
+      n.contains('inflect') ||
+      n.contains('cluster')) {
+    return _WaveKind.complex;
+  }
+  if (n.contains('analytic') || n.contains('isolat')) return _WaveKind.plain;
+  return _WaveKind.values[i % _WaveKind.values.length];
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LAYAR UTAMA
+// ─────────────────────────────────────────────────────────────────────────────
+
+class GameSetupScreen extends ConsumerStatefulWidget {
+  const GameSetupScreen({super.key});
+
+  @override
+  ConsumerState<GameSetupScreen> createState() => _GameSetupScreenState();
+}
+
+class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
+    with SingleTickerProviderStateMixin {
+  // 0 = Beranda, 1 = Kesulitan, 2 = Nama & Doktrin, 3 = Aksara,
+  // 4 = Fonologi, 5 = Rumpun Bahasa
+  int _currentStep = 0;
+
+  bool _busy = false;
+
+  late final AnimationController _anim = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 24),
+  )..repeat();
+
+  final _nameCtrl = TextEditingController(text: 'Neo-Nusantara');
+  String _selectedDifficulty = 'Normal';
+  LanguageDoctrine _selectedDoctrine = LanguageDoctrine.tradePidgin;
+  WritingScript _selectedScript = WritingScript.phonemicAlphabet;
+  PhonologyStyle _selectedPhonology = PhonologyStyle.analyticIsolating;
+  LanguageFamily _selectedFamily = LanguageFamily.austronesian;
+
+  SavedCampaignSummary? _savedSummary;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSavedGame();
+    Future<void>.delayed(const Duration(milliseconds: 700), () {
+      if (mounted) unawaited(_MapGeo.warmUp());
+    });
+  }
+
+  Future<void> _checkSavedGame() async {
+    try {
+      final summary = await CampaignSaveStorage.peekSavedCampaign();
+      if (mounted) setState(() => _savedSummary = summary);
+    } catch (_) {
+      // Abaikan: tombol "Lanjutkan" cukup tidak muncul.
+    }
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  void _goToStep(int step) => setState(() => _currentStep = step);
+
+  Future<void> _onStartPressed() async {
+    if (_savedSummary == null) {
+      _goToStep(1);
+      return;
+    }
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: _C.primary, width: 2),
+        ),
+        title: const Text(
+          'MULAI KAMPANYE BARU?',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.0,
+            color: _C.ink,
+          ),
+        ),
+        content: Text(
+          'Simpanan "${_savedSummary!.languageName}" akan tertimpa begitu '
+              'kampanye baru berjalan beberapa hari. Gunakan LANJUTKAN bila ingin '
+              'memainkan simpanan itu.',
+          style: const TextStyle(fontSize: 13, height: 1.4, color: _C.ink),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('BATAL'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('MULAI BARU'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) _goToStep(1);
+  }
+
+  void _launchCampaign() {
+    if (_busy) return;
+    _busy = true;
+    final name = _nameCtrl.text.trim().isEmpty
+        ? 'Neo-Nusantara'
+        : _nameCtrl.text.trim();
+
+    ref.read(gameControllerProvider.notifier).prepareNewGroup(
+      languageName: name,
+      family: _selectedFamily,
+      doctrine: _selectedDoctrine,
+      script: _selectedScript,
+      phonology: _selectedPhonology,
+      difficulty: _selectedDifficulty,
+    );
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => const MainGameScreen()),
+    );
+  }
+
+  Future<void> _resumeCampaign() async {
+    if (_savedSummary == null || _busy) return;
+    _busy = true;
+    try {
+      final restoredState = CampaignSaveStorage.reconstructGameState(
+        _savedSummary!.rawPayload,
+        initialCountries,
+      );
+      final techIds =
+      ((_savedSummary!.rawPayload['unlockedTechIds'] as List<dynamic>?) ??
+          [])
+          .cast<String>();
+      final days =
+          (_savedSummary!.rawPayload['daysElapsed'] as num?)?.toInt() ?? 0;
+      final infM = ((_savedSummary!.rawPayload['infectedMilestones']
+      as List<dynamic>?) ??
+          [])
+          .cast<String>();
+      final fluM = ((_savedSummary!.rawPayload['fluencyMilestones']
+      as List<dynamic>?) ??
+          [])
+          .cast<String>();
+
+      ref
+          .read(gameControllerProvider.notifier)
+          .loadRestoredGame(restoredState, techIds, days, infM, fluM);
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainGameScreen()),
+      );
+    } catch (_) {
+      _busy = false;
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal memuat simpanan kampanye.')),
+      );
+    }
+  }
+
+  void _showGuideDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: _C.primary, width: 2),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 420),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(22, 14, 10, 14),
+                color: _C.primary,
+                child: Row(
+                  children: [
+                    const Icon(Icons.menu_book_rounded,
+                        color: Colors.white, size: 24),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        'PANDUAN STRATEGI HEGEMONI BAHASA',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.4,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon:
+                      const Icon(Icons.close_rounded, color: Colors.white),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+              const Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(22, 18, 22, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _GuideItem(
+                        icon: Icons.translate_rounded,
+                        title: '1. Conlang Studio & Struktur Aksara',
+                        desc:
+                        'Pilihan aksara dan fonologi di awal menentukan kecepatan tular, prestise, serta ketahanan bahasa Anda terhadap mutasi kreol.',
+                      ),
+                      _GuideItem(
+                        icon: Icons.shield_rounded,
+                        title: '2. Operasi Balasan Blok Lawan',
+                        desc:
+                        'Jika ancaman global terlalu tinggi, negara adidaya rival akan mengirim ekspedisi kontra-propaganda ke wilayah terkuat Anda.',
+                      ),
+                      _GuideItem(
+                        icon: Icons.save_rounded,
+                        title: '3. Auto-Save Berkelanjutan',
+                        desc:
+                        'Gim secara otomatis menyimpan progres Anda setiap beberapa hari di latar belakang.',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: _C.bg,
+        resizeToAvoidBottomInset: false,
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOut,
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          layoutBuilder: (current, previous) => Stack(
+            fit: StackFit.expand,
+            children: [...previous, if (current != null) current],
+          ),
+          child: _buildStepContent(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStepContent() {
+    switch (_currentStep) {
+      case 1:
+        return _DifficultyStep(
+          key: const ValueKey('step_1'),
+          anim: _anim,
+          selected: _selectedDifficulty,
+          onSelected: (v) => _selectedDifficulty = v,
+          onBack: () => _goToStep(0),
+          onNext: () => _goToStep(2),
+        );
+      case 2:
+        final docs = LanguageDoctrine.values;
+        return _CarouselStep(
+          key: const ValueKey('step_2'),
+          anim: _anim,
+          step: 2,
+          stepLabel: 'DOKTRIN TRANSMISI',
+          title: 'IDENTITAS & DOKTRIN',
+          count: docs.length,
+          selected: docs.indexOf(_selectedDoctrine),
+          accentOf: (i) => _themes[i % _themes.length].accent,
+          onSelected: (i) => _selectedDoctrine = docs[i],
+          onBack: () => _goToStep(1),
+          onNext: () => _goToStep(3),
+          nextLabel: 'LANJUT: AKSARA',
+          topTrailing: _NameChip(controller: _nameCtrl),
+          cardBuilder: (context, i, sel, anim) {
+            final th = _themes[i % _themes.length];
+            return _InfoCard(
+              accent: th.accent,
+              selected: sel,
+              kicker: 'PILIHAN ${i + 1} / ${docs.length}',
+              title: docs[i].title,
+              art: _ArtPane(
+                bg: th.b,
+                painter: _PaperPainter(th.accent, anim),
+                center: _BookBadge(
+                  accent: th.accent,
+                  icon: _doctrineIcons[i % _doctrineIcons.length],
+                ),
+              ),
+              rows: [(Icons.campaign_rounded, docs[i].subtitle)],
+            );
+          },
+        );
+      case 3:
+        final scr = WritingScript.values;
+        return _CarouselStep(
+          key: const ValueKey('step_3'),
+          anim: _anim,
+          step: 3,
+          stepLabel: 'CONLANG STUDIO',
+          title: 'SISTEM AKSARA',
+          count: scr.length,
+          selected: scr.indexOf(_selectedScript),
+          accentOf: (i) => _themes[(i + 2) % _themes.length].accent,
+          onSelected: (i) => _selectedScript = scr[i],
+          onBack: () => _goToStep(2),
+          onNext: () => _goToStep(4),
+          nextLabel: 'LANJUT: FONOLOGI',
+          glyphsOf: (i) => _scriptGlyphs(scr[i].name, i),
+          cardBuilder: (context, i, sel, anim) {
+            final th = _themes[(i + 2) % _themes.length];
+            final glyphs = _scriptGlyphs(scr[i].name, i);
+            return _InfoCard(
+              accent: th.accent,
+              selected: sel,
+              kicker: 'PILIHAN ${i + 1} / ${scr.length}',
+              title: scr[i].title,
+              art: _ArtPane(
+                bg: th.b,
+                painter: _ScriptArtPainter(glyphs, th.accent, anim),
+                centerFactor: 0.34,
+                center: _Medal(accent: th.accent, text: glyphs.first),
+              ),
+              rows: [(Icons.edit_rounded, scr[i].effectText)],
+            );
+          },
+        );
+      case 4:
+        final pho = PhonologyStyle.values;
+        return _CarouselStep(
+          key: const ValueKey('step_4'),
+          anim: _anim,
+          step: 4,
+          stepLabel: 'CONLANG STUDIO',
+          title: 'STRUKTUR FONOLOGI',
+          count: pho.length,
+          selected: pho.indexOf(_selectedPhonology),
+          accentOf: (i) => _themes[(i + 4) % _themes.length].accent,
+          onSelected: (i) => _selectedPhonology = pho[i],
+          onBack: () => _goToStep(3),
+          onNext: () => _goToStep(5),
+          nextLabel: 'LANJUT: RUMPUN',
+          cardBuilder: (context, i, sel, anim) {
+            final th = _themes[(i + 4) % _themes.length];
+            return _InfoCard(
+              accent: th.accent,
+              selected: sel,
+              kicker: 'PILIHAN ${i + 1} / ${pho.length}',
+              title: pho[i].title,
+              art: _ArtPane(
+                bg: th.b,
+                painter:
+                _WavePainter(_waveKind(pho[i].name, i), th.accent, anim),
+                centerFactor: 0.24,
+                center: _Medal(
+                  accent: th.accent,
+                  icon: _phonoIcons[i % _phonoIcons.length],
+                  size: 72,
+                ),
+              ),
+              rows: [(Icons.graphic_eq_rounded, pho[i].effectText)],
+            );
+          },
+        );
+      case 5:
+        final fams = LanguageFamily.values;
+        return ValueListenableBuilder<bool>(
+          key: const ValueKey('step_5'),
+          valueListenable: _MapGeo.ready,
+          builder: (context, ready, _) => _CarouselStep(
+            anim: _anim,
+            step: 5,
+            stepLabel: 'RUMPUN TIPOLOGI',
+            title: 'PILIH RUMPUN ASAL',
+            count: fams.length,
+            selected: fams.indexOf(_selectedFamily),
+            accentOf: (i) => _familyColor(fams[i]),
+            onSelected: (i) => _selectedFamily = fams[i],
+            onBack: () => _goToStep(4),
+            onNext: _launchCampaign,
+            nextLabel: 'MASUK KE PETA DUNIA',
+            isFinal: true,
+            topTrailing: _SummaryChip(items: [
+              _selectedDifficulty,
+              _selectedDoctrine.title,
+              _selectedScript.title,
+              _selectedPhonology.title,
+            ]),
+            cardBuilder: (context, i, sel, anim) {
+              final f = fams[i];
+              final color = _familyColor(f);
+              final names = _MapGeo.namesFor(f);
+              final shownNames = names.take(6).join(', ');
+              return _InfoCard(
+                accent: color,
+                selected: sel,
+                kicker: 'RUMPUN ${i + 1} / ${fams.length}',
+                title: f.displayName,
+                art: _FamilyMapView(family: f, color: color, selected: sel),
+                rows: [
+                  (
+                  Icons.public_rounded,
+                  !ready
+                      ? 'Memuat peta…'
+                      : names.isEmpty
+                      ? 'Tanpa wilayah asal'
+                      : '${names.length} negara asal'
+                  ),
+                  if (shownNames.isNotEmpty)
+                    (
+                    Icons.flag_rounded,
+                    names.length > 6
+                        ? '$shownNames, +${names.length - 6} lainnya'
+                        : shownNames
+                    ),
+                  (_familyIcon(f), f.traitsDescription),
+                ],
+              );
+            },
+          ),
+        );
+      default:
+        return _MenuScreen(
+          key: const ValueKey('step_0'),
+          anim: _anim,
+          savedName: _savedSummary?.languageName,
+          onStart: _onStartPressed,
+          onResume: _resumeCampaign,
+          onGuide: _showGuideDialog,
+        );
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  KOMPONEN BERSAMA
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _GuideItem extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String desc;
+  const _GuideItem(
+      {required this.icon, required this.title, required this.desc});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: _tint(_C.primary, 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(icon, size: 19, color: _C.primaryDeep),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 13,
+                        color: _C.ink)),
+                const SizedBox(height: 3),
+                Text(desc,
+                    style: const TextStyle(
+                        fontSize: 12, height: 1.4, color: _C.inkSoft)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NameChip extends StatelessWidget {
+  final TextEditingController controller;
+  const _NameChip({required this.controller});
+
+  Future<void> _edit(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: _C.primary, width: 2),
+        ),
+        title: const Text(
+          'NAMA BAHASA',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.2,
+            color: _C.ink,
+          ),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 24,
+          cursorColor: _C.primary,
+          style: const TextStyle(
+              fontSize: 16, fontWeight: FontWeight.w900, color: _C.ink),
+          decoration: const InputDecoration(hintText: 'Neo-Nusantara'),
+          onSubmitted: (_) => Navigator.of(ctx).pop(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('SIMPAN'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final name = controller.text.trim().isEmpty
+            ? 'Neo-Nusantara'
+            : controller.text.trim();
+        return InkWell(
+          onTap: () => _edit(context),
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            height: 38,
+            constraints: const BoxConstraints(maxWidth: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _inkA(0.14), width: 2),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.edit_note_rounded,
+                    color: _C.primary, size: 18),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      color: _C.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Ringkasan pilihan sebelumnya: chip kecil, rinciannya muncul saat diketuk.
+class _SummaryChip extends StatelessWidget {
+  final List<String> items;
+  const _SummaryChip({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: _C.primary, width: 2),
+          ),
+          title: const Text(
+            'RINGKASAN PILIHAN',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1.2,
+              color: _C.ink,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final s in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.check_rounded,
+                          size: 16, color: _C.green),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(s,
+                            style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _C.ink)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('TUTUP'),
+            ),
+          ],
+        ),
+      ),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _inkA(0.14), width: 2),
+        ),
+        child: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.checklist_rounded, color: _C.primary, size: 18),
+            SizedBox(width: 6),
+            Text('RINGKASAN',
+                style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                    color: _C.ink)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tombol flat: warna solid, tanpa bayangan. `color` null = tombol putih
+/// dengan garis tepi.
+class _FlatButton extends StatefulWidget {
+  final String label;
+  final IconData icon;
+  final Color? color;
+  final Color foreground;
+  final VoidCallback onTap;
+  final double height;
+  final double? width;
+  final double fontSize;
+  final bool iconAfter;
+
+  const _FlatButton({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.color,
+    this.foreground = Colors.white,
+    this.height = 52,
+    this.width,
+    this.fontSize = 13,
+    this.iconAfter = false,
+  });
+
+  @override
+  State<_FlatButton> createState() => _FlatButtonState();
+}
+
+class _FlatButtonState extends State<_FlatButton> {
+  bool _hover = false;
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = widget.color != null;
+    final icon = Icon(widget.icon, size: 22, color: widget.foreground);
+    final label = Text(
+      widget.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: widget.fontSize,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.9,
+        color: widget.foreground,
+      ),
+    );
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: widget.onTap,
+        child: AnimatedScale(
+          scale: _down ? 0.97 : (_hover ? 1.02 : 1.0),
+          duration: const Duration(milliseconds: 120),
+          child: Container(
+            width: widget.width,
+            height: widget.height,
+            padding: const EdgeInsets.symmetric(horizontal: 22),
+            decoration: BoxDecoration(
+              color: filled ? widget.color : Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: filled ? null : Border.all(color: _inkA(0.16), width: 2),
+            ),
+            child: Row(
+              mainAxisSize:
+              widget.width == null ? MainAxisSize.min : MainAxisSize.max,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (!widget.iconAfter) ...[icon, const SizedBox(width: 10)],
+                Flexible(child: label),
+                if (widget.iconAfter) ...[const SizedBox(width: 10), icon],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Dots extends StatelessWidget {
+  final int count;
+  final int index;
+  final Color accent;
+  const _Dots({required this.count, required this.index, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    if (count > 12) {
+      return Text(
+        '${index + 1} / $count',
+        style: const TextStyle(
+          color: _C.ink,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1.2,
+        ),
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: i == index ? 26 : 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: i == index ? accent : _inkA(0.18),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  final int step;
+  final String stepLabel;
+  final String title;
+  final VoidCallback onBack;
+  final Color accent;
+  final Widget? trailing;
+
+  const _TopBar({
+    required this.step,
+    required this.stepLabel,
+    required this.title,
+    required this.onBack,
+    required this.accent,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 520;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              InkWell(
+                onTap: onBack,
+                borderRadius: BorderRadius.circular(14),
+                splashColor: _C.primary.withValues(alpha: 0.15),
+                highlightColor: Colors.transparent,
+                child: Container(
+                  height: 38,
+                  padding: EdgeInsets.symmetric(horizontal: narrow ? 10 : 12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _inkA(0.14), width: 2),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.arrow_back_rounded,
+                          color: _C.ink, size: 18),
+                      if (!narrow) ...[
+                        const SizedBox(width: 6),
+                        const Text('KEMBALI',
+                            style: TextStyle(
+                                color: _C.ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'TAHAP $step DARI $_kTotalSteps  •  $stepLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.0,
+                        color: _tone(accent),
+                      ),
+                    ),
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        height: 1.15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.6,
+                        color: _C.ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                trailing!,
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              for (int i = 1; i <= _kTotalSteps; i++) ...[
+                if (i > 1) const SizedBox(width: 6),
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: i <= step ? accent : _inkA(0.12),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bilah bawah tipis: titik indikator di tengah, tombol lanjut di kanan.
+class _BottomBar extends StatelessWidget {
+  final int count;
+  final int index;
+  final VoidCallback onNext;
+  final String nextLabel;
+  final bool isFinal;
+  final Color accent;
+
+  const _BottomBar({
+    required this.onNext,
+    required this.nextLabel,
+    required this.accent,
+    this.count = 0,
+    this.index = 0,
+    this.isFinal = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      child: SizedBox(
+        height: 42,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (count > 0)
+              Center(child: _Dots(count: count, index: index, accent: accent)),
+            Align(
+              alignment: Alignment.centerRight,
+              child: _FlatButton(
+                label: nextLabel,
+                icon: isFinal
+                    ? Icons.rocket_launch_rounded
+                    : Icons.arrow_forward_rounded,
+                iconAfter: true,
+                color:
+                isFinal ? _C.green : Color.lerp(accent, _C.ink, 0.18)!,
+                fontSize: 12,
+                height: 42,
+                onTap: onNext,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lingkaran ikon / huruf flat.
+class _Medal extends StatelessWidget {
+  final Color accent;
+  final IconData? icon;
+  final String? text;
+  final double size;
+  const _Medal({required this.accent, this.icon, this.text, this.size = 92});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: accent,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 4),
+      ),
+      child: icon != null
+          ? Icon(icon, size: size * 0.46, color: Colors.white)
+          : Text(
+        text ?? '',
+        style: TextStyle(
+          fontSize: size * 0.5,
+          height: 1.0,
+          fontWeight: FontWeight.w800,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
+/// Panel seni (bagian atas kartu): warna solid + ornamen + elemen tengah.
+class _ArtPane extends StatelessWidget {
+  final Color bg;
+  final CustomPainter painter;
+  final Widget? center;
+  final double centerFactor;
+  const _ArtPane({
+    required this.bg,
+    required this.painter,
+    this.center,
+    this.centerFactor = 0.5,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: bg,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: SizedBox.expand(child: CustomPaint(painter: painter)),
+          ),
+          if (center != null)
+            Center(
+              child: FractionallySizedBox(
+                widthFactor: centerFactor,
+                heightFactor: centerFactor,
+                child: FittedBox(fit: BoxFit.contain, child: center),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Halaman layar-penuh untuk satu pilihan: panel seni besar + teks.
+/// Layar lebar → teks di kiri, seni di kanan. Layar sempit → seni di atas.
+class _InfoCard extends StatelessWidget {
+  final Color accent;
+  final bool selected;
+  final Widget art;
+  final String kicker;
+  final String title;
+  final String? subtitle;
+  final Widget? extra;
+  final List<(IconData, String)> rows;
+
+  const _InfoCard({
+    required this.accent,
+    required this.selected,
+    required this.art,
+    required this.kicker,
+    required this.title,
+    required this.rows,
+    this.subtitle,
+    this.extra,
+  });
+
+  Widget _text(double w, bool wide) {
+    return SizedBox(
+      width: w,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: _tint(accent, 0.16),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              kicker,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 1.6,
+                color: _tone(accent),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: wide ? 38 : 26,
+              height: 1.08,
+              fontWeight: FontWeight.w900,
+              color: _C.ink,
+            ),
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              style: TextStyle(
+                fontSize: wide ? 17 : 14,
+                fontWeight: FontWeight.w700,
+                color: _tone(accent),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            width: 72,
+            height: 4,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          if (extra != null) ...[const SizedBox(height: 14), extra!],
+          const SizedBox(height: 16),
+          for (final (icon, text) in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: _tint(accent, 0.16),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(icon, size: 17, color: _tone(accent)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 5),
+                      child: Text(
+                        text,
+                        style: TextStyle(
+                          fontSize: wide ? 15 : 13,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                          color: _C.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final wide = c.maxWidth >= 720;
+        final artBox = Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: accent, width: selected ? 3 : 2),
+          ),
+          child: art,
+        );
+        Widget textBox(Alignment al) => LayoutBuilder(
+          builder: (context, cc) => FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: al,
+            child: _text(cc.maxWidth, wide),
+          ),
+        );
+        if (wide) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(36, 6, 56, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: 5, child: textBox(Alignment.centerLeft)),
+                const SizedBox(width: 28),
+                Expanded(flex: 6, child: artBox),
+              ],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(18, 6, 40, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(flex: 5, child: artBox),
+              const SizedBox(height: 14),
+              Expanded(flex: 5, child: textBox(Alignment.topLeft)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Lencana buku vertikal (bertumpuk lembar kertas) untuk kartu doktrin.
+class _BookBadge extends StatelessWidget {
+  final Color accent;
+  final IconData icon;
+  const _BookBadge({required this.accent, required this.icon});
+
+  Widget _sheet() => Container(
+    width: 70,
+    height: 98,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: _inkA(0.12), width: 1.5),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 88,
+      height: 116,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Transform.rotate(angle: 0.11, child: _sheet()),
+          Transform.rotate(angle: -0.07, child: _sheet()),
+          Container(
+            width: 76,
+            height: 104,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: accent,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(6),
+                bottomLeft: Radius.circular(6),
+                topRight: Radius.circular(12),
+                bottomRight: Radius.circular(12),
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(width: 10, color: Color.lerp(accent, _C.ink, 0.28)),
+                Expanded(
+                  child: Center(
+                    child: Container(
+                      width: 40,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        color: _whiteA(0.92),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Icon(icon, size: 26, color: accent),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 2,
+            right: 18,
+            child: Container(
+              width: 10,
+              height: 22,
+              decoration: const BoxDecoration(
+                color: _C.amber,
+                borderRadius:
+                BorderRadius.vertical(bottom: Radius.circular(3)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Latar flat: warna solid tipis + pola glif aksara dunia (statis).
+class _FlatBackdrop extends StatelessWidget {
+  final Color accent;
+  final List<String> glyphs;
+  const _FlatBackdrop({required this.accent, required this.glyphs});
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: Color.lerp(_C.bg, accent, 0.09)),
+      duration: const Duration(milliseconds: 350),
+      builder: (context, col, _) => ColoredBox(
+        color: col ?? _C.bg,
+        child: RepaintBoundary(
+          child: SizedBox.expand(
+            child: CustomPaint(painter: _GlyphPatternPainter(accent, glyphs)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  CAROUSEL: SATU KARTU FOKUS DI TENGAH, SATU KARTU KECIL DI TIAP SISI
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Penunjuk halaman vertikal di tepi kanan: panah kecil + titik yang bisa diketuk.
+class _VDots extends StatelessWidget {
+  final int count;
+  final int index;
+  final Color accent;
+  final bool arrows;
+  final ValueChanged<int> onTap;
+  const _VDots({
+    required this.count,
+    required this.index,
+    required this.accent,
+    required this.arrows,
+    required this.onTap,
+  });
+
+  Widget _mini(IconData icon, VoidCallback? cb) => AnimatedOpacity(
+    opacity: cb == null ? 0.3 : 1,
+    duration: const Duration(milliseconds: 200),
+    child: Material(
+      color: Colors.white,
+      shape: CircleBorder(side: BorderSide(color: _inkA(0.14), width: 2)),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: cb,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: Icon(icon, size: 20, color: _C.ink),
+        ),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (arrows) ...[
+          _mini(Icons.keyboard_arrow_up_rounded,
+              index > 0 ? () => onTap(index - 1) : null),
+          const SizedBox(height: 6),
+        ],
+        for (int i = 0; i < count; i++)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => onTap(i),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                width: 8,
+                height: i == index ? 26 : 8,
+                decoration: BoxDecoration(
+                  color: i == index ? accent : _inkA(0.18),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+        if (arrows) ...[
+          const SizedBox(height: 6),
+          _mini(Icons.keyboard_arrow_down_rounded,
+              index < count - 1 ? () => onTap(index + 1) : null),
+        ],
+      ],
+    );
+  }
+}
+
+/// Langkah pilihan dengan gulir ATAS-BAWAH: tiap pilihan memenuhi layar.
+class _CarouselStep extends StatefulWidget {
+  final Animation<double> anim;
+  final int step;
+  final String stepLabel;
+  final String title;
+  final int count;
+  final int selected;
+  final Color Function(int) accentOf;
+  final List<String> Function(int)? glyphsOf;
+  final Widget Function(
+      BuildContext context, int index, bool selected, Animation<double> anim)
+  cardBuilder;
+  final ValueChanged<int> onSelected;
+  final VoidCallback onBack;
+  final VoidCallback onNext;
+  final String nextLabel;
+  final bool isFinal;
+  final Widget? topTrailing;
+
+  const _CarouselStep({
+    super.key,
+    required this.anim,
+    required this.step,
+    required this.stepLabel,
+    required this.title,
+    required this.count,
+    required this.selected,
+    required this.accentOf,
+    required this.cardBuilder,
+    required this.onSelected,
+    required this.onBack,
+    required this.onNext,
+    required this.nextLabel,
+    this.glyphsOf,
+    this.isFinal = false,
+    this.topTrailing,
+  });
+
+  @override
+  State<_CarouselStep> createState() => _CarouselStepState();
+}
+
+class _CarouselStepState extends State<_CarouselStep> {
+  late int _index = widget.selected.clamp(0, widget.count - 1);
+  late final PageController _pc = PageController(initialPage: _index);
+
+  @override
+  void dispose() {
+    _pc.dispose();
+    super.dispose();
+  }
+
+  void _go(int i) {
+    if (i < 0 || i >= widget.count) return;
+    _pc.animateToPage(i,
+        duration: const Duration(milliseconds: 460),
+        curve: Curves.easeInOutCubic);
+  }
+
+  Widget _page(int i) {
+    return AnimatedBuilder(
+      animation: _pc,
+      builder: (context, _) {
+        final d = _pageDelta(_pc, i, _index);
+        final ad = d.abs().clamp(0.0, 1.0);
+        return Opacity(
+          opacity: (1 - ad * 1.2).clamp(0.0, 1.0),
+          child: Transform.translate(
+            offset: Offset(0, -d * 50),
+            child: Transform.scale(
+              scale: 1 - 0.05 * ad,
+              child: widget.cardBuilder(
+                context,
+                i,
+                i == _index,
+                i == _index
+                    ? widget.anim
+                    : const AlwaysStoppedAnimation<double>(0.0),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final n = widget.count;
+    final accent = widget.accentOf(_index);
+    final glyphs = widget.glyphsOf?.call(_index) ?? _Glyphs.chars;
+
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (_, e) =>
+          _arrowKeys(e, () => _go(_index - 1), () => _go(_index + 1)),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          _FlatBackdrop(accent: accent, glyphs: glyphs),
+          SafeArea(
+            child: Column(
+              children: [
+                _TopBar(
+                  step: widget.step,
+                  stepLabel: widget.stepLabel,
+                  title: widget.title,
+                  onBack: widget.onBack,
+                  accent: accent,
+                  trailing: widget.topTrailing,
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) => Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ScrollConfiguration(
+                          behavior: const _DragAnywhere(),
+                          child: PageView.builder(
+                            scrollDirection: Axis.vertical,
+                            controller: _pc,
+                            itemCount: n,
+                            onPageChanged: (i) {
+                              setState(() => _index = i);
+                              widget.onSelected(i);
+                            },
+                            itemBuilder: (_, i) => _page(i),
+                          ),
+                        ),
+                        Positioned(
+                          right: 4,
+                          top: 0,
+                          bottom: 0,
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: _VDots(
+                                count: n,
+                                index: _index,
+                                accent: accent,
+                                arrows: c.maxHeight >= 420,
+                                onTap: _go,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                _BottomBar(
+                  onNext: widget.onNext,
+                  nextLabel: widget.nextLabel,
+                  isFinal: widget.isFinal,
+                  accent: accent,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BERANDA
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _MenuScreen extends StatelessWidget {
+  final Animation<double> anim;
+  final String? savedName;
+  final VoidCallback onStart;
+  final VoidCallback onResume;
+  final VoidCallback onGuide;
+
+  const _MenuScreen({
+    super.key,
+    required this.anim,
+    required this.savedName,
+    required this.onStart,
+    required this.onResume,
+    required this.onGuide,
+  });
+
+  Widget _title(bool wide) {
+    final size = wide ? 60.0 : 36.0;
+    Widget line(String s, Color c) => Text(
+      s,
+      style: TextStyle(
+        fontSize: size,
+        height: 1.0,
+        fontWeight: FontWeight.w900,
+        letterSpacing: wide ? 6 : 3,
+        color: c,
+      ),
+    );
+    return Column(
+      crossAxisAlignment:
+      wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        line('LINGUISTIC', _C.ink),
+        const SizedBox(height: 2),
+        line('HEGEMONY', _C.primary),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const _FlatBackdrop(accent: _C.primary, glyphs: _Glyphs.chars),
+        SafeArea(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final wide = c.maxWidth >= 760;
+              final btnW = wide ? 330.0 : 280.0;
+              final left = FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: wide ? Alignment.centerLeft : Alignment.center,
+                child: Column(
+                  crossAxisAlignment:
+                  wide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _title(wide),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: 96,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(3),
+                        color: _C.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'A  Ω  Ж  あ  字  한  ب  अ',
+                      style: TextStyle(
+                        fontSize: 20,
+                        letterSpacing: 4,
+                        color: _C.primary.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    SizedBox(height: wide ? 40 : 32),
+                    if (savedName != null) ...[
+                      _FlatButton(
+                        width: btnW,
+                        height: 50,
+                        icon: Icons.restore_rounded,
+                        label: 'LANJUTKAN ($savedName)',
+                        fontSize: 12,
+                        color: _C.amber,
+                        foreground: _C.ink,
+                        onTap: onResume,
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    _FlatButton(
+                      width: btnW,
+                      height: 58,
+                      icon: Icons.play_arrow_rounded,
+                      label: 'MULAI KAMPANYE',
+                      fontSize: 15,
+                      color: _C.green,
+                      onTap: onStart,
+                    ),
+                    const SizedBox(height: 14),
+                    _FlatButton(
+                      width: btnW,
+                      height: 46,
+                      icon: Icons.info_outline_rounded,
+                      label: 'PANDUAN & ENSIKLOPEDIA',
+                      fontSize: 12,
+                      foreground: _C.ink,
+                      onTap: onGuide,
+                    ),
+                  ],
+                ),
+              );
+
+              final globe = ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      const RepaintBoundary(
+                        child: CustomPaint(painter: _GlobeBasePainter()),
+                      ),
+                      RepaintBoundary(
+                        child: CustomPaint(painter: _GlobeLivePainter(anim)),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+
+              if (wide) {
+                return Padding(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 56, vertical: 28),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Align(
+                            alignment: Alignment.centerLeft, child: left),
+                      ),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 4, child: Center(child: globe)),
+                    ],
+                  ),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(32, 20, 32, 28),
+                child: Column(
+                  children: [
+                    Expanded(flex: 4, child: Center(child: globe)),
+                    const SizedBox(height: 16),
+                    Expanded(flex: 6, child: Center(child: left)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  PAINTER: GLIF, POLA LATAR, GLOBE
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Glif di-cache sebagai TextPainter (tanpa saveLayer per frame).
+class _Glyphs {
+  const _Glyphs._();
+  static const List<String> chars = [
+    'A', 'Ω', 'Ж', 'ß', 'ñ', 'ç', 'あ', '字', '한', 'ب', 'अ', 'Ø', 'ł', 'ж',
+  ];
+
+  static const int _buckets = 6;
+  static const double _maxAlpha = 0.25;
+  static final Map<(String, int, int), TextPainter> _cache = {};
+
+  static TextPainter _get(String ch, Color color, int bucket) {
+    final key = (ch, color.toARGB32(), bucket);
+    final hit = _cache[key];
+    if (hit != null) return hit;
+    if (_cache.length > 400) {
+      for (final tp in _cache.values) {
+        tp.dispose();
+      }
+      _cache.clear();
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: ch,
+        style: TextStyle(
+          fontSize: 44,
+          fontWeight: FontWeight.w700,
+          color: color.withValues(alpha: bucket / _buckets * _maxAlpha),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    return _cache[key] = tp;
+  }
+
+  static void draw(Canvas c, String ch, Offset pos, double scale, double rot,
+      double alpha, Color color) {
+    final b = (alpha / _maxAlpha * _buckets).round().clamp(0, _buckets);
+    if (b == 0) return;
+    final tp = _get(ch, color, b);
+    c.save();
+    c.translate(pos.dx, pos.dy);
+    c.rotate(rot);
+    c.scale(scale);
+    tp.paint(c, Offset(-tp.width / 2, -tp.height / 2));
+    c.restore();
+  }
+}
+
+class _Particle {
+  final double x, y, s, a;
+  final int k;
+  const _Particle(this.x, this.y, this.s, this.a, this.k);
+}
+
+List<_Particle> _genParticles(int n, int seed, {int kMin = 1, int kSpan = 2}) {
+  final r = Random(seed);
+  return List.generate(
+    n,
+        (_) => _Particle(r.nextDouble(), r.nextDouble(), r.nextDouble(),
+        r.nextDouble(), kMin + r.nextInt(kSpan)),
+  );
+}
+
+/// Pola glif latar — statis, digambar sekali per warna.
+class _GlyphPatternPainter extends CustomPainter {
+  final Color color;
+  final List<String> glyphs;
+  const _GlyphPatternPainter(this.color, this.glyphs);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (glyphs.isEmpty) return;
+    const cell = 120.0;
+    final cols = (size.width / cell).ceil() + 1;
+    final rows = (size.height / cell).ceil() + 1;
+    final r = Random(9);
+    int k = 0;
+    for (int y = 0; y < rows; y++) {
+      for (int x = 0; x < cols; x++) {
+        final jx = (r.nextDouble() - 0.5) * 50;
+        final jy = (r.nextDouble() - 0.5) * 50;
+        final s = 0.8 + r.nextDouble() * 0.9;
+        final rot = (r.nextDouble() - 0.5) * 0.6;
+        // Selang-seling kosong agar pola tidak terlalu padat.
+        if ((x + y) % 2 == 0) {
+          k++;
+          continue;
+        }
+        _Glyphs.draw(
+          canvas,
+          glyphs[k % glyphs.length],
+          Offset(x * cell + cell / 2 + jx, y * cell + cell / 2 + jy),
+          s,
+          rot,
+          0.09,
+          color,
+        );
+        k++;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlyphPatternPainter old) =>
+      old.color != color || !identical(old.glyphs, glyphs);
+}
+
+/// Badan bola dunia — flat.
+class _GlobeBasePainter extends CustomPainter {
+  const _GlobeBasePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = min(size.width, size.height) / 2 * 0.9;
+    canvas.drawCircle(
+        c, r * 1.12, Paint()..color = _C.primary.withValues(alpha: 0.10));
+    canvas.drawCircle(c, r, Paint()..color = const Color(0xFF8CC6E6));
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..color = _C.primaryDeep.withValues(alpha: 0.5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlobeBasePainter old) => false;
+}
+
+/// Garis bujur/lintang + titik negara yang berputar.
+class _GlobeLivePainter extends CustomPainter {
+  final Animation<double> t;
+  _GlobeLivePainter(this.t) : super(repaint: t);
+
+  static final List<(double, double, double)> _pts = [
+    for (final c in initialCountries)
+      (
+      sin((c.labelCoord[0] as num).toDouble() * pi / 180),
+      cos((c.labelCoord[0] as num).toDouble() * pi / 180),
+      (c.labelCoord[1] as num).toDouble() * pi / 180,
+      ),
+  ];
+  static final List<(double, double)> _lat10 = [
+    for (int d = -90; d <= 90; d += 10) (sin(d * pi / 180), cos(d * pi / 180)),
+  ];
+
+  static const double _tilt = 0.38;
+  static final double _cosT = cos(_tilt);
+  static final double _sinT = sin(_tilt);
+
+  static (double, double, double) _proj(
+      double sinLat, double cosLat, double lon, double rot) {
+    final l = lon + rot;
+    final x0 = cosLat * sin(l);
+    final z0 = cosLat * cos(l);
+    final y = sinLat * _cosT - z0 * _sinT;
+    final z = sinLat * _sinT + z0 * _cosT;
+    return (x0, y, z);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = min(size.width, size.height) / 2 * 0.9;
+    final rot = t.value * 2 * pi;
+
+    final path = Path();
+    for (int k = 0; k < 12; k++) {
+      final lon = k * pi / 6;
+      bool vis = false;
+      for (final (sl, cl) in _lat10) {
+        final (x, y, z) = _proj(sl, cl, lon, rot);
+        if (z > 0) {
+          final ox = c.dx + r * x, oy = c.dy - r * y;
+          vis ? path.lineTo(ox, oy) : path.moveTo(ox, oy);
+          vis = true;
+        } else {
+          vis = false;
+        }
+      }
+    }
+    for (final latDeg in const [-60, -30, 0, 30, 60]) {
+      final sl = sin(latDeg * pi / 180), cl = cos(latDeg * pi / 180);
+      bool vis = false;
+      for (int d = 0; d <= 360; d += 10) {
+        final (x, y, z) = _proj(sl, cl, d * pi / 180, rot);
+        if (z > 0) {
+          final ox = c.dx + r * x, oy = c.dy - r * y;
+          vis ? path.lineTo(ox, oy) : path.moveTo(ox, oy);
+          vis = true;
+        } else {
+          vis = false;
+        }
+      }
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = _whiteA(0.55)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+
+    final ring = Paint();
+    final core = Paint();
+    for (final (sl, cl, lon) in _pts) {
+      final (x, y, z) = _proj(sl, cl, lon, rot);
+      if (z <= 0.04) continue;
+      final o = Offset(c.dx + r * x, c.dy - r * y);
+      ring.color = Colors.white.withValues(alpha: 0.9 * z);
+      canvas.drawCircle(o, 3.6 * (0.5 + z), ring);
+      core.color = _C.amber.withValues(alpha: 0.5 + 0.5 * z);
+      canvas.drawCircle(o, 2.2 * (0.5 + z), core);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlobeLivePainter old) => false;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  PAINTER ORNAMEN KARTU: DOKTRIN, AKSARA, FONOLOGI, KESULITAN
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Lembar kertas vertikal yang naik perlahan (ornamen doktrin transmisi).
+class _PaperPainter extends CustomPainter {
+  final Color color;
+  final Animation<double> t;
+  _PaperPainter(this.color, this.t) : super(repaint: t);
+
+  static final List<_Particle> _p = _genParticles(9, 61, kMin: 1, kSpan: 2);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final fill = Paint();
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.8;
+    final line = Paint()
+      ..strokeWidth = 1.8
+      ..strokeCap = StrokeCap.round;
+    for (final p in _p) {
+      final yy = (p.y + t.value * p.k) % 1.0;
+      final a = sin(pi * yy);
+      final w = 24 + 22 * p.s;
+      final h = w * 1.35;
+      canvas.save();
+      canvas.translate(p.x * size.width, size.height * (1.1 - yy * 1.2));
+      canvas.rotate((p.a - 0.5) * 0.5);
+      final r = RRect.fromRectAndRadius(
+          Rect.fromCenter(center: Offset.zero, width: w, height: h),
+          const Radius.circular(4));
+      fill.color = Colors.white.withValues(alpha: a * 0.55);
+      edge.color = color.withValues(alpha: a * 0.40);
+      line.color = color.withValues(alpha: a * 0.35);
+      canvas.drawRRect(r, fill);
+      canvas.drawRRect(r, edge);
+      for (int k = 0; k < 3; k++) {
+        final ly = -h * 0.22 + k * h * 0.2;
+        canvas.drawLine(Offset(-w * 0.3, ly), Offset(w * 0.3 - k * 5, ly), line);
+      }
+      canvas.restore();
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _PaperPainter old) => old.color != color;
+}
+
+/// Dua glif besar terpotong di tepi kiri & kanan panel (penggalan aksara).
+class _ScriptArtPainter extends CustomPainter {
+  final List<String> chars;
+  final Color color;
+  final Animation<double> t;
+  _ScriptArtPainter(this.chars, this.color, this.t) : super(repaint: t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (chars.isEmpty) return;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final bob = sin(2 * pi * t.value * 2) * 5;
+    final s = (size.height / 44 * 0.95).clamp(1.5, 9.0).toDouble();
+    _Glyphs.draw(canvas, chars[1 % chars.length],
+        Offset(-size.width * 0.02, size.height * 0.30 + bob), s, -0.15, 0.25, color);
+    _Glyphs.draw(canvas, chars[2 % chars.length],
+        Offset(size.width * 1.02, size.height * 0.72 - bob), s, 0.15, 0.25, color);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScriptArtPainter old) =>
+      old.color != color || !identical(old.chars, chars);
+}
+
+/// Gelombang frekuensi bergaya osiloskop sesuai tipe fonologi.
+///  plain    → gelombang biasa (isolatif, non-tonal)
+///  dense    → frekuensi lebih padat (aglutinatif)
+///  melodic  → gelombang meliuk melodis (tonal)
+///  complex  → gabungan harmonik (fusional / polisintetik)
+class _WavePainter extends CustomPainter {
+  final _WaveKind kind;
+  final Color color;
+  final Animation<double> t;
+  _WavePainter(this.kind, this.color, this.t) : super(repaint: t);
+
+  double _f(double x, double ph, double lane) {
+    final p = ph + lane;
+    switch (kind) {
+      case _WaveKind.plain:
+        return sin(2 * pi * (x * 2 + p));
+      case _WaveKind.dense:
+        return 0.6 * sin(2 * pi * (x * 9 + p * 2)) +
+            0.4 * sin(2 * pi * (x * 14 - p * 3));
+      case _WaveKind.melodic:
+        final env = 0.65 + 0.35 * sin(2 * pi * (x * 1.1 + p));
+        return env * sin(2 * pi * (x * 2.2 + p) + 2.4 * sin(2 * pi * (x * 0.9 - p)));
+      case _WaveKind.complex:
+        return 0.5 * sin(2 * pi * (x * 3 + p)) +
+            0.3 * sin(2 * pi * (x * 7 - p * 2)) +
+            0.2 * sin(2 * pi * (x * 13 + p * 3));
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mid = size.height * 0.5;
+    final amp = size.height * 0.2;
+    final ph = t.value * 3;
+
+    // Garis tengah
+    canvas.drawLine(
+      Offset(0, mid),
+      Offset(size.width, mid),
+      Paint()
+        ..color = color.withValues(alpha: 0.18)
+        ..strokeWidth = 1.5,
+    );
+
+    // Batang frekuensi
+    final bars = switch (kind) {
+      _WaveKind.plain => 26,
+      _WaveKind.dense => 60,
+      _WaveKind.melodic => 34,
+      _WaveKind.complex => 48,
+    };
+    final bar = Paint()
+      ..color = color.withValues(alpha: 0.22)
+      ..strokeWidth = size.width / bars * 0.45
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < bars; i++) {
+      final x = (i + 0.5) / bars;
+      final h = amp * 0.85 * _f(x, ph, 0).abs();
+      final dx = x * size.width;
+      canvas.drawLine(Offset(dx, mid - h), Offset(dx, mid + h), bar);
+    }
+
+    // Tiga garis gelombang berlapis
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    const alphas = [0.9, 0.45, 0.25];
+    for (int lane = 0; lane < 3; lane++) {
+      final path = Path();
+      for (double x = 0; x <= size.width; x += 4) {
+        final y = mid + amp * _f(x / size.width, ph, lane * 0.07);
+        x == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      }
+      line.color = color.withValues(alpha: alphas[lane]);
+      canvas.drawPath(path, line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WavePainter old) =>
+      old.kind != kind || old.color != color;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TAHAP 1: KESULITAN (3 KARTU BERJEJER)
+// ─────────────────────────────────────────────────────────────────────────────
+
+enum _Scene { calm, balanced, inferno }
+
+class _Level {
+  final String name;
+  final String tagline;
+  final IconData icon;
+  final Color accent;
+  final int threat;
+  final _Scene scene;
+  final List<(IconData, String)> rules;
+  const _Level({
+    required this.name,
+    required this.tagline,
+    required this.icon,
+    required this.accent,
+    required this.threat,
+    required this.scene,
+    required this.rules,
+  });
+}
+
+const List<_Level> _levels = [
+  _Level(
+    name: 'Santai',
+    tagline: 'Dunia Kosmopolitan',
+    icon: Icons.wb_sunny_rounded,
+    accent: Color(0xFFE29A2E),
+    threat: 1,
+    scene: _Scene.calm,
+    rules: [
+      (Icons.savings_rounded, 'Modal awal 24 CIP + hibah berkala'),
+      (Icons.hourglass_bottom_rounded, 'Gelembung lama & hadiah besar'),
+      (Icons.science_rounded, 'Teknologi 20% lebih murah'),
+      (Icons.verified_user_rounded, 'Krisis nyaris tidak ada'),
+    ],
+  ),
+  _Level(
+    name: 'Normal',
+    tagline: 'Geopolitik Realistis',
+    icon: Icons.balance_rounded,
+    accent: Color(0xFF2B8DBF),
+    threat: 2,
+    scene: _Scene.balanced,
+    rules: [
+      (Icons.savings_rounded, 'Modal awal 15 CIP, tekanan bertahap'),
+      (Icons.bolt_rounded, 'Krisis acak sesekali'),
+      (Icons.shield_rounded, 'Blok lawan menyerang saat Anda sudah dominan'),
+    ],
+  ),
+  _Level(
+    name: 'Puris Ekstrem',
+    tagline: 'Nasionalisme Ketat',
+    icon: Icons.local_fire_department_rounded,
+    accent: Color(0xFFD9503F),
+    threat: 3,
+    scene: _Scene.inferno,
+    rules: [
+      (Icons.savings_rounded, 'Modal awal 10 CIP, CIP seret'),
+      (Icons.bolt_rounded, 'Krisis acak sering'),
+      (Icons.shield_rounded, 'Serangan blok lawan keras sejak awal'),
+      (Icons.gavel_rounded, 'Dewan berat sebelah'),
+      (Icons.speed_rounded, 'AI ngebut'),
+    ],
+  ),
+];
+
+class _DifficultyStep extends StatelessWidget {
+  final Animation<double> anim;
+  final String selected;
+  final ValueChanged<String> onSelected;
+  final VoidCallback onBack;
+  final VoidCallback onNext;
+
+  const _DifficultyStep({
+    super.key,
+    required this.anim,
+    required this.selected,
+    required this.onSelected,
+    required this.onBack,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _CarouselStep(
+      anim: anim,
+      step: 1,
+      stepLabel: 'SKENARIO',
+      title: 'PILIH KESULITAN',
+      count: _levels.length,
+      selected: max(0, _levels.indexWhere((l) => l.name == selected)),
+      accentOf: (i) => _levels[i].accent,
+      onSelected: (i) => onSelected(_levels[i].name),
+      onBack: onBack,
+      onNext: onNext,
+      nextLabel: 'LANJUT: DOKTRIN',
+      cardBuilder: (context, i, sel, a) {
+        final l = _levels[i];
+        return _InfoCard(
+          accent: l.accent,
+          selected: sel,
+          kicker: 'TINGKAT ${i + 1} / ${_levels.length}',
+          title: l.name.toUpperCase(),
+          subtitle: l.tagline,
+          extra: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'ANCAMAN',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.4,
+                  color: _inkA(0.6),
+                ),
+              ),
+              const SizedBox(width: 8),
+              for (int k = 0; k < 3; k++)
+                Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 24,
+                  color: k < l.threat ? l.accent : _inkA(0.15),
+                ),
+            ],
+          ),
+          art: _ArtPane(
+            bg: _tint(l.accent, 0.16),
+            painter: _LevelArtPainter(l.scene, l.accent, a),
+            centerFactor: 0.38,
+            center: _Medal(accent: l.accent, icon: l.icon),
+          ),
+          rows: l.rules,
+        );
+      },
+    );
+  }
+}
+
+class _LevelArtPainter extends CustomPainter {
+  final _Scene scene;
+  final Color color;
+  final Animation<double> t;
+  _LevelArtPainter(this.scene, this.color, this.t) : super(repaint: t);
+
+  static final List<_Particle> _dots = _genParticles(10, 21, kMin: 2, kSpan: 3);
+  static final List<_Particle> _embers = _genParticles(22, 3, kMin: 2, kSpan: 4);
+  static const List<double> _zig = [
+    0.72, 0.84, 0.66, 0.80, 0.60, 0.82, 0.70, 0.86, 0.64, 0.78, 0.72,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (scene) {
+      case _Scene.calm:
+        _calm(canvas, size);
+      case _Scene.balanced:
+        _balanced(canvas, size);
+      case _Scene.inferno:
+        _inferno(canvas, size);
+    }
+  }
+
+  void _calm(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final ray = Paint()
+      ..color = color.withValues(alpha: 0.28)
+      ..strokeWidth = 6
+      ..strokeCap = StrokeCap.round;
+    final base = size.shortestSide;
+    for (int i = 0; i < 14; i++) {
+      final a = i * 2 * pi / 14 + t.value * 2 * pi;
+      final d = Offset(cos(a), sin(a));
+      canvas.drawLine(c + d * (base * 0.27),
+          c + d * (base * (i.isEven ? 0.40 : 0.35)), ray);
+    }
+    for (int w = 0; w < 2; w++) {
+      final base = size.height * (0.80 + 0.09 * w);
+      final path = Path()..moveTo(0, size.height);
+      for (double x = 0; x <= size.width; x += 8) {
+        path.lineTo(
+            x, base + 6 * sin(x * 0.03 + 2 * pi * t.value * (2 + w)));
+      }
+      path.lineTo(size.width, size.height);
+      path.close();
+      canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.2 + 0.12 * w));
+    }
+  }
+
+  void _balanced(Canvas canvas, Size size) {
+    final grid = Paint()
+      ..color = color.withValues(alpha: 0.10)
+      ..strokeWidth = 1.5;
+    for (double x = 28; x < size.width; x += 28) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+    for (double y = 28; y < size.height; y += 28) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+    final ring = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final dot = Paint()..color = color.withValues(alpha: 0.7);
+    for (final d in _dots) {
+      final pos = Offset(d.x * size.width, d.y * size.height);
+      final ph = (t.value * d.k + d.a) % 1.0;
+      ring.color = color.withValues(alpha: (1 - ph) * 0.5);
+      canvas.drawCircle(pos, 4 + 22 * ph, ring);
+      canvas.drawCircle(pos, 3, dot);
+    }
+  }
+
+  void _inferno(Canvas canvas, Size size) {
+    final ridge = Path()..moveTo(0, size.height);
+    for (int i = 0; i < _zig.length; i++) {
+      ridge.lineTo(size.width * i / (_zig.length - 1), size.height * _zig[i]);
+    }
+    ridge.lineTo(size.width, size.height);
+    ridge.close();
+    canvas.drawPath(ridge, Paint()..color = color.withValues(alpha: 0.28));
+
+    final core = Paint();
+    for (final p in _embers) {
+      final yy = (p.y + t.value * p.k) % 1.0;
+      final pos = Offset(
+        p.x * size.width + sin(2 * pi * (t.value * p.k + p.a)) * 10,
+        size.height * (1.0 - yy),
+      );
+      core.color = color.withValues(alpha: (1 - yy) * 0.7);
+      canvas.drawCircle(pos, 1.5 + 2.5 * p.s, core);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LevelArtPainter old) =>
+      old.scene != scene || old.color != color;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TAHAP 5: PETA RUMPUN (di dalam kartu, zoom saat kartu terpilih)
+// ─────────────────────────────────────────────────────────────────────────────
+
+const double _kMapW = 2400;
+const double _kMapH = 1200;
+
+class _MapGeo {
+  const _MapGeo._();
+
+  /// true setelah seluruh geometri peta selesai dibangun.
+  static final ValueNotifier<bool> ready = ValueNotifier<bool>(false);
+  static bool _started = false;
+
+  static final Path land = Path();
+  static final Map<LanguageFamily, Path> _famPaths = {};
+  static final Map<LanguageFamily, List<String>> _names = {};
+  static final Map<LanguageFamily, List<(String, Offset)>> _labels = {};
+  static final Map<LanguageFamily, Rect> _views = {};
+  static final Map<String, (TextPainter, TextPainter)> _tpCache = {};
+
+  static const Rect world = Rect.fromLTWH(0, 0, _kMapW, _kMapH);
+
+  static Offset _proj(num lat, num lon) => Offset(
+    (lon.toDouble() + 180.0) / 360.0 * _kMapW,
+    (90.0 - lat.toDouble()) / 180.0 * _kMapH,
+  );
+
+  /// Membangun path negara BERTAHAP (±6 ms per potongan) agar UI tidak beku.
+  static Future<void> warmUp() async {
+    if (_started) return;
+    _started = true;
+    final sw = Stopwatch()..start();
+
+    Future<void> yieldIfNeeded() async {
+      if (sw.elapsedMilliseconds >= 6) {
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+        sw.reset();
+      }
+    }
+
+    try {
+      for (final c in initialCountries) {
+        final p = Path();
+        for (final poly in c.polygons) {
+          if (poly.isEmpty) continue;
+          final sub = Path();
+          bool first = true;
+          for (final pt in poly) {
+            final o = _proj(pt[0] as num, pt[1] as num);
+            if (first) {
+              sub.moveTo(o.dx, o.dy);
+              first = false;
+            } else {
+              sub.lineTo(o.dx, o.dy);
+            }
+          }
+          sub.close();
+          p.addPath(sub, Offset.zero);
+        }
+        land.addPath(p, Offset.zero);
+
+        final LanguageFamily fam = c.nativeFamily;
+        _famPaths.putIfAbsent(fam, () => Path()).addPath(p, Offset.zero);
+        final String name = c.name as String;
+        _names.putIfAbsent(fam, () => []).add(name);
+        _labels.putIfAbsent(fam, () => []).add(
+          (name, _proj(c.labelCoord[0] as num, c.labelCoord[1] as num)),
+        );
+        await yieldIfNeeded();
+      }
+
+      for (final f in LanguageFamily.values) {
+        final path = _famPaths[f];
+        if (path == null) {
+          _views[f] = world;
+          continue;
+        }
+        final b = path.getBounds();
+        if (b.isEmpty || b.width > 1700) {
+          _views[f] = world;
+          continue;
+        }
+        var r = b.inflate(max(b.width, b.height) * 0.16 + 40);
+        if (r.width < 640) {
+          r = Rect.fromCenter(center: r.center, width: 640, height: r.height);
+        }
+        if (r.height < 320) {
+          r = Rect.fromCenter(center: r.center, width: r.width, height: 320);
+        }
+        _views[f] = r;
+        await yieldIfNeeded();
+      }
+    } catch (_) {
+      // Tetap tampilkan peta sebisanya daripada menunggu selamanya.
+    } finally {
+      ready.value = true;
+    }
+  }
+
+  static Path? pathFor(LanguageFamily f) => _famPaths[f];
+  static Rect viewFor(LanguageFamily f) => _views[f] ?? world;
+  static List<String> namesFor(LanguageFamily f) => _names[f] ?? const [];
+  static List<(String, Offset)> labelsFor(LanguageFamily f) =>
+      _labels[f] ?? const [];
+
+  static (TextPainter, TextPainter) text(String s) {
+    return _tpCache.putIfAbsent(s, () {
+      final outline = TextPainter(
+        text: TextSpan(
+          text: s,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeJoin = StrokeJoin.round
+              ..strokeWidth = 3.2
+              ..color = _whiteA(0.9),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final fill = TextPainter(
+        text: TextSpan(
+          text: s,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+            color: _C.ink,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      return (outline, fill);
+    });
+  }
+}
+
+/// Peta di dalam kartu. Kartu tengah memperbesar diri ke wilayah rumpun;
+/// kartu samping menampilkan peta dunia dengan wilayah rumpun tersorot.
+class _FamilyMapView extends StatelessWidget {
+  final LanguageFamily family;
+  final Color color;
+  final bool selected;
+  const _FamilyMapView({
+    required this.family,
+    required this.color,
+    required this.selected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_MapGeo.ready.value) {
+      return const ColoredBox(
+        color: _C.sea,
+        child: Center(
+          child: SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(strokeWidth: 3, color: _C.primary),
+          ),
+        ),
+      );
+    }
+    return RepaintBoundary(
+      child: TweenAnimationBuilder<Rect?>(
+        tween: RectTween(end: selected ? _MapGeo.viewFor(family) : _MapGeo.world),
+        duration: const Duration(milliseconds: 700),
+        curve: Curves.easeInOutCubic,
+        builder: (context, rect, _) => SizedBox.expand(
+          child: CustomPaint(
+            painter: _FamilyMapPainter(
+              family: family,
+              color: color,
+              view: rect ?? _MapGeo.world,
+              showLabels: selected,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FamilyMapPainter extends CustomPainter {
+  final LanguageFamily family;
+  final Color color;
+  final Rect view;
+  final bool showLabels;
+
+  const _FamilyMapPainter({
+    required this.family,
+    required this.color,
+    required this.view,
+    required this.showLabels,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = _C.sea);
+
+    final s = max(size.width / view.width, size.height / view.height);
+    final dx = (size.width - view.width * s) / 2 - view.left * s;
+    final dy = (size.height - view.height * s) / 2 - view.top * s;
+
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.translate(dx, dy);
+    canvas.scale(s);
+
+    final grid = Paint()
+      ..color = _whiteA(0.7)
+      ..strokeWidth = 1.2 / s;
+    for (double lon = -180; lon <= 180; lon += 30) {
+      final x = (lon + 180) / 360 * _kMapW;
+      canvas.drawLine(Offset(x, 0), Offset(x, _kMapH), grid);
+    }
+    for (double lat = -90; lat <= 90; lat += 30) {
+      final y = (90 - lat) / 180 * _kMapH;
+      canvas.drawLine(Offset(0, y), Offset(_kMapW, y), grid);
+    }
+
+    canvas.drawPath(_MapGeo.land, Paint()..color = _C.land);
+
+    final fp = _MapGeo.pathFor(family);
+    if (fp != null) {
+      canvas.drawPath(fp, Paint()..color = color);
+      canvas.drawPath(
+        fp,
+        Paint()
+          ..color = _whiteA(0.9)
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 1.5 / s,
+      );
+
+      final labels = _MapGeo.labelsFor(family);
+      if (showLabels && labels.length <= 16) {
+        for (final (name, pos) in labels) {
+          final (outline, fill) = _MapGeo.text(name);
+          canvas.save();
+          canvas.translate(pos.dx, pos.dy);
+          canvas.scale(1 / s);
+          final o = Offset(-fill.width / 2, -fill.height / 2);
+          outline.paint(canvas, o);
+          fill.paint(canvas, o);
+          canvas.restore();
+        }
+      }
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FamilyMapPainter old) =>
+      old.family != family ||
+          old.color != color ||
+          old.view != view ||
+          old.showLabels != showLabels;
+}

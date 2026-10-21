@@ -1,0 +1,434 @@
+import '../../map/domain/map_event.dart';
+import 'bases.dart';
+import 'country.dart';
+import 'language_family.dart';
+import 'rival_language.dart';
+
+enum GameStatus {
+  selectingOrigin,
+  playing,
+  victory,
+  defeat,
+}
+
+enum MapColorMode {
+  hegemony,
+  languageFamily,
+  regionalBloc,
+  resistance,
+}
+
+const List<MacroRegionalWonder> initialMacroWonders = [
+  MacroRegionalWonder(
+    macroRegion: 'Asia Tenggara & Oseania',
+    title: 'Menara Pelabuhan Lingua Nusantara',
+    effectSummary:
+    '+25% Atap Adopsi, +Keterbukaan & kebal atresi di seluruh Asia Tenggara-Oseania.',
+    cipCost: 16,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Asia Timur',
+    title: 'Superkomputer Korpus & Akademi Aksara',
+    effectSummary:
+    'Menembus Firewall Digital & memundurkan riset AI global -8%.',
+    cipCost: 20,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Asia Selatan & Tengah',
+    title: 'Jaringan Karavan & Pustaka Sutra Baru',
+    effectSummary:
+    'Mempercepat konversi Fasih & menurunkan purisme di Asia Selatan-Tengah.',
+    cipCost: 16,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Timur Tengah & Afrika Utara',
+    title: 'Baitul Hikmah & Balai Kaligrafi Modern',
+    effectSummary:
+    'Menurunkan purisme lokal -25% & mencegah Boikot di Timur Tengah-Afrika Utara.',
+    cipCost: 18,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Afrika Sub-Sahara',
+    title: 'Jaringan Siaran & Kurikulum Pan-Afrika',
+    effectSummary:
+    'Menggandakan pertumbuhan penutur & meredam kreol di seluruh Afrika Sub-Sahara.',
+    cipCost: 15,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Eropa Barat & Utara',
+    title: 'Konsorsium Sains & Ensiklopedia Kontinental',
+    effectSummary:
+    'Membuka penuh atap adopsi Negara Maju Tier-1 di Eropa Barat & Utara.',
+    cipCost: 20,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Eropa Timur & Eurasia',
+    title: 'Poros Kereta Trans-Eurasia & Balai Sastra',
+    effectSummary:
+    'Memperkuat transmisi darat & mengunci loyalitas kaukus Eurasia.',
+    cipCost: 17,
+  ),
+  MacroRegionalWonder(
+    macroRegion: 'Benua Amerika',
+    title: 'Sindikasi Siaran & Bursa Bahasa Pan-Amerika',
+    effectSummary:
+    '+10 Prestise Global & mempercepat asimilasi L1 di Utara-Selatan Amerika.',
+    cipCost: 20,
+  ),
+];
+
+class GameState {
+  final String languageName;
+  final LanguageFamily playerFamily;
+  final LanguageDoctrine doctrine;
+  final WritingScript writingScript;
+  final PhonologyStyle phonologyStyle;
+  final String difficulty;
+  final int culturalPoints;
+  final DateTime currentDate;
+  final bool isPaused;
+  final int gameSpeed;
+  final double aiTranslationProgress;
+  final double globalThreat;
+
+  // 4 Poros Kekuatan Bahasa (0.0 - 100.0)
+  final double globalVirality;
+  final double globalPrestige;
+  final double globalDominance;
+  final double globalDriftRisk;
+
+  // Mekanik Dewan Politik Bangsa-Bangsa & Landmark Kawasan Makro
+  final bool isCouncilUnlocked;
+  final CouncilResolution? activeResolution;
+  final List<MacroRegionalWonder> macroWonders;
+
+  // Kronik Sejarah & Statistik Gaya Bermain
+  final List<String> chronicleLog;
+  final int totalCoercionsUsed;
+  final int rivalCounterAttacksFaced;
+
+  // BARU: Bahasa-bahasa pesaing yang "hidup" (berkembang & menyebar sendiri)
+  final RivalWorld? rivals;
+
+  final List<Country> countries;
+  final List<MapBubble> activeBubbles;
+  final List<TransmissionArc> activeArcs;
+  final List<NewsItem> newsFeed;
+  final List<HistoricalSnapshot> history;
+  final DilemmaEvent? activeDilemma;
+  final GameStatus status;
+  final MapColorMode colorMode;
+  final String? selectedCountryId;
+
+  // Auto-collect gelembung kuning (tren). Bisa di-on/off pemain.
+  final bool autoCollectYellow;
+
+  // Pangkalan pemain: pusat (negara asal) + maksimal 3 sayap ekspansi.
+  final String? playerHubId;
+  final List<PlayerWing> playerWings;
+  final int baseDisruptDays; // >0 = pangkalan baru diserang, penyebaran melemah
+  final Map<String, int> wingRegionCooldown; // kawasan makro -> sisa hari jeda
+  // Delta teknologi yang BENAR-BENAR terpakai setelah clamp
+  // (id teknologi -> [daya tular, prestise, dominasi, kreol, ancaman]).
+  // Dipakai agar mencabut teknologi mengembalikan nilai persis seperti semula.
+  final Map<String, List<double>> techApplied;
+
+  const GameState({
+    required this.languageName,
+    required this.playerFamily,
+    this.doctrine = LanguageDoctrine.tradePidgin,
+    this.writingScript = WritingScript.phonemicAlphabet,
+    this.phonologyStyle = PhonologyStyle.analyticIsolating,
+    this.difficulty = 'Normal',
+    this.culturalPoints = 15,
+    required this.currentDate,
+    this.isPaused = true,
+    this.gameSpeed = 1,
+    this.aiTranslationProgress = 0.0,
+    this.globalThreat = 0.05,
+    this.globalVirality = 10.0,
+    this.globalPrestige = 6.0,
+    this.globalDominance = 2.0,
+    this.globalDriftRisk = 8.0,
+    this.isCouncilUnlocked = false,
+    this.activeResolution,
+    this.macroWonders = initialMacroWonders,
+    this.chronicleLog = const [],
+    this.totalCoercionsUsed = 0,
+    this.rivalCounterAttacksFaced = 0,
+    this.rivals,
+    required this.countries,
+    this.activeBubbles = const [],
+    this.activeArcs = const [],
+    this.newsFeed = const [],
+    this.history = const [],
+    this.activeDilemma,
+    this.status = GameStatus.selectingOrigin,
+    this.colorMode = MapColorMode.hegemony,
+    this.selectedCountryId,
+    this.autoCollectYellow = false,
+    this.playerHubId,
+    this.playerWings = const [],
+    this.baseDisruptDays = 0,
+    this.wingRegionCooldown = const {},
+    this.techApplied = const {},
+  });
+
+  Set<String> get playerBaseIds => {
+    if (playerHubId != null) playerHubId!,
+    ...playerWings.map((w) => w.countryId),
+  };
+
+  int get totalGlobalPopulation =>
+      countries.fold(0, (sum, c) => sum + c.totalPopulation);
+
+  int get totalSpeakers =>
+      countries.fold(0, (sum, c) => sum + c.totalSpeakers);
+
+  int get totalFluentAndNative =>
+      countries.fold(0, (sum, c) => sum + c.fluentSpeakers + c.nativeSpeakers);
+
+  int get totalNativeSpeakers =>
+      countries.fold(0, (sum, c) => sum + c.nativeSpeakers);
+
+  int get totalNetDailyChange =>
+      countries.fold(0, (sum, c) => sum + c.netDailyChange);
+
+  int get infectedCountriesCount =>
+      countries.where((c) => c.totalSpeakers > 0).length;
+
+  int get activeCrisesCount => countries.where((c) => c.hasCrisis).length;
+
+  int get coercedCountriesCount => countries.where((c) => c.isCoerced).length;
+
+  int get builtWondersCount => macroWonders.where((w) => w.isBuilt).length;
+
+  int get capturedSuperpowersCount => countries
+      .where((c) => c.isSuperpowerHub && c.deepFluencyRatio >= 0.45)
+      .length;
+
+  int get councilAllyVotes => countries
+      .where((c) => c.getCouncilStance(globalThreat) == CouncilStance.ally)
+      .length;
+
+  int get councilSwingVotes => countries
+      .where((c) => c.getCouncilStance(globalThreat) == CouncilStance.swing)
+      .length;
+
+  int get councilHostileVotes => countries
+      .where((c) => c.getCouncilStance(globalThreat) == CouncilStance.hostile)
+      .length;
+
+  double get globalExposureProgress =>
+      totalGlobalPopulation == 0 ? 0.0 : totalSpeakers / totalGlobalPopulation;
+
+  double get globalHegemonyProgress => totalGlobalPopulation == 0
+      ? 0.0
+      : totalFluentAndNative / totalGlobalPopulation;
+
+  Country? get selectedCountry {
+    if (selectedCountryId == null) return null;
+    try {
+      return countries.firstWhere((c) => c.id == selectedCountryId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Evaluasi Gelar Kepemimpinan Bahasa di Akhir Permainan
+  (String title, String subtitle) evaluateLeadershipEpitaph() {
+    if (status == GameStatus.defeat) {
+      if (aiTranslationProgress >= 1.0) {
+        return (
+        'Relik Era Pra-Silikon',
+        'Bahasa yang indah, namun terlambat membendung gelombang penerjemah saraf tiruan.',
+        );
+      }
+      return (
+      'Dialek yang Terlupakan',
+      'Terkikis oleh benteng purisme lokal sebelum sempat berakar di panggung dunia.',
+      );
+    }
+
+    if (totalCoercionsUsed >= 3 ||
+        doctrine == LanguageDoctrine.imperialDecree) {
+      return (
+      'Kanselir Hegemoni Besi',
+      'Menyatukan lidah dunia melalui dekrit tegas, supremasi hukum, dan asimilasi tanpa kompromi.',
+      );
+    }
+    if (builtWondersCount >= 3 || councilAllyVotes >= 25) {
+      return (
+      'Arsitek Harmoni Kosmopolit',
+      'Menaklukkan hati bangsa-bangsa lewat diplomasi parlemen, kemegahan budaya, dan koeksistensi damai.',
+      );
+    }
+    if (doctrine == LanguageDoctrine.technocratic || globalPrestige >= 80) {
+      return (
+      'Mahaguru Akademia & Silikon',
+      'Menjadikan bahasa baru sebagai fondasi kode komputer, jurnal sains, dan peradaban masa depan.',
+      );
+    }
+    return (
+    'Nakhoda Lingua Franca Global',
+    'Mengalirkan bahasa lintas samudra dan benua hingga menjadi jembatan komunikasi umat manusia.',
+    );
+  }
+
+  String generateLiveSpecimen(Set<String> unlockedTechIds) {
+    String basePhrase;
+    switch (playerFamily) {
+      case LanguageFamily.austronesian:
+        basePhrase = 'Kita berlayar menyatukan cakrawala suara';
+        break;
+      case LanguageFamily.indoEuroWest:
+        basePhrase = 'Lux verbi mundum in unum colligit';
+        break;
+      case LanguageFamily.indoEuroSlavic:
+        basePhrase = 'Slovo mira soyedinyayet narody zemli';
+        break;
+      case LanguageFamily.indoEuroIranian:
+        basePhrase = 'Awaz-e jahan dar yak zaban peyvandad';
+        break;
+      case LanguageFamily.sinoTibetan:
+        basePhrase = 'Tianxia tongwen, wanzhong yixin';
+        break;
+      case LanguageFamily.kraDaiAustro:
+        basePhrase = 'Siang phasa ruam chai phandin lok';
+        break;
+      case LanguageFamily.afroasiatic:
+        basePhrase = 'Kalimat al-nur tajma al-alamin';
+        break;
+      case LanguageFamily.nigerCongo:
+        basePhrase = 'Ubuntu lwa izwi lihlanganisa umhlaba';
+        break;
+      case LanguageFamily.japonicKoreanic:
+        basePhrase = 'Kotoba no hibiki ga sekai wo musubu';
+        break;
+      case LanguageFamily.turkicUralic:
+        basePhrase = 'Ortak dilimiz dunyani birlestirir';
+        break;
+      case LanguageFamily.dravidianConlang:
+        basePhrase = 'La nova lingvo unuigas la tutan mondon';
+        break;
+    }
+
+    // Modifikasi visual berdasarkan Fonologi
+    if (phonologyStyle == PhonologyStyle.tonalMelodic) {
+      basePhrase = '$basePhrase ♪[nada:˥˧-˧˥]';
+    } else if (phonologyStyle == PhonologyStyle.harmonicAgglutinative) {
+      basePhrase = basePhrase.replaceAll(' ', '-');
+    }
+
+    // Modifikasi visual berdasarkan Aksara
+    if (writingScript == WritingScript.logographic) {
+      basePhrase = '【語・界】 $basePhrase';
+    } else if (writingScript == WritingScript.abugidaSyllabary) {
+      basePhrase = '☸ $basePhrase ☸';
+    }
+
+    if (unlockedTechIds.contains('ling_slang_flexibility')) {
+      basePhrase = '$basePhrase [slang-mix: GG/vibes!]';
+    }
+    if (unlockedTechIds.contains('inst_school_mandate') ||
+        coercedCountriesCount > 0) {
+      basePhrase = '[DEKRIT-WAJIB] $basePhrase!';
+    }
+    if (unlockedTechIds.contains('inst_code_llm_corpus')) {
+      basePhrase = 'sys.lang("$languageName") => { $basePhrase }';
+    }
+    return basePhrase;
+  }
+
+  GameState copyWith({
+    String? languageName,
+    LanguageFamily? playerFamily,
+    LanguageDoctrine? doctrine,
+    WritingScript? writingScript,
+    PhonologyStyle? phonologyStyle,
+    String? difficulty,
+    int? culturalPoints,
+    DateTime? currentDate,
+    bool? isPaused,
+    int? gameSpeed,
+    double? aiTranslationProgress,
+    double? globalThreat,
+    double? globalVirality,
+    double? globalPrestige,
+    double? globalDominance,
+    double? globalDriftRisk,
+    bool? isCouncilUnlocked,
+    CouncilResolution? activeResolution,
+    bool clearResolution = false,
+    List<MacroRegionalWonder>? macroWonders,
+    List<String>? chronicleLog,
+    int? totalCoercionsUsed,
+    int? rivalCounterAttacksFaced,
+    RivalWorld? rivals,
+    List<Country>? countries,
+    List<MapBubble>? activeBubbles,
+    List<TransmissionArc>? activeArcs,
+    List<NewsItem>? newsFeed,
+    List<HistoricalSnapshot>? history,
+    DilemmaEvent? activeDilemma,
+    bool clearDilemma = false,
+    GameStatus? status,
+    MapColorMode? colorMode,
+    String? selectedCountryId,
+    bool clearSelectedCountry = false,
+    bool? autoCollectYellow,
+    String? playerHubId,
+    List<PlayerWing>? playerWings,
+    int? baseDisruptDays,
+    Map<String, int>? wingRegionCooldown,
+    Map<String, List<double>>? techApplied,
+  }) {
+    return GameState(
+      languageName: languageName ?? this.languageName,
+      playerFamily: playerFamily ?? this.playerFamily,
+      doctrine: doctrine ?? this.doctrine,
+      writingScript: writingScript ?? this.writingScript,
+      phonologyStyle: phonologyStyle ?? this.phonologyStyle,
+      difficulty: difficulty ?? this.difficulty,
+      culturalPoints: culturalPoints ?? this.culturalPoints,
+      currentDate: currentDate ?? this.currentDate,
+      isPaused: isPaused ?? this.isPaused,
+      gameSpeed: gameSpeed ?? this.gameSpeed,
+      aiTranslationProgress:
+      aiTranslationProgress ?? this.aiTranslationProgress,
+      globalThreat: globalThreat ?? this.globalThreat,
+      globalVirality: globalVirality ?? this.globalVirality,
+      globalPrestige: globalPrestige ?? this.globalPrestige,
+      globalDominance: globalDominance ?? this.globalDominance,
+      globalDriftRisk: globalDriftRisk ?? this.globalDriftRisk,
+      isCouncilUnlocked: isCouncilUnlocked ?? this.isCouncilUnlocked,
+      activeResolution: clearResolution
+          ? null
+          : (activeResolution ?? this.activeResolution),
+      macroWonders: macroWonders ?? this.macroWonders,
+      chronicleLog: chronicleLog ?? this.chronicleLog,
+      totalCoercionsUsed: totalCoercionsUsed ?? this.totalCoercionsUsed,
+      rivalCounterAttacksFaced:
+      rivalCounterAttacksFaced ?? this.rivalCounterAttacksFaced,
+      rivals: rivals ?? this.rivals,
+      countries: countries ?? this.countries,
+      activeBubbles: activeBubbles ?? this.activeBubbles,
+      activeArcs: activeArcs ?? this.activeArcs,
+      newsFeed: newsFeed ?? this.newsFeed,
+      history: history ?? this.history,
+      activeDilemma:
+      clearDilemma ? null : (activeDilemma ?? this.activeDilemma),
+      status: status ?? this.status,
+      colorMode: colorMode ?? this.colorMode,
+      selectedCountryId: clearSelectedCountry
+          ? null
+          : (selectedCountryId ?? this.selectedCountryId),
+      autoCollectYellow: autoCollectYellow ?? this.autoCollectYellow,
+      playerHubId: playerHubId ?? this.playerHubId,
+      playerWings: playerWings ?? this.playerWings,
+      baseDisruptDays: baseDisruptDays ?? this.baseDisruptDays,
+      wingRegionCooldown: wingRegionCooldown ?? this.wingRegionCooldown,
+      techApplied: techApplied ?? this.techApplied,
+    );
+  }
+}
