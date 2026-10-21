@@ -38,7 +38,6 @@ class _Palette {
   static const Color teal = Color(0xFF00796B);
 }
 
-final NumberFormat _fullFmt = NumberFormat('#,###');
 final NumberFormat _compactFmt = NumberFormat.compact();
 
 String _pct(double v, [int digits = 1]) =>
@@ -124,7 +123,7 @@ class _CountryDashboardDialogState
       hasTier1Tech,
       difficulty: gameState.difficulty,
     );
-    final languageName = '${gameState.languageName}';
+    final languageName = gameState.languageName;
 
     // ── Ukuran: kanvas desain tetap, otomatis mengecil bila layar sempit ──
     final size = MediaQuery.sizeOf(context);
