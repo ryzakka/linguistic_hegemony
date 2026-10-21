@@ -468,6 +468,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
                 painter: _DoctrineArtPainter(i, _selectedColor, anim),
               ),
               rows: [(docs[i].icon, docs[i].subtitle)],
+              infoTitle: 'TENTANG DOKTRIN INI',
+              info: _doctrineInfo(i),
             );
           },
         );
@@ -502,6 +504,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
                 center: _ScriptSample(glyphs: glyphs, accent: th.accent),
               ),
               rows: [(Icons.edit_rounded, scr[i].effectText)],
+              infoTitle: 'TENTANG AKSARA INI',
+              info: _scriptInfo(glyphs),
             );
           },
         );
@@ -538,6 +542,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
                 ),
               ),
               rows: [(Icons.graphic_eq_rounded, pho[i].effectText)],
+              infoTitle: 'TENTANG FONOLOGI INI',
+              info: _phonoInfo(_waveKind(pho[i].name, i)),
             );
           },
         );
@@ -615,6 +621,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
                     ),
                   (_familyIcon(f), f.traitsDescription),
                 ],
+                infoTitle: 'TENTANG RUMPUN INI',
+                info: _familyInfo(f),
               );
             },
           ),
@@ -1429,6 +1437,8 @@ class _InfoCard extends StatelessWidget {
   final String? subtitle;
   final Widget? extra;
   final List<(IconData, String)> rows;
+  final String? infoTitle;
+  final String? info;
 
   const _InfoCard({
     required this.accent,
@@ -1439,9 +1449,140 @@ class _InfoCard extends StatelessWidget {
     required this.rows,
     this.subtitle,
     this.extra,
+    this.infoTitle,
+    this.info,
   });
 
-  Widget _text(double w, bool wide) {
+  void _showInfo(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: accent, width: 2),
+        ),
+        title: Row(
+          children: [
+            Icon(Icons.auto_stories_rounded, color: accent, size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                infoTitle ?? 'INFORMASI',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.0,
+                  color: _C.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: SingleChildScrollView(
+            child: Text(
+              info ?? '',
+              style: const TextStyle(
+                fontSize: 14,
+                height: 1.55,
+                fontWeight: FontWeight.w600,
+                color: _C.ink,
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('TUTUP'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _infoBlock(BuildContext context, bool inline) {
+    if (inline) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        decoration: BoxDecoration(
+          color: _whiteA(0.72),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.4), width: 1.5),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.auto_stories_rounded, size: 15, color: _tone(accent)),
+                const SizedBox(width: 6),
+                Text(
+                  infoTitle ?? 'INFORMASI',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.2,
+                    color: _tone(accent),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              info ?? '',
+              style: const TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                fontWeight: FontWeight.w600,
+                color: _C.ink,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return InkWell(
+      onTap: () => _showInfo(context),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.5), width: 2),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.auto_stories_rounded, size: 17, color: _tone(accent)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'BACA INFORMASI',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.9,
+                  color: _tone(accent),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _text(BuildContext context, double w, bool wide, double h) {
     return SizedBox(
       width: w,
       child: Column(
@@ -1529,6 +1670,10 @@ class _InfoCard extends StatelessWidget {
                 ],
               ),
             ),
+          if (info != null) ...[
+            const SizedBox(height: 2),
+            _infoBlock(context, wide && h >= 520),
+          ],
         ],
       ),
     );
@@ -1573,7 +1718,7 @@ class _InfoCard extends StatelessWidget {
           builder: (context, cc) => FittedBox(
             fit: BoxFit.scaleDown,
             alignment: al,
-            child: _text(cc.maxWidth, w),
+            child: _text(context, cc.maxWidth, w, cc.maxHeight),
           ),
         );
         if (wide) {
@@ -2511,6 +2656,210 @@ class _ScriptSample extends StatelessWidget {
     );
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TEKS INFORMASI (ensiklopedia singkat) UNTUK TAHAP 2-5
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Urutan indeks mengikuti LanguageDoctrine.values:
+/// 0 pidgin dagang, 1 kesusastraan, 2 siaran massal, 3 teknologi, 4 hukum.
+String _doctrineInfo(int i) {
+  switch (i % 5) {
+    case 0:
+      return 'Doktrin pidgin dagang menyebarkan bahasa lewat pelabuhan dan pasar. '
+          'Para pedagang mencampur kosakata dari banyak bangsa menjadi bahasa '
+          'penghubung yang sederhana dan cepat dipelajari. Kehidupannya bergerak '
+          'bersama kapal, kafilah, dan transaksi harian, sehingga bahasanya '
+          'menyebar luas dan mudah berubah mengikuti siapa yang berdagang.';
+    case 1:
+      return 'Doktrin kesusastraan membangun wibawa bahasa lewat buku, kamus, '
+          'dan naskah klasik. Para penulis, guru, dan juru bahasa membakukan '
+          'ejaan serta menjaga karya besar agar tetap dibaca lintas generasi. '
+          'Kehidupannya berpusat pada sekolah, perpustakaan, dan penerbit, '
+          'sehingga penyebarannya lambat tetapi mengakar sangat dalam.';
+    case 2:
+      return 'Doktrin siaran massal menyebarkan bahasa lewat radio, televisi, '
+          'lagu, dan hiburan populer. Para penyiar dan seniman membuat bahasa '
+          'terdengar akrab di rumah, warung, dan jalanan. Kehidupannya riuh dan '
+          'serba cepat: sebuah slogan atau lagu bisa mengubah cara bicara '
+          'jutaan orang dalam hitungan minggu.';
+    case 3:
+      return 'Doktrin teknologi digital menanamkan bahasa ke papan ketik, mesin '
+          'pencari, penerjemah otomatis, dan kecerdasan buatan. Para insinyur '
+          'dan pengembang memastikan bahasa itu hadir di setiap layar. '
+          'Kehidupannya berputar pada jaringan dan data, sehingga bahasa yang '
+          'terwakili baik di dunia digital akan sulit tersingkir.';
+    default:
+      return 'Doktrin hukum resmi menetapkan bahasa melalui undang-undang, '
+          'pengadilan, dan administrasi negara. Para pejabat mewajibkannya untuk '
+          'dokumen resmi, kurikulum, dan layanan publik. Kehidupannya tertata '
+          'dan berwibawa, tetapi bisa memicu perlawanan bila dirasakan sebagai '
+          'paksaan oleh penutur bahasa lain.';
+  }
+}
+
+/// Dipetakan lewat set glif yang sama dengan visual contoh paragraf.
+String _scriptInfo(List<String> g) {
+  if (identical(g, _gHan)) {
+    return 'Aksara Han merupakan sistem logografik: satu karakter mewakili satu '
+        'makna. Para pemakainya menghafal ribuan karakter, tetapi justru '
+        'karena itulah penutur dialek yang saling tidak mengerti tetap bisa '
+        'membaca tulisan yang sama. Kehidupan literasinya lekat dengan '
+        'kesarjanaan, kaligrafi, dan ujian negara berabad-abad.';
+  }
+  if (identical(g, _gKana)) {
+    return 'Kana merupakan aksara silabis: setiap tanda mewakili satu suku kata, '
+        'terdiri dari hiragana dan katakana. Para pemakainya menulis dengan '
+        'luwes dan sering memadukannya dengan karakter Han. Kehidupan tulisnya '
+        'berkembang di lingkungan istana, tempat puisi dan catatan harian '
+        'ditulis dengan huruf yang melengkung lembut.';
+  }
+  if (identical(g, _gHangul)) {
+    return 'Hangul merupakan aksara fitural yang dirancang dengan sengaja pada '
+        'abad ke-15; bentuk hurufnya meniru posisi lidah dan mulut saat bunyi '
+        'diucapkan. Para pemakainya bisa mempelajarinya dalam hitungan hari, '
+        'sehingga rakyat biasa pun mampu membaca dan menulis. Kehidupan '
+        'literasinya melejit berkat sistem yang logis ini.';
+  }
+  if (identical(g, _gArab)) {
+    return 'Aksara Arab merupakan abjad yang menuliskan konsonan dari kanan ke '
+        'kiri, sedangkan vokal pendek biasanya hanya ditandai bila perlu. Para '
+        'pemakainya mengembangkan kaligrafi yang indah, dari naskah suci hingga '
+        'hiasan bangunan. Kehidupan tulisnya tersebar lewat perdagangan dan '
+        'keilmuan, dan dipakai menulis bahasa Persia hingga Melayu (Jawi).';
+  }
+  if (identical(g, _gDeva)) {
+    return 'Devanagari merupakan abugida: tiap huruf konsonan membawa vokal '
+        'bawaan yang bisa diubah dengan tanda tambahan, dan semua huruf '
+        'digantung pada satu garis horizontal. Para pemakainya mewarisi naskah '
+        'suci dan sastra Sanskerta. Kehidupan tulisnya kini hidup dalam bahasa '
+        'Hindi, Marathi, dan Nepali.';
+  }
+  if (identical(g, _gCyr)) {
+    return 'Aksara Sirilik merupakan alfabet yang lahir pada abad ke-9 untuk '
+        'menuliskan bahasa-bahasa Slavia, diturunkan dari huruf Yunani. Para '
+        'pemakainya membawanya dari biara-biara tua ke seluruh Eropa Timur dan '
+        'Asia Utara. Kehidupan literasinya menyatukan banyak bangsa, dari '
+        'Bulgaria dan Serbia hingga Rusia.';
+  }
+  if (identical(g, _gGreek)) {
+    return 'Aksara Yunani merupakan alfabet pertama yang menuliskan vokal secara '
+        'penuh, dikembangkan dari abjad Fenisia. Para pemakainya mewariskan '
+        'filsafat, matematika, dan sains kepada dunia. Kehidupan tulisnya '
+        'masih terasa hingga kini, ketika huruf-hurufnya dipakai dalam rumus '
+        'dan lambang ilmiah.';
+  }
+  return 'Aksara Latin merupakan alfabet fonemis yang tumbuh dari tulisan Romawi, '
+      'dengan huruf yang melambangkan bunyi. Para pemakainya, dari pedagang '
+      'hingga pencetak, menikmati sistem yang mudah dipelajari dan murah '
+      'dicetak. Kehidupan literasinya meluas cepat lewat sekolah dan '
+      'percetakan, hingga menjadi aksara paling banyak dipakai di dunia.';
+}
+
+String _phonoInfo(_WaveKind k) {
+  switch (k) {
+    case _WaveKind.plain:
+      return 'Fonologi analitik-isolasi memakai kata-kata pendek yang tidak '
+          'berubah bentuk; makna ditentukan oleh urutan kata dan partikel. '
+          'Para penuturnya berbicara dengan ritme ringkas dan jelas. '
+          'Kehidupan bahasanya ramah bagi pendatang, sehingga mudah dijadikan '
+          'bahasa pergaulan antarbangsa.';
+    case _WaveKind.dense:
+      return 'Fonologi aglutinatif menyusun kata dengan menempelkan imbuhan '
+          'berderet, masing-masing membawa satu makna. Para penuturnya '
+          'terbiasa dengan kata panjang yang tertata rapi seperti rangkaian '
+          'balok. Kehidupan bahasanya konsisten dan mudah diprediksi, tetapi '
+          'butuh waktu bagi orang luar untuk menguasai semua imbuhannya.';
+    case _WaveKind.melodic:
+      return 'Fonologi tonal memakai naik-turunnya nada untuk membedakan makna '
+          'kata yang bunyinya sama. Para penuturnya berbicara seperti '
+          'bernyanyi, dan nada itu menjadi bagian dari identitas mereka. '
+          'Kehidupan bahasanya kaya melodi, namun pendatang membutuhkan telinga '
+          'terlatih agar tidak tertukar makna.';
+    case _WaveKind.complex:
+      return 'Fonologi kompleks membawa banyak makna dalam satu imbuhan '
+          '(kasus, jumlah, kala) dan sering memuat gugus konsonan yang berat. '
+          'Para penuturnya terbiasa dengan nuansa dan ketepatan makna. '
+          'Kehidupan bahasanya kaya dan presisi, tetapi tata bahasanya sulit '
+          'dikuasai orang luar sehingga terasa eksklusif.';
+  }
+}
+
+String _familyInfo(LanguageFamily f) => switch (f) {
+  LanguageFamily.austronesian =>
+  'Rumpun Austronesia merupakan salah satu rumpun terluas di dunia, '
+      'membentang dari Madagaskar hingga Pulau Paskah. Para penuturnya '
+      'dikenal sebagai pelaut ulung yang menjelajah samudra dengan perahu '
+      'bercadik. Kehidupan mereka berpusat pada laut, perdagangan '
+      'antarpulau, dan pertanian di tanah tropis yang subur, sehingga '
+      'bahasanya mudah menyebar lewat pelabuhan dan pasar.',
+  LanguageFamily.indoEuroWest =>
+  'Rumpun Indo-Eropa Barat mencakup bahasa Romawi, Germanik, dan Keltik '
+      'yang tumbuh di Eropa Barat. Para penuturnya membangun kota dagang, '
+      'universitas, dan kerajaan maritim yang membawa bahasanya ke seluruh '
+      'dunia lewat pelayaran dan penjajahan. Kehidupan mereka ditopang '
+      'perdagangan, tradisi tulis, dan percetakan, sehingga bahasanya kuat '
+      'dalam ilmu pengetahuan dan diplomasi.',
+  LanguageFamily.indoEuroSlavic =>
+  'Rumpun Slavia merupakan bahasa-bahasa Eropa Timur dan Eurasia utara, '
+      'dari Polandia hingga Rusia. Para penuturnya hidup di dataran luas '
+      'dengan musim dingin yang keras, bertani, berburu, dan membangun kota '
+      'benteng. Kehidupan mereka dibentuk oleh ketahanan menghadapi iklim '
+      'dan invasi, dengan aksara Sirilik yang menyatukan banyak di antaranya.',
+  LanguageFamily.indoEuroIranian =>
+  'Rumpun Indo-Eropa Iran menaungi bahasa Persia, Kurdi, Pashto, dan Tajik '
+      'di dataran tinggi Iran dan Asia Tengah. Para penuturnya mewarisi '
+      'kekaisaran kuno, puisi yang agung, dan Jalur Sutra yang mempertemukan '
+      'Timur dan Barat. Kehidupan mereka bertumpu pada perdagangan karavan, '
+      'pertanian oasis, dan tradisi bersastra yang dijaga turun-temurun.',
+  LanguageFamily.sinoTibetan =>
+  'Rumpun Sino-Tibet merupakan rumpun dengan penutur terbanyak berkat '
+      'bahasa Tionghoa, di samping bahasa Tibet dan Burma. Para penuturnya '
+      'hidup dalam peradaban padi dan gandum yang sangat tua, dipersatukan '
+      'oleh aksara Han walau lisannya beragam. Kehidupan mereka menjunjung '
+      'keluarga, administrasi, dan kesarjanaan, dengan nada suara yang '
+      'membedakan makna kata.',
+  LanguageFamily.kraDaiAustro =>
+  'Rumpun Kra-Dai dan Austroasiatik mencakup bahasa Asia Tenggara daratan '
+      'seperti Thai, Lao, Khmer, dan Vietnam. Para penuturnya hidup di '
+      'lembah sungai dan delta yang subur, menanam padi, dan mengatur '
+      'pengairan sawah bersama. Kehidupan mereka dipengaruhi jalur dagang '
+      'darat dan laut, kuil-kuil besar, serta bahasa bernada yang kaya melodi.',
+  LanguageFamily.afroasiatic =>
+  'Rumpun Afro-Asiatik merupakan salah satu rumpun tertua yang tercatat, '
+      'mencakup bahasa Arab, Ibrani, Amharik, dan Berber. Para penuturnya '
+      'hidup di gurun, oasis, dan lembah sungai Nil dengan tradisi kafilah, '
+      'penggembalaan, dan keagamaan yang kuat. Akar kata berkonsonan tiga '
+      'menjadi ciri khasnya, dan aksara abjad menjadi sarana ilmu selama '
+      'ribuan tahun.',
+  LanguageFamily.nigerCongo =>
+  'Rumpun Niger-Kongo merupakan rumpun terbesar di Afrika dengan ribuan '
+      'bahasa seperti Swahili, Yoruba, dan Zulu. Para penuturnya hidup di '
+      'hutan, savana, dan pesisir, bertani, berdagang antarkerajaan, dan '
+      'menyimpan sejarah lewat tradisi lisan. Kehidupan mereka erat dengan '
+      'komunitas dan musik, dan banyak bahasanya memakai nada serta kelas '
+      'kata benda yang khas.',
+  LanguageFamily.japonicKoreanic =>
+  'Rumpun Japonik dan Koreanik mencakup bahasa Jepang dan Korea di Asia '
+      'Timur. Para penuturnya hidup di semenanjung dan kepulauan berbukit, '
+      'dengan budaya padi, kerajinan, dan etiket sosial yang rinci. '
+      'Kehidupan mereka tercermin dalam tingkat kesopanan yang tertanam di '
+      'tata bahasa dan dalam tulisan khas: kana dan hangul.',
+  LanguageFamily.turkicUralic =>
+  'Rumpun Turkik dan Uralik membentang dari Anatolia dan stepa Asia Tengah '
+      'hingga Finlandia dan Hongaria. Para penuturnya dahulu berkelana '
+      'bersama kuda dan ternak di padang rumput, lalu mendirikan kekhanan '
+      'dan kesultanan besar. Kehidupan mereka bertumpu pada penggembalaan '
+      'dan perdagangan, dengan bahasa aglutinatif yang menderetkan imbuhan '
+      'pada satu kata.',
+  LanguageFamily.dravidianConlang =>
+  'Rumpun Dravida merupakan bahasa India Selatan seperti Tamil, Telugu, '
+      'Kannada, dan Malayalam, dengan sastra berusia lebih dari dua milenium. '
+      'Para penuturnya hidup di pesisir dan dataran subur, bertani, berlayar '
+      'dagang ke Asia Tenggara, dan membangun kuil megah. Dalam permainan ini '
+      'rumpun tersebut juga mewakili bahasa rekaan (conlang), yang '
+      'kehidupannya dirancang sendiri oleh penciptanya.',
+};
 
 class _FlatBackdrop extends StatelessWidget {
   final Color accent;
