@@ -44,6 +44,16 @@ enum RegionalCrisis {
   wildCreolization,
   superpowerPressure,
   undergroundRevolt,
+
+  // 8 Krisis Spesifik Kawasan Makro
+  archipelagoPidginSplit,   // Asia Tenggara & Oseania
+  greatFirewallLockdown,    // Asia Timur
+  bureaucraticStrike,       // Asia Selatan & Tengah
+  classicalPurismFatwa,     // Timur Tengah & Afrika Utara
+  decolonizationBoycott,    // Afrika Sub-Sahara
+  royalAcademyQuota,        // Eropa Barat & Utara
+  eurasianCorridorBlockade, // Eropa Timur & Eurasia
+  siliconAiDubbingWar,      // Benua Amerika
 }
 
 extension RegionalCrisisExt on RegionalCrisis {
@@ -61,6 +71,22 @@ extension RegionalCrisisExt on RegionalCrisis {
         return 'Krisis Intervensi Blok Asing';
       case RegionalCrisis.undergroundRevolt:
         return 'PEMBERONTAKAN SEKOLAH BAWAH TANAH';
+      case RegionalCrisis.archipelagoPidginSplit:
+        return 'Fragmentasi Pijin Kepulauan';
+      case RegionalCrisis.greatFirewallLockdown:
+        return 'Operasi Tembok Api & AI Nasional';
+      case RegionalCrisis.bureaucraticStrike:
+        return 'Mogok Serikat Birokrasi & Akademia';
+      case RegionalCrisis.classicalPurismFatwa:
+        return 'Maklumat Kemurnian Bahasa Klasik';
+      case RegionalCrisis.decolonizationBoycott:
+        return 'Boikot Dekolonisasi Lidah Ibu';
+      case RegionalCrisis.royalAcademyQuota:
+        return 'Dekrit Kuota Akademi Kerajaan';
+      case RegionalCrisis.eurasianCorridorBlockade:
+        return 'Blokade Koridor Kereta Eurasia';
+      case RegionalCrisis.siliconAiDubbingWar:
+        return 'Perang Sulih Suara AI Silikon';
     }
   }
 
@@ -78,6 +104,22 @@ extension RegionalCrisisExt on RegionalCrisis {
         return 'Blok bahasa pesaing mensubsidi kursus tandingan secara masif.';
       case RegionalCrisis.undergroundRevolt:
         return 'Rakyat menolak pemaksaan bahasa! Penutur fasih membelot secara masif setiap hari.';
+      case RegionalCrisis.archipelagoPidginSplit:
+        return 'Logat pelabuhan terpecah-belah: rute kapal laut lumpuh & divergensi kreol melonjak cepat.';
+      case RegionalCrisis.greatFirewallLockdown:
+        return 'Sensor siber menutup perbatasan (-90% laju) & menyuntikkan dana ke riset AI Translator lawan.';
+      case RegionalCrisis.bureaucraticStrike:
+        return 'Ujian layanan sipil diboikot: konversi menuju Penutur Fasih membeku total.';
+      case RegionalCrisis.classicalPurismFatwa:
+        return 'Atresi/lupa bahasa meningkat 3x lipat & menularkan kenaikan purisme ke negara tetangga.';
+      case RegionalCrisis.decolonizationBoycott:
+        return 'Penolakan hegemoni baru: penutur fasih membelot tiap hari & negara berbalik menjadi Oposisi PBB.';
+      case RegionalCrisis.royalAcademyQuota:
+        return 'Denda bahasa asing di ruang publik: atap adopsi dipangkas 45% & menguras Prestise Global.';
+      case RegionalCrisis.eurasianCorridorBlockade:
+        return 'Pemeriksaan ketat perbatasan: seluruh transmisi kereta/darat keluar-masuk negara ini terputus.';
+      case RegionalCrisis.siliconAiDubbingWar:
+        return 'Kartel media meluncurkan dubbing AI gratis: menggerus pemula & mempercepat riset AI global +35%.';
     }
   }
 }
@@ -117,7 +159,7 @@ class Country {
   final bool isCoerced;
   final double undergroundResistance;
   final bool isLobbiedInCouncil;
-  final int coercionCooldown; // hari sebelum dekrit boleh dipasang lagi
+  final int coercionCooldown;
 
   // Mekanik Kampanye & Krisis
   final RegionalCrisis activeCrisis;
@@ -164,7 +206,7 @@ class Country {
     required this.labelCoord,
   });
 
-  /// Pemetaan negara ke 8 Kawasan Makro untuk Pembangunan Landmark Regional di Dewan Politik
+  /// Pemetaan negara ke 8 Kawasan Makro
   String get macroRegion {
     if (const {'IDN', 'MYS', 'PHL', 'THA', 'VNM', 'MMR', 'PNG', 'AUS', 'NZL'}
         .contains(id)) {
@@ -206,6 +248,9 @@ class Country {
 
   /// Sikap Negara di Dewan Politik Bangsa-Bangsa
   CouncilStance getCouncilStance(double globalThreat) {
+    if (activeCrisis == RegionalCrisis.decolonizationBoycott) {
+      return CouncilStance.hostile;
+    }
     if (isLobbiedInCouncil || deepFluencyRatio >= 0.38) {
       return CouncilStance.ally;
     }
@@ -362,6 +407,9 @@ class Country {
         !isCoerced &&
         !_hasEuropeanTier1Wonder) {
       baseCeiling = baseCeiling.clamp(0.05, 0.25);
+    }
+    if (activeCrisis == RegionalCrisis.royalAcademyQuota) {
+      baseCeiling *= 0.55;
     }
     if (isBorderClosed) {
       baseCeiling *= 0.35;

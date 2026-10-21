@@ -164,7 +164,7 @@ class MainGameScreen extends ConsumerWidget {
               ),
             ),
 
-            // 2. TOOLBAR KIRI ATAS: satu strip kaca yang ringkas + Lencana Identitas
+            // 2. TOOLBAR KIRI ATAS
             Positioned(
               top: 6,
               left: 8,
@@ -367,7 +367,7 @@ class MainGameScreen extends ConsumerWidget {
                 ),
               ),
 
-            // 5. PANEL BAWAH: ringkas — chip, dua indikator lingkaran, berita berjalan
+            // 5. PANEL BAWAH
             Positioned(
               left: 0,
               right: 0,
@@ -465,16 +465,17 @@ class MainGameScreen extends ConsumerWidget {
               ),
             ),
 
-            // 6. MODAL DILEMA KEBIJAKAN
+            // 6. MODAL DILEMA KEBIJAKAN / EVENT REGIONAL
             if (gameState.activeDilemma != null)
               Positioned.fill(
                 child: Container(
                   color: Colors.black54,
                   child: Center(
                     child: _CleanDilemmaDialog(
-                      key: ValueKey(gameState.activeDilemma!.title),
+                      key: ValueKey(gameState.activeDilemma!.id),
                       dilemma: gameState.activeDilemma!,
                       currentCIP: gameState.culturalPoints,
+                      playerColor: gameState.playerColor,
                       onSelect: (opt) => controller.resolveDilemma(opt),
                     ),
                   ),
@@ -1808,24 +1809,30 @@ void _showNewsList(BuildContext context, List<(String, String)> items) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  KARTU EVENT / DILEMA KEBIJAKAN
+//  KARTU EVENT / DILEMA KEBIJAKAN & KAWASAN
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _CleanDilemmaDialog extends StatelessWidget {
   final DilemmaEvent dilemma;
   final int currentCIP;
+  final Color playerColor;
   final ValueChanged<DilemmaOption> onSelect;
 
   const _CleanDilemmaDialog({
     super.key,
     required this.dilemma,
     required this.currentCIP,
+    required this.playerColor,
     required this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
-    final maxH = math.min(MediaQuery.of(context).size.height * 0.9, 440.0);
+    final maxH = math.min(MediaQuery.of(context).size.height * 0.92, 470.0);
+    final regionLabel = dilemma.macroRegion != null
+        ? 'PERGOLAKAN KAWASAN • ${dilemma.macroRegion!.toUpperCase()}'
+        : 'KEPUTUSAN KEBIJAKAN GLOBAL';
+
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 460),
@@ -1838,7 +1845,7 @@ class _CleanDilemmaDialog extends StatelessWidget {
         ),
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 540, maxHeight: maxH),
+        constraints: BoxConstraints(maxWidth: 560, maxHeight: maxH),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
@@ -1856,7 +1863,7 @@ class _CleanDilemmaDialog extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                    padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -1867,8 +1874,8 @@ class _CleanDilemmaDialog extends StatelessWidget {
                     child: Row(
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: const LinearGradient(
@@ -1883,20 +1890,25 @@ class _CleanDilemmaDialog extends StatelessWidget {
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.campaign_rounded,
-                              size: 24, color: Color(0xFF422006)),
+                          child: Icon(
+                            dilemma.macroRegion != null
+                                ? Icons.public_rounded
+                                : Icons.campaign_rounded,
+                            size: 22,
+                            color: const Color(0xFF422006),
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'KEPUTUSAN KEBIJAKAN',
-                                style: TextStyle(
+                              Text(
+                                regionLabel,
+                                style: const TextStyle(
                                   fontSize: 9,
-                                  letterSpacing: 1.4,
-                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.2,
+                                  fontWeight: FontWeight.w900,
                                   color: Color(0xFFFBBF24),
                                 ),
                               ),
@@ -1905,7 +1917,7 @@ class _CleanDilemmaDialog extends StatelessWidget {
                                 dilemma.title,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w900,
-                                  fontSize: 14.5,
+                                  fontSize: 14,
                                   height: 1.2,
                                   color: Colors.white,
                                 ),
@@ -1945,19 +1957,19 @@ class _CleanDilemmaDialog extends StatelessWidget {
                   ),
                   Flexible(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             dilemma.description,
                             style: const TextStyle(
-                              fontSize: 12,
-                              height: 1.4,
+                              fontSize: 11.5,
+                              height: 1.38,
                               color: Color(0xFF475569),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           const Text(
                             'PILIH SIKAP ANDA',
                             style: TextStyle(
@@ -1967,11 +1979,12 @@ class _CleanDilemmaDialog extends StatelessWidget {
                               color: Color(0xFF94A3B8),
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 7),
                           for (int i = 0; i < dilemma.options.length; i++)
                             _OptionCard(
                               index: i,
                               option: dilemma.options[i],
+                              playerColor: playerColor,
                               canAfford:
                               currentCIP >= dilemma.options[i].cipCost,
                               onTap: () => onSelect(dilemma.options[i]),
@@ -1993,12 +2006,14 @@ class _CleanDilemmaDialog extends StatelessWidget {
 class _OptionCard extends StatefulWidget {
   final int index;
   final DilemmaOption option;
+  final Color playerColor;
   final bool canAfford;
   final VoidCallback onTap;
 
   const _OptionCard({
     required this.index,
     required this.option,
+    required this.playerColor,
     required this.canAfford,
     required this.onTap,
   });
@@ -2014,16 +2029,23 @@ class _OptionCardState extends State<_OptionCard> {
   Widget build(BuildContext context) {
     final o = widget.option;
     final ok = widget.canAfford;
-    const accent = Color(0xFF0288D1);
+    final isTrait = o.isTraitOption;
+    final triggersCrisis = o.triggeredCrisisId != null;
+
+    final Color accent = isTrait
+        ? const Color(0xFF16A34A)
+        : (triggersCrisis
+        ? const Color(0xFFDC2626)
+        : const Color(0xFF0288D1));
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
-      duration: Duration(milliseconds: 380 + 90 * widget.index),
+      duration: Duration(milliseconds: 340 + 80 * widget.index),
       curve: Curves.easeOutCubic,
       builder: (_, v, child) => Opacity(
         opacity: v,
         child:
-        Transform.translate(offset: Offset(0, 14 * (1 - v)), child: child),
+        Transform.translate(offset: Offset(0, 12 * (1 - v)), child: child),
       ),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -2040,18 +2062,18 @@ class _OptionCardState extends State<_OptionCard> {
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isTrait ? const Color(0xFFF0FDF4) : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: ok
-                        ? accent.withValues(alpha: 0.55)
+                        ? accent.withValues(alpha: isTrait ? 0.85 : 0.55)
                         : const Color(0xFFCBD5E1),
-                    width: 1.4,
+                    width: isTrait ? 1.8 : 1.4,
                   ),
                   boxShadow: ok
                       ? [
                     BoxShadow(
-                      color: accent.withValues(alpha: 0.12),
+                      color: accent.withValues(alpha: 0.14),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -2068,20 +2090,46 @@ class _OptionCardState extends State<_OptionCard> {
                         shape: BoxShape.circle,
                         color: ok ? accent : const Color(0xFF94A3B8),
                       ),
-                      child: Text(
+                      child: isTrait
+                          ? const Icon(Icons.vpn_key_rounded,
+                          size: 15, color: Colors.white)
+                          : (triggersCrisis
+                          ? const Icon(Icons.warning_amber_rounded,
+                          size: 16, color: Colors.white)
+                          : Text(
                         String.fromCharCode(65 + widget.index),
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
                         ),
-                      ),
+                      )),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          if (o.traitBadge != null) ...[
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 3),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 1.5),
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                o.traitBadge!.toUpperCase(),
+                                style: TextStyle(
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.5,
+                                  color: accent,
+                                ),
+                              ),
+                            ),
+                          ],
                           Text(
                             o.label,
                             style: const TextStyle(
@@ -2093,7 +2141,7 @@ class _OptionCardState extends State<_OptionCard> {
                           const SizedBox(height: 2),
                           Text(
                             o.effectSummary,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10.5,
                               height: 1.3,
                               fontWeight: FontWeight.w600,

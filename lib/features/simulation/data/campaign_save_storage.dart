@@ -38,6 +38,7 @@ class CampaignSaveStorage {
     required int daysElapsed,
     required List<String> infectedMilestones,
     required List<String> fluencyMilestones,
+    List<String> triggeredRegionalEvents = const [],
   }) async {
     try {
       final data = {
@@ -86,6 +87,7 @@ class CampaignSaveStorage {
         'unlockedTechIds': unlockedTechIds,
         'infectedMilestones': infectedMilestones,
         'fluencyMilestones': fluencyMilestones,
+        'triggeredRegionalEvents': triggeredRegionalEvents,
         'history': state.history.map((h) => h.toJson()).toList(),
         'rivals': state.rivals?.toJson(),
         'countries': state.countries
@@ -117,9 +119,7 @@ class CampaignSaveStorage {
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsString(jsonEncode(data), flush: true);
       await tmp.rename(file.path);
-    } catch (_) {
-      // Abaikan jika platform membatasi akses file sementara
-    }
+    } catch (_) {}
   }
 
   static Future<SavedCampaignSummary?> peekSavedCampaign() async {
@@ -132,7 +132,7 @@ class CampaignSaveStorage {
         languageName: map['languageName'] as String? ?? 'Neo-Nusantara',
         difficulty: map['difficulty'] as String? ?? 'Normal',
         currentDate: DateTime.tryParse(map['currentDate'] as String? ?? '') ??
-            DateTime(2026, 1, 1),
+            DateTime(1900, 1, 1),
         hegemonyPct: (map['hegemonyPct'] as num?)?.toDouble() ?? 0.0,
         rawPayload: map,
       );
@@ -285,7 +285,7 @@ class CampaignSaveStorage {
       difficulty: map['difficulty'] as String? ?? 'Normal',
       culturalPoints: (map['culturalPoints'] as num?)?.toInt() ?? 15,
       currentDate: DateTime.tryParse(map['currentDate'] as String? ?? '') ??
-          DateTime(2026, 1, 1),
+          DateTime(1900, 1, 1),
       isPaused: true,
       activeResolution: restoredResolution,
       colorMode: restoredColorMode,

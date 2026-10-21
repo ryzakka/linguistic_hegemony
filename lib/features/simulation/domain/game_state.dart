@@ -19,6 +19,68 @@ enum MapColorMode {
   resistance,
 }
 
+/// 4 Fase Sejarah Globalisasi berdasarkan Tahun Permainan
+enum GlobalizationPhase {
+  regional,      // 1900 - 1944: Era Regional & Kontinental
+  maritime,      // 1945 - 1984: Era Maritim & Dekolonisasi (PBB Berdiri)
+  globalization, // 1985 - 2014: Era Globalisasi & Penerbangan Massal
+  siliconAi,     // 2015+      : Era Hiper-Digital & Silikon (AI Aktif)
+}
+
+extension GlobalizationPhaseExt on GlobalizationPhase {
+  String get shortLabel {
+    switch (this) {
+      case GlobalizationPhase.regional:
+        return 'ERA REGIONAL';
+      case GlobalizationPhase.maritime:
+        return 'ERA MARITIM';
+      case GlobalizationPhase.globalization:
+        return 'ERA GLOBALISASI';
+      case GlobalizationPhase.siliconAi:
+        return 'ERA SILIKON & AI';
+    }
+  }
+
+  String get title {
+    switch (this) {
+      case GlobalizationPhase.regional:
+        return 'Fase I: Era Regional & Kontinental (1900–1944)';
+      case GlobalizationPhase.maritime:
+        return 'Fase II: Era Maritim & Dekolonisasi (1945–1984)';
+      case GlobalizationPhase.globalization:
+        return 'Fase III: Era Globalisasi & Penerbangan (1985–2014)';
+      case GlobalizationPhase.siliconAi:
+        return 'Fase IV: Era Hiper-Digital & Silikon (2015+)';
+    }
+  }
+
+  String get summary {
+    switch (this) {
+      case GlobalizationPhase.regional:
+        return 'Rumpun bahasa dunia masih berdiam di tanah induknya dan hanya merembes lewat darat. Riset AI belum ditemukan.';
+      case GlobalizationPhase.maritime:
+        return 'Blok bahasa besar mulai berlayar melintasi samudra ke pelabuhan dunia. Majelis Dewan Politik PBB resmi dibuka!';
+      case GlobalizationPhase.globalization:
+        return 'Jalur penerbangan lintas benua padat! Semua blok bahasa berekspansi cepat dan mendirikan pangkalan sayap.';
+      case GlobalizationPhase.siliconAi:
+        return 'Konsorsium teknologi memulai riset AI Translator! Gelombang viral digital & firewall siber aktif penuh.';
+    }
+  }
+
+  Color get badgeColor {
+    switch (this) {
+      case GlobalizationPhase.regional:
+        return const Color(0xFFD97706);
+      case GlobalizationPhase.maritime:
+        return const Color(0xFF0288D1);
+      case GlobalizationPhase.globalization:
+        return const Color(0xFF16A34A);
+      case GlobalizationPhase.siliconAi:
+        return const Color(0xFFEF4444);
+    }
+  }
+}
+
 const List<MacroRegionalWonder> initialMacroWonders = [
   MacroRegionalWonder(
     macroRegion: 'Asia Tenggara & Oseania',
@@ -128,8 +190,8 @@ class GameState {
   // Pangkalan pemain: pusat (negara asal) + maksimal 3 sayap ekspansi.
   final String? playerHubId;
   final List<PlayerWing> playerWings;
-  final int baseDisruptDays; // >0 = pangkalan baru diserang, penyebaran melemah
-  final Map<String, int> wingRegionCooldown; // kawasan makro -> sisa hari jeda
+  final int baseDisruptDays;
+  final Map<String, int> wingRegionCooldown;
   final Map<String, List<double>> techApplied;
 
   const GameState({
@@ -173,6 +235,15 @@ class GameState {
     this.wingRegionCooldown = const {},
     this.techApplied = const {},
   });
+
+  /// Fase Sejarah Globalisasi berdasarkan tahun berjalan.
+  GlobalizationPhase get globalizationPhase {
+    final y = currentDate.year;
+    if (y < 1945) return GlobalizationPhase.regional;
+    if (y < 1985) return GlobalizationPhase.maritime;
+    if (y < 2015) return GlobalizationPhase.globalization;
+    return GlobalizationPhase.siliconAi;
+  }
 
   /// Warna identitas bahasa pemain.
   Color get playerColor => Color(playerColorValue);
@@ -250,7 +321,6 @@ class GameState {
     }
   }
 
-  /// Evaluasi Gelar Kepemimpinan Bahasa di Akhir Permainan
   (String title, String subtitle) evaluateLeadershipEpitaph() {
     if (status == GameStatus.defeat) {
       if (aiTranslationProgress >= 1.0) {

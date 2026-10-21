@@ -206,6 +206,15 @@ class DilemmaOption {
   final double driftDelta;
   final double aiDelta;
   final double threatDelta;
+  final double prestigeDelta;
+
+  /// Nama enum `RegionalCrisis` yang akan meletus bila opsi ini dipilih.
+  final String? triggeredCrisisId;
+  final int triggeredCrisisDays;
+
+  /// Penanda bahwa opsi ini adalah "Kunci Penjinak" dari Setup Awal pemain.
+  final bool isTraitOption;
+  final String? traitBadge;
 
   const DilemmaOption({
     required this.label,
@@ -216,6 +225,11 @@ class DilemmaOption {
     this.driftDelta = 0.0,
     this.aiDelta = 0.0,
     this.threatDelta = 0.0,
+    this.prestigeDelta = 0.0,
+    this.triggeredCrisisId,
+    this.triggeredCrisisDays = 35,
+    this.isTraitOption = false,
+    this.traitBadge,
   });
 }
 
@@ -224,6 +238,7 @@ class DilemmaEvent {
   final String title;
   final String description;
   final String targetCountryId;
+  final String? macroRegion;
   final List<DilemmaOption> options;
 
   const DilemmaEvent({
@@ -231,6 +246,7 @@ class DilemmaEvent {
     required this.title,
     required this.description,
     required this.targetCountryId,
+    this.macroRegion,
     required this.options,
   });
 }

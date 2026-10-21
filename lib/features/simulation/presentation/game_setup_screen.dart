@@ -302,10 +302,14 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
       as List<dynamic>?) ??
           [])
           .cast<String>();
+      final regEv = ((_savedSummary!.rawPayload['triggeredRegionalEvents']
+      as List<dynamic>?) ??
+          [])
+          .cast<String>();
 
       ref
           .read(gameControllerProvider.notifier)
-          .loadRestoredGame(restoredState, techIds, days, infM, fluM);
+          .loadRestoredGame(restoredState, techIds, days, infM, fluM, regEv);
 
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => const MainGameScreen()),
