@@ -474,6 +474,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
               art: _ArtPane(
                 bg: _tint(_selectedColor, 0.20),
                 painter: _PaperPainter(_selectedColor, anim),
+                centerFactor: 0.62,
                 center: _BookBadge(
                   accent: _selectedColor,
                   icon: _doctrineIcons[i % _doctrineIcons.length],
@@ -510,8 +511,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
               art: _ArtPane(
                 bg: th.b,
                 painter: _ScriptArtPainter(glyphs, th.accent, anim),
-                centerFactor: 0.34,
-                center: _Medal(accent: th.accent, text: glyphs.first),
+                centerFactor: 0.7,
+                center: _GiantGlyph(text: glyphs.first, accent: th.accent),
               ),
               rows: [(Icons.edit_rounded, scr[i].effectText)],
             );
@@ -543,11 +544,10 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
                 bg: th.b,
                 painter:
                 _WavePainter(_waveKind(pho[i].name, i), th.accent, anim),
-                centerFactor: 0.24,
+                centerFactor: 0.4,
                 center: _Medal(
                   accent: th.accent,
                   icon: _phonoIcons[i % _phonoIcons.length],
-                  size: 72,
                 ),
               ),
               rows: [(Icons.graphic_eq_rounded, pho[i].effectText)],
@@ -1388,6 +1388,7 @@ class _Medal extends StatelessWidget {
   }
 }
 
+/// Panel seni tanpa kotak: hanya cahaya lembut di belakang objek.
 class _ArtPane extends StatelessWidget {
   final Color bg;
   final CustomPainter painter;
@@ -1402,24 +1403,32 @@ class _ArtPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: bg,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          RepaintBoundary(
-            child: SizedBox.expand(child: CustomPaint(painter: painter)),
-          ),
-          if (center != null)
-            Center(
-              child: FractionallySizedBox(
-                widthFactor: centerFactor,
-                heightFactor: centerFactor,
-                child: FittedBox(fit: BoxFit.contain, child: center),
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0.25, 0.0),
+                radius: 0.85,
+                colors: [bg, bg.withValues(alpha: 0)],
               ),
             ),
-        ],
-      ),
+          ),
+        ),
+        RepaintBoundary(
+          child: SizedBox.expand(child: CustomPaint(painter: painter)),
+        ),
+        if (center != null)
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: centerFactor,
+              heightFactor: centerFactor,
+              child: FittedBox(fit: BoxFit.contain, child: center),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -1538,50 +1547,86 @@ class _InfoCard extends StatelessWidget {
     );
   }
 
+  Widget _fadeEdges(Widget child, {required bool horizontal}) {
+    const clear = Color(0x00FFFFFF);
+    const solid = Color(0xFFFFFFFF);
+    final masked = ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => LinearGradient(
+        begin: horizontal ? Alignment.centerLeft : Alignment.topCenter,
+        end: horizontal ? Alignment.centerRight : Alignment.bottomCenter,
+        colors: horizontal
+            ? const [clear, solid]
+            : const [clear, solid, solid, clear],
+        stops: horizontal
+            ? const [0.0, 0.5]
+            : const [0.0, 0.08, 0.6, 1.0],
+      ).createShader(r),
+      child: child,
+    );
+    if (!horizontal) return masked;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (r) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [clear, solid, solid, clear],
+        stops: [0.0, 0.06, 0.94, 1.0],
+      ).createShader(r),
+      child: masked,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
         final wide = c.maxWidth >= 720;
-        final artBox = Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: accent, width: selected ? 3 : 2),
-          ),
-          child: art,
-        );
-        Widget textBox(Alignment al) => LayoutBuilder(
+        Widget textBox(Alignment al, bool w) => LayoutBuilder(
           builder: (context, cc) => FittedBox(
             fit: BoxFit.scaleDown,
             alignment: al,
-            child: _text(cc.maxWidth, wide),
+            child: _text(cc.maxWidth, w),
           ),
         );
         if (wide) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(36, 6, 56, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(flex: 5, child: textBox(Alignment.centerLeft)),
-                const SizedBox(width: 28),
-                Expanded(flex: 6, child: artBox),
-              ],
-            ),
+          return Stack(
+            children: [
+              Positioned(
+                right: 0,
+                top: 0,
+                bottom: 0,
+                width: c.maxWidth * 0.64,
+                child: _fadeEdges(art, horizontal: true),
+              ),
+              Positioned(
+                left: 36,
+                top: 6,
+                bottom: 10,
+                width: c.maxWidth * 0.42,
+                child: textBox(Alignment.centerLeft, true),
+              ),
+            ],
           );
         }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(18, 6, 40, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(flex: 5, child: artBox),
-              const SizedBox(height: 14),
-              Expanded(flex: 5, child: textBox(Alignment.topLeft)),
-            ],
-          ),
+        final artH = c.maxHeight * 0.5;
+        return Stack(
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: artH,
+              child: _fadeEdges(art, horizontal: false),
+            ),
+            Positioned(
+              left: 18,
+              right: 40,
+              top: artH - 6,
+              bottom: 8,
+              child: textBox(Alignment.topLeft, false),
+            ),
+          ],
         );
       },
     );
@@ -1665,24 +1710,319 @@ class _BookBadge extends StatelessWidget {
   }
 }
 
+/// Glif raksasa berlapis yang makin transparan ke kiri.
+class _GiantGlyph extends StatelessWidget {
+  final String text;
+  final Color accent;
+  const _GiantGlyph({required this.text, required this.accent});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        for (int k = 3; k >= 0; k--)
+          Transform.translate(
+            offset: Offset(-38.0 * k, 0),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 240,
+                height: 1.0,
+                fontWeight: FontWeight.w900,
+                color: k == 0 ? accent : accent.withValues(alpha: 0.24 / k),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// level 0 = rapi & polos, 1 = lebih bagus, 2 = rusak & mendung.
+class _BeachBoatPainter extends CustomPainter {
+  final int level;
+  final Color accent;
+  final Animation<double> t;
+  _BeachBoatPainter(this.level, this.accent, this.t) : super(repaint: t);
+
+  void _cloud(Canvas c, Offset o, double s, Color col) {
+    final p = Paint()..color = col;
+    c.drawCircle(o + Offset(-s * 0.6, 0), s * 0.45, p);
+    c.drawCircle(o + Offset(0, -s * 0.3), s * 0.6, p);
+    c.drawCircle(o + Offset(s * 0.6, 0), s * 0.45, p);
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: o + Offset(0, s * 0.1), width: s * 1.9, height: s * 0.7),
+        Radius.circular(s * 0.35),
+      ),
+      p,
+    );
+  }
+
+  void _sun(Canvas c, Offset o, double r, Color col, double a) {
+    final ray = Paint()
+      ..color = col.withValues(alpha: a * 0.6)
+      ..strokeWidth = r * 0.18
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 12; i++) {
+      final ang = i * 2 * pi / 12 + t.value * 2 * pi;
+      final d = Offset(cos(ang), sin(ang));
+      c.drawLine(o + d * (r * 1.35), o + d * (r * 1.75), ray);
+    }
+    c.drawCircle(o, r, Paint()..color = col.withValues(alpha: a));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final u = min(w * 0.5, h * 0.62);
+    const sunCol = Color(0xFFFFC94D);
+
+    // Langit
+    if (level == 0) {
+      _sun(canvas, Offset(w * 0.28, h * 0.22), u * 0.2, sunCol, 1.0);
+      _cloud(canvas, Offset(w * 0.68, h * 0.18), u * 0.22,
+          Colors.white.withValues(alpha: 0.9));
+    } else if (level == 1) {
+      _sun(canvas, Offset(w * 0.22, h * 0.20), u * 0.14, sunCol, 1.0);
+      _cloud(canvas, Offset(w * 0.62, h * 0.20), u * 0.20,
+          Colors.white.withValues(alpha: 0.85));
+      _cloud(canvas, Offset(w * 0.86, h * 0.32), u * 0.12,
+          Colors.white.withValues(alpha: 0.7));
+    } else {
+      _sun(canvas, Offset(w * 0.25, h * 0.22), u * 0.13, accent, 0.5);
+      _cloud(canvas, Offset(w * 0.52, h * 0.16), u * 0.30,
+          const Color(0xFF7C8794).withValues(alpha: 0.75));
+      _cloud(canvas, Offset(w * 0.82, h * 0.28), u * 0.24,
+          const Color(0xFF66707C).withValues(alpha: 0.7));
+    }
+
+    // Laut
+    const seaCols = [Color(0xFF9AD8F0), Color(0xFF6BBCE0), Color(0xFF7A93A5)];
+    canvas.drawRect(
+      Rect.fromLTRB(0, h * 0.50, w, h * 0.74),
+      Paint()..color = seaCols[level],
+    );
+    final wave = Paint()
+      ..color = Colors.white.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 3; i++) {
+      final path = Path();
+      final y0 = h * (0.54 + 0.045 * i);
+      for (double x = 0; x <= w; x += 12) {
+        final y = y0 + 4 * sin(x * 0.02 + 2 * pi * t.value * (6 + 2 * i));
+        x == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      }
+      canvas.drawPath(path, wave);
+    }
+
+    // Pantai
+    final sand = Path()
+      ..moveTo(0, h * 0.68)
+      ..quadraticBezierTo(w * 0.5, h * 0.60, w, h * 0.69)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      sand,
+      Paint()
+        ..color =
+        level == 2 ? const Color(0xFFD9C093) : const Color(0xFFF2DFB4),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h * 0.68)
+        ..quadraticBezierTo(w * 0.5, h * 0.60, w, h * 0.69),
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5,
+    );
+
+    // Bara (hanya level 2)
+    if (level == 2) {
+      final e = Paint();
+      for (int i = 0; i < 12; i++) {
+        final yy = (i * 0.37 + t.value * (2 + i % 3)) % 1.0;
+        final pos = Offset(
+          (i * 0.083 + 0.04) * w + sin(2 * pi * (t.value * 3 + i)) * 8,
+          h * 0.8 * (1 - yy) + h * 0.1,
+        );
+        e.color = accent.withValues(alpha: (1 - yy) * 0.6);
+        canvas.drawCircle(pos, 2.5, e);
+      }
+    }
+
+    // Kapal kertas
+    final sc = u * 0.5;
+    canvas.save();
+    canvas.translate(w * 0.56, h * 0.76);
+    canvas.drawOval(
+      Rect.fromCenter(
+          center: Offset(0, sc * 0.55), width: sc * 2.0, height: sc * 0.22),
+      Paint()..color = Colors.black.withValues(alpha: 0.14),
+    );
+    canvas.rotate(level == 2 ? -0.16 : (level == 1 ? 0.0 : 0.03));
+    canvas.scale(sc);
+
+    final paper =
+    level == 2 ? const Color(0xFFEFE6D0) : const Color(0xFFF8FBFD);
+    final paperShade =
+    level == 2 ? const Color(0xFFD9CDB0) : const Color(0xFFE2EBF1);
+    final fill = Paint();
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.025
+      ..strokeJoin = StrokeJoin.round
+      ..color = accent.withValues(alpha: 0.55);
+
+    final sailL = Path()
+      ..moveTo(-0.9, 0)
+      ..lineTo(0, -1.15)
+      ..lineTo(0, 0)
+      ..close();
+    final sailR = level == 2
+        ? (Path()
+      ..moveTo(0, -1.15)
+      ..lineTo(0.25, -0.8)
+      ..lineTo(0.35, -0.95)
+      ..lineTo(0.55, -0.5)
+      ..lineTo(0.7, -0.6)
+      ..lineTo(0.9, 0)
+      ..lineTo(0, 0)
+      ..close())
+        : (Path()
+      ..moveTo(0, -1.15)
+      ..lineTo(0.9, 0)
+      ..lineTo(0, 0)
+      ..close());
+    final hull = level == 2
+        ? (Path()
+      ..moveTo(-1, 0)
+      ..lineTo(1, 0)
+      ..lineTo(0.66, 0.5)
+      ..lineTo(0.4, 0.42)
+      ..lineTo(0.2, 0.52)
+      ..lineTo(-0.66, 0.5)
+      ..close())
+        : (Path()
+      ..moveTo(-1, 0)
+      ..lineTo(1, 0)
+      ..lineTo(0.66, 0.5)
+      ..lineTo(-0.66, 0.5)
+      ..close());
+
+    fill.color = paper;
+    canvas.drawPath(sailL, fill);
+    fill.color = paperShade;
+    canvas.drawPath(sailR, fill);
+    fill.color = paper;
+    canvas.drawPath(hull, fill);
+    canvas.drawPath(sailL, edge);
+    canvas.drawPath(sailR, edge);
+    canvas.drawPath(hull, edge);
+
+    if (level == 1) {
+      // garis warna di lambung, lipatan layar, dan bendera
+      fill.color = accent.withValues(alpha: 0.85);
+      canvas.drawPath(
+        Path()
+          ..moveTo(-0.94, 0.12)
+          ..lineTo(0.94, 0.12)
+          ..lineTo(0.86, 0.26)
+          ..lineTo(-0.86, 0.26)
+          ..close(),
+        fill,
+      );
+      final fold = Paint()
+        ..color = accent.withValues(alpha: 0.35)
+        ..strokeWidth = 0.02;
+      canvas.drawLine(const Offset(0, -1.15), const Offset(-0.45, 0), fold);
+      canvas.drawLine(const Offset(0, -1.15), const Offset(0.45, 0), fold);
+      canvas.drawLine(
+        const Offset(0, -1.15),
+        const Offset(0, -1.4),
+        Paint()
+          ..color = _C.ink
+          ..strokeWidth = 0.03,
+      );
+      fill.color = _C.amber;
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, -1.4)
+          ..lineTo(0.28, -1.32)
+          ..lineTo(0, -1.24)
+          ..close(),
+        fill,
+      );
+    }
+
+    if (level == 2) {
+      final crease = Paint()
+        ..color = _C.ink.withValues(alpha: 0.3)
+        ..strokeWidth = 0.02
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(const Offset(0, -1.15), const Offset(-0.5, 0), crease);
+      canvas.drawLine(
+          const Offset(-0.6, 0.05), const Offset(-0.3, 0.4), crease);
+      fill.color = const Color(0xFF8B7355).withValues(alpha: 0.35);
+      canvas.drawOval(
+          Rect.fromCenter(
+              center: const Offset(0.35, 0.22), width: 0.5, height: 0.24),
+          fill);
+      fill.color = const Color(0xFF6B5A44).withValues(alpha: 0.6);
+      canvas.drawCircle(const Offset(-0.35, -0.35), 0.09, fill);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _BeachBoatPainter old) =>
+      old.level != level || old.accent != accent;
+}
+
 class _FlatBackdrop extends StatelessWidget {
   final Color accent;
   final List<String> glyphs;
-  const _FlatBackdrop({required this.accent, required this.glyphs});
+  final bool bright;
+  const _FlatBackdrop({
+    required this.accent,
+    required this.glyphs,
+    this.bright = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(end: Color.lerp(_C.bg, accent, 0.09)),
+      tween: ColorTween(end: accent),
       duration: const Duration(milliseconds: 350),
-      builder: (context, col, _) => ColoredBox(
-        color: col ?? _C.bg,
-        child: RepaintBoundary(
+      builder: (context, col, _) {
+        final a = col ?? accent;
+        final pattern = RepaintBoundary(
           child: SizedBox.expand(
             child: CustomPaint(painter: _GlyphPatternPainter(accent, glyphs)),
           ),
-        ),
-      ),
+        );
+        if (!bright) {
+          return ColoredBox(color: Color.lerp(_C.bg, a, 0.09)!, child: pattern);
+        }
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_tint(a, 0.05), _tint(a, 0.16), _tint(a, 0.36)],
+              stops: const [0.0, 0.5, 1.0],
+            ),
+          ),
+          child: pattern,
+        );
+      },
     );
   }
 }
@@ -1856,7 +2196,7 @@ class _CarouselStepState extends State<_CarouselStep> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          _FlatBackdrop(accent: accent, glyphs: glyphs),
+          _FlatBackdrop(accent: accent, glyphs: glyphs, bright: true),
           SafeArea(
             child: Column(
               children: [
@@ -2457,15 +2797,12 @@ class _WavePainter extends CustomPainter {
       old.kind != kind || old.color != color;
 }
 
-enum _Scene { calm, balanced, inferno }
-
 class _Level {
   final String name;
   final String tagline;
   final IconData icon;
   final Color accent;
   final int threat;
-  final _Scene scene;
   final List<(IconData, String)> rules;
   const _Level({
     required this.name,
@@ -2473,7 +2810,6 @@ class _Level {
     required this.icon,
     required this.accent,
     required this.threat,
-    required this.scene,
     required this.rules,
   });
 }
@@ -2485,7 +2821,6 @@ const List<_Level> _levels = [
     icon: Icons.wb_sunny_rounded,
     accent: Color(0xFFE29A2E),
     threat: 1,
-    scene: _Scene.calm,
     rules: [
       (Icons.savings_rounded, 'Modal awal 24 CIP + hibah berkala'),
       (Icons.hourglass_bottom_rounded, 'Gelembung lama & hadiah besar'),
@@ -2499,7 +2834,6 @@ const List<_Level> _levels = [
     icon: Icons.balance_rounded,
     accent: Color(0xFF2B8DBF),
     threat: 2,
-    scene: _Scene.balanced,
     rules: [
       (Icons.savings_rounded, 'Modal awal 15 CIP, tekanan bertahap'),
       (Icons.bolt_rounded, 'Krisis acak sesekali'),
@@ -2512,7 +2846,6 @@ const List<_Level> _levels = [
     icon: Icons.local_fire_department_rounded,
     accent: Color(0xFFD9503F),
     threat: 3,
-    scene: _Scene.inferno,
     rules: [
       (Icons.savings_rounded, 'Modal awal 10 CIP, CIP seret'),
       (Icons.bolt_rounded, 'Krisis acak sering'),
@@ -2583,115 +2916,14 @@ class _DifficultyStep extends StatelessWidget {
             ],
           ),
           art: _ArtPane(
-            bg: _tint(l.accent, 0.16),
-            painter: _LevelArtPainter(l.scene, l.accent, a),
-            centerFactor: 0.38,
-            center: _Medal(accent: l.accent, icon: l.icon),
+            bg: _tint(l.accent, 0.45),
+            painter: _BeachBoatPainter(i, l.accent, a),
           ),
           rows: l.rules,
         );
       },
     );
   }
-}
-
-class _LevelArtPainter extends CustomPainter {
-  final _Scene scene;
-  final Color color;
-  final Animation<double> t;
-  _LevelArtPainter(this.scene, this.color, this.t) : super(repaint: t);
-
-  static final List<_Particle> _dots = _genParticles(10, 21, kMin: 2, kSpan: 3);
-  static final List<_Particle> _embers = _genParticles(22, 3, kMin: 2, kSpan: 4);
-  static const List<double> _zig = [
-    0.72, 0.84, 0.66, 0.80, 0.60, 0.82, 0.70, 0.86, 0.64, 0.78, 0.72,
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    switch (scene) {
-      case _Scene.calm:
-        _calm(canvas, size);
-      case _Scene.balanced:
-        _balanced(canvas, size);
-      case _Scene.inferno:
-        _inferno(canvas, size);
-    }
-  }
-
-  void _calm(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    final ray = Paint()
-      ..color = color.withValues(alpha: 0.28)
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
-    final base = size.shortestSide;
-    for (int i = 0; i < 14; i++) {
-      final a = i * 2 * pi / 14 + t.value * 2 * pi;
-      final d = Offset(cos(a), sin(a));
-      canvas.drawLine(c + d * (base * 0.27),
-          c + d * (base * (i.isEven ? 0.40 : 0.35)), ray);
-    }
-    for (int w = 0; w < 2; w++) {
-      final base = size.height * (0.80 + 0.09 * w);
-      final path = Path()..moveTo(0, size.height);
-      for (double x = 0; x <= size.width; x += 8) {
-        path.lineTo(
-            x, base + 6 * sin(x * 0.03 + 2 * pi * t.value * (2 + w)));
-      }
-      path.lineTo(size.width, size.height);
-      path.close();
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.2 + 0.12 * w));
-    }
-  }
-
-  void _balanced(Canvas canvas, Size size) {
-    final grid = Paint()
-      ..color = color.withValues(alpha: 0.10)
-      ..strokeWidth = 1.5;
-    for (double x = 28; x < size.width; x += 28) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (double y = 28; y < size.height; y += 28) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    final dot = Paint()..color = color.withValues(alpha: 0.7);
-    for (final d in _dots) {
-      final pos = Offset(d.x * size.width, d.y * size.height);
-      final ph = (t.value * d.k + d.a) % 1.0;
-      ring.color = color.withValues(alpha: (1 - ph) * 0.5);
-      canvas.drawCircle(pos, 4 + 22 * ph, ring);
-      canvas.drawCircle(pos, 3, dot);
-    }
-  }
-
-  void _inferno(Canvas canvas, Size size) {
-    final ridge = Path()..moveTo(0, size.height);
-    for (int i = 0; i < _zig.length; i++) {
-      ridge.lineTo(size.width * i / (_zig.length - 1), size.height * _zig[i]);
-    }
-    ridge.lineTo(size.width, size.height);
-    ridge.close();
-    canvas.drawPath(ridge, Paint()..color = color.withValues(alpha: 0.28));
-
-    final core = Paint();
-    for (final p in _embers) {
-      final yy = (p.y + t.value * p.k) % 1.0;
-      final pos = Offset(
-        p.x * size.width + sin(2 * pi * (t.value * p.k + p.a)) * 10,
-        size.height * (1.0 - yy),
-      );
-      core.color = color.withValues(alpha: (1 - yy) * 0.7);
-      canvas.drawCircle(pos, 1.5 + 2.5 * p.s, core);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _LevelArtPainter old) =>
-      old.scene != scene || old.color != color;
 }
 
 const double _kMapW = 2400;
