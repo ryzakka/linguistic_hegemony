@@ -48,14 +48,6 @@ const List<_Theme> _themes = [
   _Theme(Color(0xFFFEF6E6), Color(0xFFF8E2B8), Color(0xFFCF8A1E)),
 ];
 
-const List<IconData> _doctrineIcons = [
-  Icons.directions_boat_rounded,
-  Icons.menu_book_rounded,
-  Icons.podcasts_rounded,
-  Icons.memory_rounded,
-  Icons.gavel_rounded,
-];
-
 const List<IconData> _phonoIcons = [
   Icons.graphic_eq_rounded,
   Icons.record_voice_over_rounded,
@@ -472,13 +464,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
                 onSelected: (c) => setState(() => _selectedColor = c),
               ),
               art: _ArtPane(
-                bg: _tint(_selectedColor, 0.20),
-                painter: _PaperPainter(_selectedColor, anim),
-                centerFactor: 0.62,
-                center: _BookBadge(
-                  accent: _selectedColor,
-                  icon: _doctrineIcons[i % _doctrineIcons.length],
-                ),
+                bg: _tint(_selectedColor, 0.30),
+                painter: _DoctrineArtPainter(i, _selectedColor, anim),
               ),
               rows: [(docs[i].icon, docs[i].subtitle)],
             );
@@ -511,8 +498,8 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
               art: _ArtPane(
                 bg: th.b,
                 painter: _ScriptArtPainter(glyphs, th.accent, anim),
-                centerFactor: 0.7,
-                center: _GiantGlyph(text: glyphs.first, accent: th.accent),
+                centerFactor: 0.86,
+                center: _ScriptSample(glyphs: glyphs, accent: th.accent),
               ),
               rows: [(Icons.edit_rounded, scr[i].effectText)],
             );
@@ -1633,83 +1620,6 @@ class _InfoCard extends StatelessWidget {
   }
 }
 
-class _BookBadge extends StatelessWidget {
-  final Color accent;
-  final IconData icon;
-  const _BookBadge({required this.accent, required this.icon});
-
-  Widget _sheet() => Container(
-    width: 70,
-    height: 98,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(8),
-      border: Border.all(color: _inkA(0.12), width: 1.5),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 88,
-      height: 116,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Transform.rotate(angle: 0.11, child: _sheet()),
-          Transform.rotate(angle: -0.07, child: _sheet()),
-          Container(
-            width: 76,
-            height: 104,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: accent,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(6),
-                bottomLeft: Radius.circular(6),
-                topRight: Radius.circular(12),
-                bottomRight: Radius.circular(12),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(width: 10, color: Color.lerp(accent, _C.ink, 0.28)),
-                Expanded(
-                  child: Center(
-                    child: Container(
-                      width: 40,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        color: _whiteA(0.92),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Icon(icon, size: 26, color: accent),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            top: 2,
-            right: 18,
-            child: Container(
-              width: 10,
-              height: 22,
-              decoration: const BoxDecoration(
-                color: _C.amber,
-                borderRadius:
-                BorderRadius.vertical(bottom: Radius.circular(3)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Glif raksasa berlapis yang makin transparan ke kiri.
 class _GiantGlyph extends StatelessWidget {
   final String text;
@@ -1984,6 +1894,622 @@ class _BeachBoatPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BeachBoatPainter old) =>
       old.level != level || old.accent != accent;
+}
+
+/// Ilustrasi per doktrin (urutan indeks: 0 pelabuhan dagang, 1 buku & pena,
+/// 2 menara siaran, 3 chip teknologi, 4 palu hakim & dokumen hukum).
+class _DoctrineArtPainter extends CustomPainter {
+  final int kind;
+  final Color accent;
+  final Animation<double> t;
+  _DoctrineArtPainter(this.kind, this.accent, this.t) : super(repaint: t);
+
+  static const List<List<Offset>> _traces = [
+    [Offset(-22, -14), Offset(-34, -14), Offset(-34, -30), Offset(-46, -30)],
+    [Offset(-22, 0), Offset(-48, 0)],
+    [Offset(-22, 14), Offset(-34, 14), Offset(-34, 30), Offset(-44, 30)],
+    [Offset(22, -14), Offset(34, -14), Offset(34, -32), Offset(46, -32)],
+    [Offset(22, 0), Offset(48, 0)],
+    [Offset(22, 14), Offset(36, 14), Offset(36, 28), Offset(46, 28)],
+    [Offset(-8, -22), Offset(-8, -36), Offset(-20, -44)],
+    [Offset(8, -22), Offset(8, -36), Offset(20, -44)],
+    [Offset(-8, 22), Offset(-8, 36), Offset(-20, 44)],
+    [Offset(8, 22), Offset(8, 36), Offset(20, 44)],
+  ];
+
+  Color get _deep => Color.lerp(accent, _C.ink, 0.35)!;
+
+  Paint _fill(Color c) => Paint()..color = c;
+  Paint _stroke(Color c, double w) => Paint()
+    ..color = c
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = w
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+
+  void _label(Canvas c, String s, Offset o, double size, Color col) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: s,
+        style: TextStyle(
+          fontSize: size,
+          height: 1.0,
+          fontWeight: FontWeight.w900,
+          color: col,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tp.paint(c, o - Offset(tp.width / 2, tp.height / 2));
+    tp.dispose();
+  }
+
+  Offset _along(List<Offset> p, double f) {
+    double total = 0;
+    for (int i = 0; i < p.length - 1; i++) {
+      total += (p[i + 1] - p[i]).distance;
+    }
+    double d = f * total;
+    for (int i = 0; i < p.length - 1; i++) {
+      final seg = (p[i + 1] - p[i]).distance;
+      if (d <= seg) {
+        return Offset.lerp(p[i], p[i + 1], seg == 0 ? 0 : d / seg)!;
+      }
+      d -= seg;
+    }
+    return p.last;
+  }
+
+  Path get _haloPath =>
+      Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: 50));
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = min(size.width * 0.9, size.height * 1.1) / 130;
+    canvas.save();
+    canvas.translate(size.width * 0.62, size.height * 0.5);
+    canvas.scale(k);
+
+    canvas.drawCircle(
+        Offset.zero, 54, _fill(_tint(accent, 0.22).withValues(alpha: 0.6)));
+    canvas.drawCircle(Offset.zero, 40, _fill(_whiteA(0.35)));
+
+    switch (kind % 5) {
+      case 0:
+        _harbor(canvas);
+      case 1:
+        _book(canvas);
+      case 2:
+        _tower(canvas);
+      case 3:
+        _chip(canvas);
+      default:
+        _court(canvas);
+    }
+    canvas.restore();
+  }
+
+  // ── 0. Pelabuhan dagang: kapal layar + gelembung bahasa campuran ──────────
+  void _bubble(Canvas c, Offset o, String s) {
+    final r = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: o, width: 20, height: 17),
+      const Radius.circular(6),
+    );
+    final tail = Path()
+      ..moveTo(o.dx - 3, o.dy + 8)
+      ..lineTo(o.dx - 6, o.dy + 13)
+      ..lineTo(o.dx + 3, o.dy + 8)
+      ..close();
+    c.drawPath(tail, _fill(Colors.white));
+    c.drawRRect(r, _fill(Colors.white));
+    c.drawRRect(r, _stroke(accent.withValues(alpha: 0.6), 1.2));
+    _label(c, s, o, 11, _deep);
+  }
+
+  void _harbor(Canvas c) {
+    final tt = t.value;
+    const sun = Color(0xFFFFC94D);
+    const sunPos = Offset(-30, -32);
+    c.drawCircle(sunPos, 9, _fill(sun));
+    final sunRay = _stroke(sun.withValues(alpha: 0.6), 1.6);
+    for (int i = 0; i < 10; i++) {
+      final a = i * 2 * pi / 10 + tt * 2 * pi;
+      final d = Offset(cos(a), sin(a));
+      c.drawLine(sunPos + d * 12.5, sunPos + d * 16.5, sunRay);
+    }
+
+    c.save();
+    c.clipPath(_haloPath);
+    c.drawRect(const Rect.fromLTRB(-52, 14, 52, 52), _fill(_tint(accent, 0.55)));
+    c.restore();
+
+    // kapal
+    final bob = sin(2 * pi * tt * 6) * 1.6;
+    final tilt = sin(2 * pi * tt * 4) * 0.04;
+    c.save();
+    c.translate(0, 12 + bob);
+    c.rotate(tilt);
+    final hull = Path()
+      ..moveTo(-32, 0)
+      ..lineTo(32, 0)
+      ..lineTo(23, 14)
+      ..lineTo(-23, 14)
+      ..close();
+    c.drawPath(hull, _fill(_deep));
+    c.drawRect(const Rect.fromLTRB(-30, 3, 30, 6), _fill(_C.amber));
+    final sailL = Path()
+      ..moveTo(0, -44)
+      ..lineTo(0, -3)
+      ..lineTo(-26, -3)
+      ..close();
+    final sailR = Path()
+      ..moveTo(0, -40)
+      ..lineTo(0, -3)
+      ..lineTo(20, -3)
+      ..close();
+    c.drawPath(sailL, _fill(Colors.white));
+    c.drawPath(sailR, _fill(_tint(accent, 0.35)));
+    c.drawPath(sailL, _stroke(accent.withValues(alpha: 0.6), 1));
+    c.drawPath(sailR, _stroke(accent.withValues(alpha: 0.6), 1));
+    c.drawLine(const Offset(0, 0), const Offset(0, -46), _stroke(_C.ink, 2.2));
+    c.drawPath(
+      Path()
+        ..moveTo(0, -46)
+        ..lineTo(11, -43)
+        ..lineTo(0, -40)
+        ..close(),
+      _fill(_C.amber),
+    );
+    for (int i = 0; i < 3; i++) {
+      final r = Rect.fromLTWH(-26.0 + i * 10, -6 - (i == 1 ? 5 : 0), 8, i == 1 ? 11 : 6);
+      c.drawRect(r, _fill(const Color(0xFFD9A25B)));
+      c.drawRect(r, _stroke(const Color(0xFF8B6B4A), 0.9));
+    }
+    c.restore();
+
+    // ombak depan
+    c.save();
+    c.clipPath(_haloPath);
+    for (int i = 0; i < 3; i++) {
+      final p = Path();
+      final y0 = 24.0 + i * 8;
+      for (double x = -52; x <= 52; x += 4) {
+        final y = y0 + 1.6 * sin(x * 0.18 + 2 * pi * tt * (5 + i));
+        x == -52 ? p.moveTo(x, y) : p.lineTo(x, y);
+      }
+      c.drawPath(p, _stroke(Colors.white.withValues(alpha: 0.7), 1.6));
+    }
+    c.restore();
+
+    // gelembung bahasa
+    const bubbles = [
+      ('A', Offset(-40, -6), 0.0),
+      ('字', Offset(38, -26), 0.33),
+      ('ب', Offset(-18, -52), 0.66),
+    ];
+    for (final (s, pos, ph) in bubbles) {
+      final fl = sin(2 * pi * (tt * 5 + ph)) * 2.5;
+      _bubble(c, pos + Offset(0, fl), s);
+    }
+  }
+
+  // ── 1. Buku terbuka + pena bulu + huruf melayang ──────────────────────────
+  Path _page(double s) => Path()
+    ..moveTo(0, -16)
+    ..quadraticBezierTo(s * 18, -26, s * 38, -22)
+    ..lineTo(s * 38, 14)
+    ..quadraticBezierTo(s * 18, 10, 0, 20)
+    ..close();
+
+  void _book(Canvas c) {
+    final tt = t.value;
+    c.drawOval(
+      Rect.fromCenter(center: const Offset(0, 32), width: 96, height: 10),
+      _fill(Colors.black.withValues(alpha: 0.12)),
+    );
+
+    c.save();
+    c.translate(0, 3);
+    c.scale(1.1, 1.12);
+    c.drawPath(_page(-1), _fill(_deep));
+    c.drawPath(_page(1), _fill(_deep));
+    c.restore();
+
+    c.drawPath(_page(-1), _fill(Colors.white));
+    c.drawPath(_page(1), _fill(const Color(0xFFF3F7FA)));
+    c.drawPath(_page(-1), _stroke(accent.withValues(alpha: 0.5), 1));
+    c.drawPath(_page(1), _stroke(accent.withValues(alpha: 0.5), 1));
+    c.drawLine(const Offset(0, -16), const Offset(0, 20),
+        _stroke(accent.withValues(alpha: 0.5), 1.4));
+
+    final ln = _stroke(accent.withValues(alpha: 0.35), 1.3);
+    for (final s in const [-1.0, 1.0]) {
+      for (int i = 0; i < 5; i++) {
+        final y = -12 + i * 6.2;
+        c.drawLine(
+          Offset(s * 33, y - 2.5),
+          Offset(s * (i == 4 ? 16 : 6), y + 1.5),
+          ln,
+        );
+      }
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(-2.5, 19)
+        ..lineTo(2.5, 19)
+        ..lineTo(2.5, 36)
+        ..lineTo(0, 32)
+        ..lineTo(-2.5, 36)
+        ..close(),
+      _fill(_C.amber),
+    );
+
+    // pena bulu
+    c.save();
+    c.translate(32, 24);
+    c.rotate(0.6);
+    final feather = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(-12, -22, -3, -46)
+      ..quadraticBezierTo(12, -24, 0, 0)
+      ..close();
+    c.drawPath(feather, _fill(Colors.white));
+    c.drawPath(feather, _stroke(accent.withValues(alpha: 0.7), 1.2));
+    final barb = _stroke(accent.withValues(alpha: 0.35), 1);
+    for (int i = 0; i < 3; i++) {
+      final y = -10.0 - i * 10;
+      c.drawLine(Offset(-1.5, y), Offset(-7 + i * 1.5, y - 5), barb);
+      c.drawLine(Offset(-1.5, y), Offset(5 - i * 1.5, y - 5), barb);
+    }
+    c.drawLine(const Offset(0, 2), const Offset(-3, -44), _stroke(_C.amber, 1.6));
+    c.drawPath(
+      Path()
+        ..moveTo(-1.5, 2)
+        ..lineTo(1.5, 2)
+        ..lineTo(0, 8)
+        ..close(),
+      _fill(_C.ink),
+    );
+    c.restore();
+
+    // huruf melayang
+    const letters = ['A', 'あ', 'Ж', 'ب'];
+    for (int i = 0; i < 4; i++) {
+      final ph = (tt * 3 + i / 4) % 1.0;
+      final pos = Offset(-26.0 + i * 16 + sin(2 * pi * (tt * 3 + i)) * 3,
+          -12 - 38 * ph);
+      _label(c, letters[i], pos, 13, accent.withValues(alpha: sin(pi * ph) * 0.85));
+    }
+  }
+
+  // ── 2. Menara siaran dengan gelombang sinyal ──────────────────────────────
+  double _hx(double y) => 12 * (y + 20) / 56;
+
+  void _house(Canvas c, double x, double y, double w, double h) {
+    c.drawRect(Rect.fromLTWH(x, y, w, h), _fill(Colors.white));
+    c.drawPath(
+      Path()
+        ..moveTo(x - 2, y)
+        ..lineTo(x + w / 2, y - 7)
+        ..lineTo(x + w + 2, y)
+        ..close(),
+      _fill(_deep),
+    );
+    c.drawRect(Rect.fromLTWH(x + w / 2 - 1.5, y + h - 5, 3, 5),
+        _fill(accent.withValues(alpha: 0.6)));
+  }
+
+  void _tower(Canvas c) {
+    final tt = t.value;
+    c.save();
+    c.clipPath(_haloPath);
+    c.drawOval(
+      Rect.fromCenter(center: const Offset(0, 46), width: 130, height: 38),
+      _fill(_tint(accent, 0.5)),
+    );
+    c.restore();
+    _house(c, -42, 28, 12, 10);
+    _house(c, 30, 26, 14, 12);
+
+    final leg = _stroke(_deep, 2.6);
+    c.drawLine(Offset(-_hx(36), 36), const Offset(0, -20), leg);
+    c.drawLine(Offset(_hx(36), 36), const Offset(0, -20), leg);
+    const ys = [-20.0, -6.0, 8.0, 22.0, 36.0];
+    final brace = _stroke(_deep.withValues(alpha: 0.8), 1.4);
+    for (int i = 1; i < ys.length; i++) {
+      c.drawLine(Offset(-_hx(ys[i]), ys[i]), Offset(_hx(ys[i]), ys[i]), brace);
+      if (i < ys.length - 1) {
+        final a = i.isEven ? -1.0 : 1.0;
+        c.drawLine(Offset(a * _hx(ys[i]), ys[i]),
+            Offset(-a * _hx(ys[i + 1]), ys[i + 1]), brace);
+      }
+    }
+    c.drawCircle(const Offset(0, -24), 4, _fill(_C.amber));
+
+    c.save();
+    c.clipPath(Path()
+      ..addOval(Rect.fromCircle(center: Offset.zero, radius: 54)));
+    for (int k = 0; k < 3; k++) {
+      final ph = (tt * 4 + k / 3) % 1.0;
+      c.drawCircle(const Offset(0, -24), 8 + 42 * ph,
+          _stroke(accent.withValues(alpha: (1 - ph) * 0.75), 2.2));
+    }
+    c.restore();
+
+    // lencana ON AIR
+    final pulse = 0.55 + 0.45 * sin(2 * pi * tt * 6);
+    final badge = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: const Offset(30, -40), width: 34, height: 13),
+      const Radius.circular(6),
+    );
+    c.drawRRect(badge, _fill(_deep));
+    c.drawCircle(const Offset(20.5, -40), 2.2,
+        _fill(const Color(0xFFFF6B5A).withValues(alpha: pulse)));
+    _label(c, 'ON AIR', const Offset(33, -40), 6.5, Colors.white);
+  }
+
+  // ── 3. Chip teknologi dengan jalur sirkuit berdenyut ─────────────────────
+  void _chip(Canvas c) {
+    final tt = t.value;
+    c.drawCircle(Offset.zero, 36 + 3 * sin(2 * pi * tt * 3),
+        _fill(accent.withValues(alpha: 0.16)));
+
+    final line = _stroke(accent.withValues(alpha: 0.5), 1.7);
+    for (final tr in _traces) {
+      final p = Path()..moveTo(tr.first.dx, tr.first.dy);
+      for (final o in tr.skip(1)) {
+        p.lineTo(o.dx, o.dy);
+      }
+      c.drawPath(p, line);
+      c.drawCircle(tr.last, 2.6, _fill(Colors.white));
+      c.drawCircle(tr.last, 2.6, _stroke(accent, 1.2));
+    }
+    for (int i = 0; i < _traces.length; i++) {
+      final ph = (tt * 3 + i * 0.13) % 1.0;
+      c.drawCircle(_along(_traces[i], ph), 2.2, _fill(_C.amber));
+    }
+
+    final body = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(-22, -22, 22, 22),
+      const Radius.circular(6),
+    );
+    c.drawRRect(body, _fill(_deep));
+    c.drawRRect(body, _stroke(_whiteA(0.85), 1.6));
+    final die = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(-14, -14, 14, 14),
+      const Radius.circular(4),
+    );
+    c.drawRRect(die, _fill(accent));
+    _label(c, 'AI', Offset.zero, 13, Colors.white);
+    c.drawCircle(const Offset(-18, -18), 1.5, _fill(Colors.white));
+  }
+
+  // ── 4. Dokumen hukum + palu hakim ─────────────────────────────────────────
+  void _court(Canvas c) {
+    final tt = t.value;
+
+    c.save();
+    c.translate(-14, -4);
+    c.rotate(-0.12);
+    final doc = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(-24, -34, 24, 30),
+      const Radius.circular(4),
+    );
+    c.drawRRect(doc, _fill(Colors.white));
+    c.drawRRect(doc, _stroke(accent.withValues(alpha: 0.5), 1.2));
+    _label(c, '§', const Offset(0, -24), 18, accent);
+    final ln = _stroke(accent.withValues(alpha: 0.35), 1.3);
+    for (int i = 0; i < 5; i++) {
+      c.drawLine(Offset(-16, -12 + i * 7.0),
+          Offset(i == 4 ? 4 : 16, -12 + i * 7.0), ln);
+    }
+    c.drawPath(
+      Path()
+        ..moveTo(10, 26)
+        ..lineTo(6, 38)
+        ..lineTo(11, 35)
+        ..lineTo(14, 39)
+        ..lineTo(15, 26)
+        ..close(),
+      _fill(_deep),
+    );
+    c.drawCircle(const Offset(12, 22), 8, _fill(_C.amber));
+    c.drawCircle(const Offset(12, 22), 5, _stroke(_whiteA(0.8), 1.2));
+    c.restore();
+
+    // alas palu
+    final slab = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(4, 12, 56, 20),
+      const Radius.circular(3),
+    );
+    final base = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(8, 20, 52, 31),
+      const Radius.circular(3),
+    );
+    c.drawRRect(base, _fill(_deep));
+    c.drawRRect(slab, _fill(_tint(accent, 0.55)));
+    c.drawRRect(slab, _stroke(_deep, 1.2));
+
+    // palu
+    final lift = sin(2 * pi * tt * 3).abs();
+    c.save();
+    c.translate(30, 4 - 10 * lift);
+    c.rotate(-0.55 + 0.25 * lift);
+    final handle = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(-3, 4, 3, 50),
+      const Radius.circular(3),
+    );
+    c.drawRRect(handle, _fill(const Color(0xFFB07A3E)));
+    final head = RRect.fromRectAndRadius(
+      const Rect.fromLTRB(-19, -8, 19, 8),
+      const Radius.circular(4),
+    );
+    c.drawRRect(head, _fill(_C.amber));
+    c.drawRRect(head, _stroke(const Color(0xFF8B6B4A), 1.2));
+    c.drawRect(const Rect.fromLTRB(-13, -8, -10, 8),
+        _fill(const Color(0xFF8B6B4A)));
+    c.drawRect(const Rect.fromLTRB(10, -8, 13, 8),
+        _fill(const Color(0xFF8B6B4A)));
+    c.restore();
+
+    if (lift < 0.18) {
+      final f = (0.18 - lift) / 0.18;
+      c.drawCircle(const Offset(30, 12), 6 + (1 - f) * 18,
+          _stroke(accent.withValues(alpha: f * 0.7), 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DoctrineArtPainter old) =>
+      old.kind != kind || old.accent != accent;
+}
+
+String _scriptParagraph(List<String> g) {
+  if (identical(g, _gHan)) {
+    return '語言是連結人心的橋樑。每一個文字都承載著悠久的歷史，也記錄著一個文明的記憶。';
+  }
+  if (identical(g, _gKana)) {
+    return 'ことばは人と人をつなぐ橋です。ひとつひとつの文字には、長い歴史と記憶がこめられています。';
+  }
+  if (identical(g, _gHangul)) {
+    return '말은 사람과 사람을 잇는 다리입니다. 글자 하나하나에는 오랜 역사와 기억이 담겨 있습니다.';
+  }
+  if (identical(g, _gArab)) {
+    return 'اللغة جسر يربط بين الشعوب، وكل حرف يحمل ذاكرة حضارة عريقة.';
+  }
+  if (identical(g, _gDeva)) {
+    return 'भाषा लोगों को जोड़ने वाला पुल है। हर अक्षर अपने भीतर सदियों का इतिहास और स्मृति समेटे हुए है।';
+  }
+  if (identical(g, _gCyr)) {
+    return 'Язык — это мост между народами. Каждая буква хранит историю и память целой эпохи.';
+  }
+  if (identical(g, _gGreek)) {
+    return 'Η γλώσσα είναι γέφυρα ανάμεσα στους λαούς. Κάθε γράμμα κρατά τη μνήμη μιας εποχής.';
+  }
+  return 'Bahasa adalah jembatan antarbangsa. Setiap huruf membawa sejarah dan ingatan sebuah peradaban.';
+}
+
+/// Kartu "halaman naskah" berisi contoh paragraf dalam aksara terpilih,
+/// dengan glif raksasa memudar di belakangnya.
+class _ScriptSample extends StatelessWidget {
+  final List<String> glyphs;
+  final Color accent;
+  const _ScriptSample({required this.glyphs, required this.accent});
+
+  Widget _bar(double f, double alpha) => FractionallySizedBox(
+    alignment: AlignmentDirectional.centerStart,
+    widthFactor: f,
+    child: Container(
+      height: 7,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: alpha),
+        borderRadius: BorderRadius.circular(4),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = identical(glyphs, _gArab);
+    return SizedBox(
+      width: 440,
+      height: 340,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -10,
+            top: -20,
+            child: Opacity(
+              opacity: 0.4,
+              child: _GiantGlyph(text: glyphs.first, accent: accent),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Transform.rotate(
+              angle: 0.04,
+              child: Container(
+                width: 320,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                      color: accent.withValues(alpha: 0.45), width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _inkA(0.14),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Directionality(
+                  textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 54,
+                            height: 54,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: accent,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              glyphs.first,
+                              style: const TextStyle(
+                                fontSize: 30,
+                                height: 1.0,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _bar(0.9, 0.35),
+                                const SizedBox(height: 10),
+                                _bar(0.55, 0.2),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        _scriptParagraph(glyphs),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          height: 1.6,
+                          fontWeight: FontWeight.w600,
+                          color: _C.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _bar(1.0, 0.16),
+                      const SizedBox(height: 8),
+                      _bar(0.8, 0.16),
+                      const SizedBox(height: 8),
+                      _bar(0.5, 0.16),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _FlatBackdrop extends StatelessWidget {
@@ -2477,21 +3003,6 @@ class _Glyphs {
   }
 }
 
-class _Particle {
-  final double x, y, s, a;
-  final int k;
-  const _Particle(this.x, this.y, this.s, this.a, this.k);
-}
-
-List<_Particle> _genParticles(int n, int seed, {int kMin = 1, int kSpan = 2}) {
-  final r = Random(seed);
-  return List.generate(
-    n,
-        (_) => _Particle(r.nextDouble(), r.nextDouble(), r.nextDouble(),
-        r.nextDouble(), kMin + r.nextInt(kSpan)),
-  );
-}
-
 class _GlyphPatternPainter extends CustomPainter {
   final Color color;
   final List<String> glyphs;
@@ -2646,53 +3157,6 @@ class _GlobeLivePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GlobeLivePainter old) => false;
-}
-
-class _PaperPainter extends CustomPainter {
-  final Color color;
-  final Animation<double> t;
-  _PaperPainter(this.color, this.t) : super(repaint: t);
-
-  static final List<_Particle> _p = _genParticles(9, 61, kMin: 1, kSpan: 2);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    final fill = Paint();
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8;
-    final line = Paint()
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round;
-    for (final p in _p) {
-      final yy = (p.y + t.value * p.k) % 1.0;
-      final a = sin(pi * yy);
-      final w = 24 + 22 * p.s;
-      final h = w * 1.35;
-      canvas.save();
-      canvas.translate(p.x * size.width, size.height * (1.1 - yy * 1.2));
-      canvas.rotate((p.a - 0.5) * 0.5);
-      final r = RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset.zero, width: w, height: h),
-          const Radius.circular(4));
-      fill.color = Colors.white.withValues(alpha: a * 0.55);
-      edge.color = color.withValues(alpha: a * 0.40);
-      line.color = color.withValues(alpha: a * 0.35);
-      canvas.drawRRect(r, fill);
-      canvas.drawRRect(r, edge);
-      for (int k = 0; k < 3; k++) {
-        final ly = -h * 0.22 + k * h * 0.2;
-        canvas.drawLine(Offset(-w * 0.3, ly), Offset(w * 0.3 - k * 5, ly), line);
-      }
-      canvas.restore();
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _PaperPainter old) => old.color != color;
 }
 
 class _ScriptArtPainter extends CustomPainter {
