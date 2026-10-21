@@ -1952,7 +1952,7 @@ class _MenuScreen extends StatelessWidget {
       children: [
         line('LINGUISTIC', _C.ink),
         const SizedBox(height: 2),
-        line('HEGEMONY', _C.primary),
+        line('HEGEMONY 1.1', _C.primary),
       ],
     );
   }
