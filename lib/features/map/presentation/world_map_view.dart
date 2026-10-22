@@ -877,7 +877,14 @@ class _StaticLandPainter extends CustomPainter {
     );
     canvas.restore();
 
-    for (final (double w, double a) in const [(24.0, 0.05), (14.0, 0.10), (6.0, 0.28)]) {
+    // Dua lingkar terluar menambah kesan landas kontinen yang makin dalam ke laut lepas.
+    for (final (double w, double a) in const [
+      (48.0, 0.022),
+      (36.0, 0.032),
+      (24.0, 0.05),
+      (14.0, 0.10),
+      (6.0, 0.28),
+    ]) {
       canvas.drawPath(
         land,
         Paint()
@@ -996,7 +1003,6 @@ class _StaticLandPainter extends CustomPainter {
 
   void _paintCountries(Canvas canvas) {
     final borderPaint = Paint()
-      ..color = _MapPalette.border.withValues(alpha: 0.45)
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 1.0;
@@ -1008,10 +1014,11 @@ class _StaticLandPainter extends CustomPainter {
       if (path == null) continue;
       final bounds = countryBounds[country.id];
 
+      final fillColor = _computeCountryFill(country);
       canvas.drawPath(
         path,
         Paint()
-          ..color = _computeCountryFill(country)
+          ..color = fillColor
           ..style = PaintingStyle.fill,
       );
 
@@ -1031,6 +1038,27 @@ class _StaticLandPainter extends CustomPainter {
         );
       }
 
+      // Negara yang sudah dikuasai mendapat lingkar dalam berwarna pemain,
+      // sehingga wilayah dominan terbaca sekilas meski sedang zoom-out.
+      if (colorMode == MapColorMode.hegemony &&
+          country.adoptionRatio >= 0.5) {
+        canvas.save();
+        canvas.clipPath(path);
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = Color.lerp(playerColor, Colors.white, 0.45)!
+                .withValues(alpha: 0.55)
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = 4.0,
+        );
+        canvas.restore();
+      }
+
+      // Garis batas dibayangi dari warna isinya sendiri, bukan satu abu-abu seragam.
+      borderPaint.color =
+          Color.lerp(fillColor, _MapPalette.border, 0.72)!.withValues(alpha: 0.62);
       canvas.drawPath(path, borderPaint);
 
       if (country.totalSpeakers > 0 &&
@@ -1115,7 +1143,29 @@ class _StaticLandPainter extends CustomPainter {
 
       if (country.hasCrisis) _drawCrisisMarker(canvas, anchor);
       _drawTransitBadges(canvas, anchor, country);
-      _drawLabel(canvas, anchor, country);
+
+      // Perbatasan tertutup mendapat penanda sendiri, tidak hanya warna.
+      if (country.isBorderClosed) {
+        _drawIconDisc(
+          canvas,
+          anchor + const Offset(13, -10),
+          radius: 6,
+          color: _MapPalette.closedBorder,
+          icon: Icons.block_rounded,
+          iconSize: 8,
+          borderWidth: 1.1,
+        );
+      }
+
+      // Saat zoom-out, negara kecil yang belum terlibat tidak diberi label
+      // agar peta tidak sesak; label muncul lagi ketika di-zoom atau dipilih.
+      final b = countryBounds[country.id];
+      final small = b != null && b.width * b.height < 900;
+      final showLabel = isZoomedIn ||
+          country.totalSpeakers > 0 ||
+          country.id == selectedCountryId ||
+          !small;
+      if (showLabel) _drawLabel(canvas, anchor, country);
     }
   }
 
@@ -1250,6 +1300,28 @@ class _StaticLandPainter extends CustomPainter {
     final pos = Offset(anchor.dx - pair.$2.width / 2, anchor.dy + 8);
     pair.$1.paint(canvas, pos);
     pair.$2.paint(canvas, pos);
+
+    // Bilah adopsi mini di bawah label: besar-kecil dominasi terbaca tanpa membuka panel.
+    if (ratioPct >= 0.5 && colorMode == MapColorMode.hegemony) {
+      const barW = 30.0;
+      const barH = 3.0;
+      final top = pos.dy + pair.$2.height + 1.5;
+      final track = RRect.fromRectAndRadius(
+        Rect.fromLTWH(anchor.dx - barW / 2, top, barW, barH),
+        const Radius.circular(1.5),
+      );
+      canvas.drawRRect(track, Paint()..color = Colors.black.withValues(alpha: 0.5));
+      final fillW = barW * country.adoptionRatio.clamp(0.0, 1.0).toDouble();
+      if (fillW > 0.5) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(anchor.dx - barW / 2, top, fillW, barH),
+            const Radius.circular(1.5),
+          ),
+          Paint()..color = Color.lerp(playerColor, Colors.white, 0.35)!,
+        );
+      }
+    }
   }
 
   @override
@@ -2317,6 +2389,25 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
       ),
     );
 
+    // Bayangan di tanah: tetap di tempat, mengecil saat gelembung naik,
+    // sehingga gerak melayang terbaca sebagai kedalaman, bukan sekadar geser.
+    final groundShadow = IgnorePointer(
+      child: Container(
+        width: 30,
+        height: 9,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          color: Colors.black.withValues(alpha: 0.28),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 6,
+            ),
+          ],
+        ),
+      ),
+    );
+
     return ScaleTransition(
       scale: _pop,
       child: AnimatedBuilder(
@@ -2326,28 +2417,48 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
           final t = (widget.clock.value + _phase) % 1.0;
           final a = t * 2 * pi;
           final t2 = (t + 0.5) % 1.0;
-          return Transform.translate(
-            offset: Offset(0, -4.0 * sin(a)),
-            child: SizedBox(
-              width: box,
-              height: box,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  Transform.scale(scale: 0.92 + 0.14 * sin(a), child: aura),
-                  Opacity(
-                    opacity: ((1 - t) * 0.5).clamp(0.0, 1.0),
-                    child: Transform.scale(scale: 1 + 0.85 * t, child: ring),
+          return SizedBox(
+            width: box,
+            height: box,
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                Transform.translate(
+                  offset: const Offset(0, 30),
+                  child: Transform.scale(
+                    scale: 1.0 - 0.2 * sin(a),
+                    child: groundShadow,
                   ),
-                  Opacity(
-                    opacity: ((1 - t2) * 0.5).clamp(0.0, 1.0),
-                    child: Transform.scale(scale: 1 + 0.85 * t2, child: ring),
+                ),
+                Transform.translate(
+                  offset: Offset(0, -4.0 * sin(a)),
+                  child: SizedBox(
+                    width: box,
+                    height: box,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      clipBehavior: Clip.none,
+                      children: [
+                        Transform.scale(
+                            scale: 0.92 + 0.14 * sin(a), child: aura),
+                        Opacity(
+                          opacity: ((1 - t) * 0.5).clamp(0.0, 1.0),
+                          child: Transform.scale(
+                              scale: 1 + 0.85 * t, child: ring),
+                        ),
+                        Opacity(
+                          opacity: ((1 - t2) * 0.5).clamp(0.0, 1.0),
+                          child: Transform.scale(
+                              scale: 1 + 0.85 * t2, child: ring),
+                        ),
+                        Transform.rotate(angle: a, child: sparks),
+                        coreChild!,
+                      ],
+                    ),
                   ),
-                  Transform.rotate(angle: a, child: sparks),
-                  coreChild!,
-                ],
-              ),
+                ),
+              ],
             ),
           );
         },
@@ -2417,8 +2528,15 @@ class _BaseMarkerPin extends StatelessWidget {
                 color: isPlayer ? Colors.white : m.color,
                 width: 2.6,
               ),
-              boxShadow: const [
-                BoxShadow(color: Colors.black45, blurRadius: 5),
+              boxShadow: [
+                const BoxShadow(color: Colors.black45, blurRadius: 5),
+                // Pangkalan utama diberi cahaya lembut dalam warnanya sendiri.
+                if (isHub)
+                  BoxShadow(
+                    color: m.color.withValues(alpha: 0.55),
+                    blurRadius: 12,
+                    spreadRadius: 1,
+                  ),
               ],
             ),
             child: Icon(
@@ -2429,11 +2547,17 @@ class _BaseMarkerPin extends StatelessWidget {
           ),
           if (showLabel)
             Container(
-              margin: const EdgeInsets.only(top: 2),
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              margin: const EdgeInsets.only(top: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(6),
+                // Latar label mengikuti warna pemiliknya agar kubu mudah dibedakan.
+                color: Color.lerp(m.color, const Color(0xFF0F172A), 0.72)!
+                    .withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(
+                  color: m.color.withValues(alpha: 0.85),
+                  width: 1,
+                ),
               ),
               child: Text(
                 m.label,
