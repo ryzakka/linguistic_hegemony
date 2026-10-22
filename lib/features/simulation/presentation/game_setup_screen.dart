@@ -8,6 +8,7 @@ import '../data/campaign_save_storage.dart';
 import '../data/initial_countries.dart';
 import '../domain/language_family.dart';
 import 'game_controller.dart';
+import 'guide_encyclopedia_screen.dart';
 import 'main_game_screen.dart';
 
 class _C {
@@ -337,82 +338,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
   }
 
   void _showGuideDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: const BorderSide(color: _C.primary, width: 2),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 420),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(22, 14, 10, 14),
-                color: _C.primary,
-                child: Row(
-                  children: [
-                    const Icon(Icons.menu_book_rounded,
-                        color: Colors.white, size: 24),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'PANDUAN STRATEGI HEGEMONI BAHASA',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.4,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon:
-                      const Icon(Icons.close_rounded, color: Colors.white),
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                  ],
-                ),
-              ),
-              const Expanded(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(22, 18, 22, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _GuideItem(
-                        icon: Icons.translate_rounded,
-                        title: '1. Conlang Studio, Warna & Struktur Aksara',
-                        desc:
-                        'Pilihan warna, aksara, dan fonologi di awal tampil secara visual di peta serta memberikan efek aktif berkelanjutan sepanjang permainan (diskon operasi, laju L1, hingga peredam AI).',
-                      ),
-                      _GuideItem(
-                        icon: Icons.shield_rounded,
-                        title: '2. Operasi Balasan Blok Lawan',
-                        desc:
-                        'Jika ancaman global terlalu tinggi, negara adidaya rival akan mengirim ekspedisi kontra-propaganda ke wilayah terkuat Anda.',
-                      ),
-                      _GuideItem(
-                        icon: Icons.save_rounded,
-                        title: '3. Auto-Save Berkelanjutan',
-                        desc:
-                        'Gim secara otomatis menyimpan progres Anda setiap beberapa hari di latar belakang.',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    GuideEncyclopediaScreen.open(context);
   }
 
   @override
@@ -817,52 +743,6 @@ class _NameTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _GuideItem extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String desc;
-  const _GuideItem(
-      {required this.icon, required this.title, required this.desc});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: _tint(_C.primary, 0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, size: 19, color: _C.primaryDeep),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 13,
-                        color: _C.ink)),
-                const SizedBox(height: 3),
-                Text(desc,
-                    style: const TextStyle(
-                        fontSize: 12, height: 1.4, color: _C.inkSoft)),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
