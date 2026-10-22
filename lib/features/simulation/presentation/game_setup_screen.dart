@@ -267,8 +267,29 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
       playerColorValue: _selectedColor.toARGB32(),
     );
 
+    final doctrines = LanguageDoctrine.values;
+    final scripts = WritingScript.values;
+    final phonos = PhonologyStyle.values;
+    final diffIdx = max(0, _levels.indexWhere((l) => l.name == _selectedDifficulty));
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainGameScreen()),
+      PageRouteBuilder<void>(
+        pageBuilder: (_, __, ___) => _IntroScreen(
+          languageName: name,
+          family: _selectedFamily,
+          doctrineIndex: doctrines.indexOf(_selectedDoctrine),
+          difficultyIndex: diffIdx,
+          color: _selectedColor,
+          glyphs: _scriptGlyphs(
+              _selectedScript.name, scripts.indexOf(_selectedScript)),
+          waveKind: _waveKind(
+              _selectedPhonology.name, phonos.indexOf(_selectedPhonology)),
+          doctrineTitle: _selectedDoctrine.title,
+        ),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
+        transitionDuration: const Duration(milliseconds: 400),
+      ),
     );
   }
 
@@ -3991,4 +4012,1011 @@ class _FamilyMapPainter extends CustomPainter {
           old.color != color ||
           old.view != view ||
           old.showLabels != showLabels;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ANIMASI PEMBUKA (setelah semua pilihan dikunci)
+//  Adegan utama mengikuti doktrin; cuaca mengikuti kesulitan; gerak ombak
+//  mengikuti fonologi; huruf melayang mengikuti aksara; penutup zoom ke rumpun.
+// ─────────────────────────────────────────────────────────────────────────────
+
+double _seg(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0).toDouble();
+
+double _easeOut(double x) =>
+    1 - pow(1 - x.clamp(0.0, 1.0).toDouble(), 3).toDouble();
+
+double _easeInOut(double x) {
+  final v = x.clamp(0.0, 1.0).toDouble();
+  return v < 0.5 ? 4 * v * v * v : 1 - pow(-2 * v + 2, 3).toDouble() / 2;
+}
+
+Paint _pFill(Color c) => Paint()..color = c;
+
+Paint _pStroke(Color c, double w) => Paint()
+  ..color = c
+  ..style = PaintingStyle.stroke
+  ..strokeWidth = w
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round;
+
+void _pText(Canvas c, String s, Offset o, double size, Color col) {
+  final tp = TextPainter(
+    text: TextSpan(
+      text: s,
+      style: TextStyle(
+        fontSize: size,
+        height: 1.0,
+        fontWeight: FontWeight.w900,
+        color: col,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  tp.paint(c, o - Offset(tp.width / 2, tp.height / 2));
+  tp.dispose();
+}
+
+Offset _polyAt(List<Offset> p, double f) {
+  double total = 0;
+  for (int i = 0; i < p.length - 1; i++) {
+    total += (p[i + 1] - p[i]).distance;
+  }
+  double d = f.clamp(0.0, 1.0).toDouble() * total;
+  for (int i = 0; i < p.length - 1; i++) {
+    final seg = (p[i + 1] - p[i]).distance;
+    if (d <= seg) {
+      return Offset.lerp(p[i], p[i + 1], seg == 0 ? 0 : d / seg)!;
+    }
+    d -= seg;
+  }
+  return p.last;
+}
+
+Path _polyPartial(List<Offset> p, double f) {
+  double total = 0;
+  for (int i = 0; i < p.length - 1; i++) {
+    total += (p[i + 1] - p[i]).distance;
+  }
+  double d = f.clamp(0.0, 1.0).toDouble() * total;
+  final path = Path()..moveTo(p.first.dx, p.first.dy);
+  for (int i = 0; i < p.length - 1; i++) {
+    final seg = (p[i + 1] - p[i]).distance;
+    if (d >= seg) {
+      path.lineTo(p[i + 1].dx, p[i + 1].dy);
+      d -= seg;
+    } else {
+      final e = Offset.lerp(p[i], p[i + 1], seg == 0 ? 0 : d / seg)!;
+      path.lineTo(e.dx, e.dy);
+      break;
+    }
+  }
+  return path;
+}
+
+double _introWave(_WaveKind k, double x, double ph, int layer) {
+  switch (k) {
+    case _WaveKind.plain:
+      return 5 * sin(x * 0.008 + ph + layer);
+    case _WaveKind.dense:
+      return 3 * sin(x * 0.03 + ph * 2 + layer) + 2 * sin(x * 0.05 - ph * 3);
+    case _WaveKind.melodic:
+      return 8 * sin(x * 0.010 + ph + 1.8 * sin(x * 0.004 - ph) + layer);
+    case _WaveKind.complex:
+      return 4 * sin(x * 0.012 + ph) +
+          3 * sin(x * 0.027 - ph * 2 + layer) +
+          2 * sin(x * 0.06 + ph * 3);
+  }
+}
+
+Path _introWavePath(Size z, double baseY, int layer, double ph, _WaveKind k) {
+  final p = Path()..moveTo(0, z.height);
+  for (double x = 0; x <= z.width + 8; x += 8) {
+    p.lineTo(x, baseY + _introWave(k, x, ph, layer));
+  }
+  p.lineTo(z.width + 8, z.height);
+  p.close();
+  return p;
+}
+
+class _IntroScreen extends StatefulWidget {
+  final String languageName;
+  final LanguageFamily family;
+  final int doctrineIndex;
+  final int difficultyIndex;
+  final Color color;
+  final List<String> glyphs;
+  final _WaveKind waveKind;
+  final String doctrineTitle;
+
+  const _IntroScreen({
+    required this.languageName,
+    required this.family,
+    required this.doctrineIndex,
+    required this.difficultyIndex,
+    required this.color,
+    required this.glyphs,
+    required this.waveKind,
+    required this.doctrineTitle,
+  });
+
+  @override
+  State<_IntroScreen> createState() => _IntroScreenState();
+}
+
+class _IntroScreenState extends State<_IntroScreen>
+    with SingleTickerProviderStateMixin {
+  bool _done = false;
+
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 9500),
+  )..addStatusListener((st) {
+    if (st == AnimationStatus.completed) _finish();
+  });
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_MapGeo.warmUp());
+    _c.forward();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _finish() {
+    if (_done || !mounted) return;
+    _done = true;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, __, ___) => const MainGameScreen(),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
+        transitionDuration: const Duration(milliseconds: 500),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final diff = widget.difficultyIndex.clamp(0, 2);
+    const bases = [Color(0xFFA8E0F8), Color(0xFF9CC8E0), Color(0xFF8C9AA8)];
+    final base = bases[diff];
+    final skyTop = Color.lerp(base, widget.color, 0.22)!;
+    final skyBottom = Color.lerp(base, Colors.white, 0.75)!;
+    final deep = Color.lerp(widget.color, _C.ink, 0.35)!;
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _finish,
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) {
+            final t = _c.value;
+            final sceneT = _seg(t, 0.0, 0.58);
+            final sceneOp = 1 - _seg(t, 0.50, 0.64);
+            final mapOp = _seg(t, 0.50, 0.66);
+            final mapT = _seg(t, 0.58, 0.88);
+            final cardOp = _seg(t, 0.80, 0.92);
+            final startFade = 1 - _seg(t, 0.0, 0.05);
+
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [skyTop, skyBottom],
+                    ),
+                  ),
+                ),
+                if (sceneOp > 0) ...[
+                  Opacity(
+                    opacity: sceneOp,
+                    child: SizedBox.expand(
+                      child: CustomPaint(
+                        painter: _IntroSkyPainter(
+                          diff: diff,
+                          accent: widget.color,
+                          glyphs: widget.glyphs,
+                          t: t,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Opacity(
+                    opacity: sceneOp,
+                    child: SizedBox.expand(
+                      child: CustomPaint(
+                        painter: _IntroScenePainter(
+                          kind: widget.doctrineIndex,
+                          accent: widget.color,
+                          wave: widget.waveKind,
+                          s: sceneT,
+                          t: t,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (mapOp > 0)
+                  Opacity(
+                    opacity: mapOp,
+                    child: SizedBox.expand(
+                      child: CustomPaint(
+                        painter: _IntroMapPainter(
+                          family: widget.family,
+                          color: widget.color,
+                          mt: mapT,
+                          t: t,
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Opacity(
+                    opacity: cardOp,
+                    child: Transform.translate(
+                      offset: Offset(0, (1 - cardOp) * 24),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(24, 56, 24, 30),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.white.withValues(alpha: 0),
+                              Colors.white.withValues(alpha: 0.93),
+                            ],
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'BAHASA BARU LAHIR',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 2.4,
+                                color: deep,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                widget.languageName.toUpperCase(),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 40,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 2,
+                                  color: _C.ink,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Rumpun ${widget.family.displayName}  •  ${widget.doctrineTitle}',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: deep,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final g in widget.glyphs.take(6))
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: widget.color,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      g,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        height: 1.0,
+                                        fontWeight: FontWeight.w900,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        'KETUK UNTUK MELEWATI',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.2,
+                          color: _C.ink.withValues(alpha: 0.55),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (startFade > 0)
+                  IgnorePointer(
+                    child: ColoredBox(
+                      color: Colors.white.withValues(alpha: startFade),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Langit: cuaca sesuai kesulitan + huruf aksara melayang.
+class _IntroSkyPainter extends CustomPainter {
+  final int diff;
+  final Color accent;
+  final List<String> glyphs;
+  final double t;
+  const _IntroSkyPainter({
+    required this.diff,
+    required this.accent,
+    required this.glyphs,
+    required this.t,
+  });
+
+  void _cloud(Canvas c, Offset o, double s, Color col) {
+    final p = _pFill(col);
+    c.drawCircle(o + Offset(-s * 0.6, 0), s * 0.45, p);
+    c.drawCircle(o + Offset(0, -s * 0.3), s * 0.6, p);
+    c.drawCircle(o + Offset(s * 0.6, 0), s * 0.45, p);
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+            center: o + Offset(0, s * 0.1), width: s * 1.9, height: s * 0.7),
+        Radius.circular(s * 0.35),
+      ),
+      p,
+    );
+  }
+
+  void _sun(Canvas c, Offset o, double r, double a) {
+    const col = Color(0xFFFFC94D);
+    final ray = _pStroke(col.withValues(alpha: a * 0.6), r * 0.16);
+    for (int i = 0; i < 12; i++) {
+      final ang = i * 2 * pi / 12 + t * 2 * pi;
+      final d = Offset(cos(ang), sin(ang));
+      c.drawLine(o + d * (r * 1.35), o + d * (r * 1.75), ray);
+    }
+    c.drawCircle(o, r, _pFill(col.withValues(alpha: a)));
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final deep = Color.lerp(accent, _C.ink, 0.35)!;
+
+    if (glyphs.isNotEmpty) {
+      for (int i = 0; i < 9; i++) {
+        final fx = (i * 0.137 + 1.0 - t * (0.35 + (i % 3) * 0.12)) % 1.2 - 0.1;
+        final y = h * (0.08 + 0.3 * ((i * 0.61) % 1.0));
+        _Glyphs.draw(
+          canvas,
+          glyphs[i % glyphs.length],
+          Offset(fx * w, y),
+          1.2 + (i % 4) * 0.4,
+          sin(t * 4 + i) * 0.2,
+          0.25,
+          deep,
+        );
+      }
+    }
+
+    if (diff == 0) {
+      _sun(canvas, Offset(w * 0.2, h * 0.2), h * 0.08, 1.0);
+      for (int i = 0; i < 3; i++) {
+        final cx = ((i * 0.37 + 1.0 - t * 0.25 * (0.7 + 0.2 * i)) % 1.3 - 0.15) * w;
+        _cloud(canvas, Offset(cx, h * (0.14 + 0.1 * i)), h * 0.07,
+            Colors.white.withValues(alpha: 0.9));
+      }
+    } else if (diff == 1) {
+      _sun(canvas, Offset(w * 0.25, h * 0.18), h * 0.055, 0.85);
+      for (int i = 0; i < 5; i++) {
+        final cx = ((i * 0.23 + 1.0 - t * 0.3 * (0.7 + 0.15 * i)) % 1.3 - 0.15) * w;
+        _cloud(canvas, Offset(cx, h * (0.1 + 0.07 * (i % 3))), h * 0.08,
+            Colors.white.withValues(alpha: 0.85));
+      }
+    } else {
+      for (int i = 0; i < 5; i++) {
+        final cx = ((i * 0.23 + 1.0 - t * 0.4 * (0.7 + 0.15 * i)) % 1.3 - 0.15) * w;
+        _cloud(canvas, Offset(cx, h * (0.1 + 0.07 * (i % 3))), h * 0.1,
+            const Color(0xFF5E6874).withValues(alpha: 0.85));
+      }
+      final ember = _pFill(Colors.white);
+      for (int i = 0; i < 30; i++) {
+        final yy = ((i * 0.173) + t * (0.3 + (i % 3) * 0.1)) % 1.0;
+        final x = ((i * 0.37) % 1.0) * w + sin(t * 8 + i) * 10;
+        ember.color = _C.amber.withValues(alpha: (1 - yy) * 0.7);
+        canvas.drawCircle(Offset(x, h * (1 - yy)), 1.5 + (i % 3), ember);
+      }
+      if (sin(2 * pi * t * 7) > 0.985) {
+        canvas.drawRect(
+            Offset.zero & size, _pFill(Colors.white.withValues(alpha: 0.3)));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IntroSkyPainter old) => true;
+}
+
+/// Adegan utama per doktrin, bergerak dari kanan ke kiri.
+class _IntroScenePainter extends CustomPainter {
+  final int kind;
+  final Color accent;
+  final _WaveKind wave;
+  final double s;
+  final double t;
+  const _IntroScenePainter({
+    required this.kind,
+    required this.accent,
+    required this.wave,
+    required this.s,
+    required this.t,
+  });
+
+  Color get _deep => Color.lerp(accent, _C.ink, 0.35)!;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    switch (kind % 5) {
+      case 0:
+        _harbor(canvas, size);
+      case 1:
+        _library(canvas, size);
+      case 2:
+        _broadcast(canvas, size);
+      case 3:
+        _tech(canvas, size);
+      default:
+        _law(canvas, size);
+    }
+  }
+
+  // ── 0. Kapal dagang melintasi laut menuju pelabuhan ──────────────────────
+  void _bubble(Canvas c, Offset o, String s) {
+    final r = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: o, width: 20, height: 17),
+      const Radius.circular(6),
+    );
+    final tail = Path()
+      ..moveTo(o.dx - 3, o.dy + 8)
+      ..lineTo(o.dx - 6, o.dy + 13)
+      ..lineTo(o.dx + 3, o.dy + 8)
+      ..close();
+    c.drawPath(tail, _pFill(Colors.white));
+    c.drawRRect(r, _pFill(Colors.white));
+    c.drawRRect(r, _pStroke(accent.withValues(alpha: 0.6), 1.2));
+    _pText(c, s, o, 11, _deep);
+  }
+
+  void _harbor(Canvas c, Size z) {
+    final w = z.width, h = z.height;
+    final hor = h * 0.6;
+    final ph = t * 2 * pi * 8;
+    final base = Color.lerp(const Color(0xFF6BBCE0), accent, 0.3)!;
+    c.drawRect(Rect.fromLTRB(0, hor, w, h), _pFill(base.withValues(alpha: 0.5)));
+
+    final ha = _seg(s, 0.45, 0.85);
+    if (ha > 0) {
+      c.save();
+      c.translate(0, (1 - _easeOut(ha)) * 30);
+      c.drawRect(Rect.fromLTWH(0, hor - 2, w * 0.28, h * 0.012),
+          _pFill(const Color(0xFF8B6B4A).withValues(alpha: ha)));
+      c.drawRect(Rect.fromLTWH(w * 0.07, hor - h * 0.2, w * 0.025, h * 0.2),
+          _pFill(Colors.white.withValues(alpha: ha)));
+      c.drawRect(Rect.fromLTWH(w * 0.07, hor - h * 0.15, w * 0.025, h * 0.035),
+          _pFill(const Color(0xFFD9503F).withValues(alpha: ha)));
+      c.drawCircle(Offset(w * 0.0825, hor - h * 0.215), h * 0.016,
+          _pFill(_C.amber.withValues(alpha: ha)));
+      for (int i = 0; i < 4; i++) {
+        final x = w * (0.115 + i * 0.045);
+        final hh = h * (0.05 + 0.015 * (i % 2));
+        c.drawRect(Rect.fromLTWH(x, hor - hh, w * 0.034, hh),
+            _pFill(Colors.white.withValues(alpha: ha)));
+        c.drawPath(
+          Path()
+            ..moveTo(x - w * 0.004, hor - hh)
+            ..lineTo(x + w * 0.017, hor - hh - h * 0.025)
+            ..lineTo(x + w * 0.038, hor - hh)
+            ..close(),
+          _pFill(_deep.withValues(alpha: ha)),
+        );
+      }
+      c.restore();
+    }
+
+    for (int l = 0; l < 3; l++) {
+      c.drawPath(
+        _introWavePath(z, hor + h * (0.03 + 0.04 * l), l, ph, wave),
+        _pFill(Color.lerp(base, _C.ink, 0.06 * l)!.withValues(alpha: 0.75)),
+      );
+    }
+
+    // kapal
+    final sc = h / 150;
+    final sx = w * (1.15 - 0.8 * s);
+    final bob = sin(ph * 0.6) * 3 * sc;
+    c.save();
+    c.translate(sx, hor + h * 0.09 + bob);
+    c.rotate(sin(ph * 0.4) * 0.04);
+    c.scale(sc);
+    final hull = Path()
+      ..moveTo(-32, 0)
+      ..lineTo(32, 0)
+      ..lineTo(23, 14)
+      ..lineTo(-23, 14)
+      ..close();
+    c.drawPath(hull, _pFill(_deep));
+    c.drawRect(const Rect.fromLTRB(-30, 3, 30, 6), _pFill(_C.amber));
+    final sailL = Path()
+      ..moveTo(0, -44)
+      ..lineTo(0, -3)
+      ..lineTo(-26, -3)
+      ..close();
+    final sailR = Path()
+      ..moveTo(0, -40)
+      ..lineTo(0, -3)
+      ..lineTo(20, -3)
+      ..close();
+    c.drawPath(sailL, _pFill(Colors.white));
+    c.drawPath(sailR, _pFill(_tint(accent, 0.35)));
+    c.drawPath(sailL, _pStroke(accent.withValues(alpha: 0.6), 1));
+    c.drawPath(sailR, _pStroke(accent.withValues(alpha: 0.6), 1));
+    c.drawLine(const Offset(0, 0), const Offset(0, -46), _pStroke(_C.ink, 2.2));
+    c.drawPath(
+      Path()
+        ..moveTo(0, -46)
+        ..lineTo(11, -43)
+        ..lineTo(0, -40)
+        ..close(),
+      _pFill(accent),
+    );
+    for (int i = 0; i < 3; i++) {
+      final r = Rect.fromLTWH(
+          -26.0 + i * 10, -6 - (i == 1 ? 5 : 0), 8, i == 1 ? 11 : 6);
+      c.drawRect(r, _pFill(const Color(0xFFD9A25B)));
+      c.drawRect(r, _pStroke(const Color(0xFF8B6B4A), 0.9));
+    }
+    const bubbles = [
+      ('A', Offset(-50, -40), 0.0),
+      ('字', Offset(38, -54), 0.33),
+      ('ب', Offset(-8, -68), 0.66),
+    ];
+    for (final (txt, pos, p0) in bubbles) {
+      _bubble(c, pos + Offset(0, sin(2 * pi * (t * 12 + p0)) * 3), txt);
+    }
+    c.restore();
+
+    c.drawPath(
+      _introWavePath(z, hor + h * 0.17, 3, ph, wave),
+      _pFill(Color.lerp(base, _C.ink, 0.2)!.withValues(alpha: 0.85)),
+    );
+  }
+
+  // ── 1. Halaman beterbangan, buku terbuka, pena menulis ───────────────────
+  Path _pg(double sg) => Path()
+    ..moveTo(0, -16)
+    ..quadraticBezierTo(sg * 18, -26, sg * 38, -22)
+    ..lineTo(sg * 38, 14)
+    ..quadraticBezierTo(sg * 18, 10, 0, 20)
+    ..close();
+
+  void _library(Canvas c, Size z) {
+    final w = z.width, h = z.height;
+    final hor = h * 0.68;
+    for (int l = 0; l < 2; l++) {
+      final p = Path()..moveTo(0, h);
+      for (double x = 0; x <= w + 10; x += 10) {
+        p.lineTo(
+          x,
+          hor + l * h * 0.05 -
+              h * 0.05 * sin(x / w * pi * (1.2 + l * 0.6) + l * 1.7 - s * 1.5),
+        );
+      }
+      p.lineTo(w + 10, h);
+      p.close();
+      c.drawPath(p, _pFill(_tint(accent, 0.5 - 0.15 * l)));
+    }
+
+    for (int i = 0; i < 18; i++) {
+      final x = w * (1.2 + i * 0.06 - s * 1.7);
+      if (x < -80 || x > w + 80) continue;
+      final y = h * (0.1 + 0.55 * ((i * 0.37) % 1.0)) + sin(s * 12 + i) * 14;
+      final k = h / 300 * (0.8 + (i % 3) * 0.3);
+      c.save();
+      c.translate(x, y);
+      c.rotate(s * 5 + i * 0.7);
+      c.scale(k);
+      final r = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-20, -27, 20, 27),
+        const Radius.circular(4),
+      );
+      c.drawRRect(r, _pFill(Colors.white.withValues(alpha: 0.92)));
+      c.drawRRect(r, _pStroke(accent.withValues(alpha: 0.5), 1.5));
+      for (int j = 0; j < 3; j++) {
+        c.drawLine(Offset(-12, -12 + j * 10.0), Offset(12 - j * 4.0, -12 + j * 10.0),
+            _pStroke(accent.withValues(alpha: 0.4), 1.6));
+      }
+      c.restore();
+    }
+
+    final bk = _easeOut(_seg(s, 0.12, 0.45));
+    if (bk <= 0) return;
+    c.save();
+    c.translate(w * 0.42, hor - h * 0.02);
+    c.scale(h / 190 * bk);
+    c.drawOval(
+      Rect.fromCenter(center: const Offset(0, 32), width: 96, height: 10),
+      _pFill(Colors.black.withValues(alpha: 0.12)),
+    );
+    c.save();
+    c.translate(0, 3);
+    c.scale(1.1, 1.12);
+    c.drawPath(_pg(-1), _pFill(_deep));
+    c.drawPath(_pg(1), _pFill(_deep));
+    c.restore();
+    c.drawPath(_pg(-1), _pFill(Colors.white));
+    c.drawPath(_pg(1), _pFill(const Color(0xFFF3F7FA)));
+    c.drawPath(_pg(-1), _pStroke(accent.withValues(alpha: 0.5), 1));
+    c.drawPath(_pg(1), _pStroke(accent.withValues(alpha: 0.5), 1));
+    c.drawLine(const Offset(0, -16), const Offset(0, 20),
+        _pStroke(accent.withValues(alpha: 0.5), 1.4));
+
+    final prog = 10 * _seg(s, 0.4, 0.85);
+    Offset tip = const Offset(-30, -14);
+    final ln = _pStroke(accent.withValues(alpha: 0.6), 1.6);
+    for (int k = 0; k < 10; k++) {
+      final f = (prog - k).clamp(0.0, 1.0).toDouble();
+      if (f <= 0) break;
+      final sg = k < 5 ? -1.0 : 1.0;
+      final i = k % 5;
+      final y = -12 + i * 6.2;
+      final a = Offset(sg * 33, y - 2.5);
+      final b = Offset(sg * (i == 4 ? 16 : 6), y + 1.5);
+      final e = Offset.lerp(a, b, f)!;
+      c.drawLine(a, e, ln);
+      tip = e;
+    }
+
+    c.save();
+    c.translate(tip.dx, tip.dy);
+    c.rotate(0.6);
+    final feather = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(-12, -22, -3, -46)
+      ..quadraticBezierTo(12, -24, 0, 0)
+      ..close();
+    c.drawPath(feather, _pFill(Colors.white));
+    c.drawPath(feather, _pStroke(accent.withValues(alpha: 0.7), 1.2));
+    c.drawLine(const Offset(0, 2), const Offset(-3, -44), _pStroke(_C.amber, 1.6));
+    c.restore();
+    c.restore();
+  }
+
+  // ── 2. Menara siaran dan gelombang sinyal ────────────────────────────────
+  void _hill(Canvas c, Size z, double base, double amp, double freq,
+      double shift, Color col) {
+    final p = Path()..moveTo(0, z.height);
+    for (double x = 0; x <= z.width + 10; x += 10) {
+      p.lineTo(x, base - amp * sin(x / z.width * pi * freq + shift));
+    }
+    p.lineTo(z.width + 10, z.height);
+    p.close();
+    c.drawPath(p, _pFill(col));
+  }
+
+  void _broadcast(Canvas c, Size z) {
+    final w = z.width, h = z.height;
+    final hor = h * 0.7;
+    _hill(c, z, hor - h * 0.04, h * 0.05, 2.0, -s * 3, _tint(accent, 0.35));
+    _hill(c, z, hor + h * 0.05, h * 0.04, 3.0, -s * 6, _tint(accent, 0.5));
+
+    for (int i = 0; i < 7; i++) {
+      final x = ((i * 0.17 + 1.0 - s * 0.6) % 1.2 - 0.1) * w;
+      final y = hor + h * 0.07 + (i % 2) * h * 0.04;
+      final hw = h * 0.07;
+      c.drawRect(Rect.fromLTWH(x, y, hw, hw * 0.75), _pFill(Colors.white));
+      c.drawPath(
+        Path()
+          ..moveTo(x - hw * 0.1, y)
+          ..lineTo(x + hw / 2, y - hw * 0.45)
+          ..lineTo(x + hw * 1.1, y)
+          ..close(),
+        _pFill(_deep),
+      );
+    }
+
+    final e = _easeOut(_seg(s, 0.0, 0.4));
+    final ht = h * 0.56 * e;
+    final cx = w * 0.56;
+    final baseY = hor + h * 0.04;
+    final bh = ht * 0.2;
+    final apex = Offset(cx, baseY - ht);
+    final leg = _pStroke(_deep, max(3.0, h * 0.008));
+    c.drawLine(Offset(cx - bh, baseY), apex, leg);
+    c.drawLine(Offset(cx + bh, baseY), apex, leg);
+    final br = _pStroke(_deep.withValues(alpha: 0.8), max(1.5, h * 0.004));
+    for (int i = 1; i <= 4; i++) {
+      final f = i / 4.0;
+      final y = apex.dy + f * ht;
+      final hw = f * bh;
+      c.drawLine(Offset(cx - hw, y), Offset(cx + hw, y), br);
+      if (i < 4) {
+        final f2 = (i + 1) / 4.0;
+        final y2 = apex.dy + f2 * ht;
+        final hw2 = f2 * bh;
+        final a = i.isEven ? -1.0 : 1.0;
+        c.drawLine(Offset(cx + a * hw, y), Offset(cx - a * hw2, y2), br);
+      }
+    }
+    c.drawCircle(apex, max(4.0, h * 0.012), _pFill(_C.amber));
+
+    final ra = _seg(s, 0.3, 0.4);
+    if (ra > 0) {
+      for (int i = 0; i < 4; i++) {
+        final ph = (s * 4 + i / 4.0) % 1.0;
+        c.drawCircle(apex, ph * w * 0.85,
+            _pStroke(accent.withValues(alpha: (1 - ph) * 0.55 * ra), 3));
+      }
+    }
+  }
+
+  // ── 3. Jalur sirkuit mengalir ke chip ────────────────────────────────────
+  void _tech(Canvas c, Size z) {
+    final w = z.width, h = z.height;
+    final grid = _pStroke(accent.withValues(alpha: 0.1), 1);
+    final off = -(s * 120) % 60;
+    for (double x = off; x < w; x += 60) {
+      c.drawLine(Offset(x, 0), Offset(x, h), grid);
+    }
+    for (double y = 0; y < h; y += 60) {
+      c.drawLine(Offset(0, y), Offset(w, y), grid);
+    }
+
+    final cx = w * 0.42, cy = h * 0.52;
+    final cs = h * 0.30;
+    final chipR = cx + cs / 2;
+    final f = _easeOut(_seg(s, 0.05, 0.55));
+    for (int i = 0; i < 7; i++) {
+      final y0 = h * (0.2 + 0.1 * i);
+      final pinY = cy + (i - 3) * cs * 0.12;
+      final j = (i % 3) * w * 0.03;
+      final pts = [
+        Offset(w * 1.04, y0),
+        Offset(w * 0.8 - j, y0),
+        Offset(w * 0.72 - j, pinY),
+        Offset(chipR, pinY),
+      ];
+      c.drawPath(_polyPartial(pts, f), _pStroke(accent.withValues(alpha: 0.55), 2.4));
+      if (f > 0.05) {
+        final pk = ((s * 3 + i * 0.17) % 1.0) * f;
+        c.drawCircle(_polyAt(pts, pk), 4, _pFill(_C.amber));
+      }
+    }
+
+    final ap = _easeOut(_seg(s, 0.4, 0.7));
+    if (ap <= 0) return;
+    final pulse = 0.5 + 0.5 * sin(2 * pi * t * 10);
+    c.drawCircle(Offset(cx, cy), cs * (0.7 + 0.1 * pulse) * ap,
+        _pFill(accent.withValues(alpha: 0.16)));
+    final half = cs / 2 * ap;
+    final pin = _pStroke(_deep.withValues(alpha: 0.8), 3);
+    for (int i = 0; i < 4; i++) {
+      final o = (i - 1.5) * cs * 0.2 * ap;
+      c.drawLine(Offset(cx - half - 8, cy + o), Offset(cx - half, cy + o), pin);
+      c.drawLine(Offset(cx + half, cy + o), Offset(cx + half + 8, cy + o), pin);
+      c.drawLine(Offset(cx + o, cy - half - 8), Offset(cx + o, cy - half), pin);
+      c.drawLine(Offset(cx + o, cy + half), Offset(cx + o, cy + half + 8), pin);
+    }
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(cx, cy), width: half * 2, height: half * 2),
+      Radius.circular(cs * 0.08),
+    );
+    c.drawRRect(body, _pFill(_deep));
+    c.drawRRect(body, _pStroke(_whiteA(0.85), 2.4));
+    final die = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(cx, cy), width: half * 1.3, height: half * 1.3),
+      Radius.circular(cs * 0.05),
+    );
+    c.drawRRect(die, _pFill(accent));
+    _pText(c, 'AI', Offset(cx, cy), cs * 0.28 * ap, Colors.white);
+  }
+
+  // ── 4. Dokumen hukum, stempel, palu hakim ────────────────────────────────
+  void _law(Canvas c, Size z) {
+    final w = z.width, h = z.height;
+    final hor = h * 0.76;
+
+    for (int i = 0; i < 5; i++) {
+      final x = ((i * 0.25 + 1.0 - s * 0.3) % 1.3 - 0.15) * w;
+      c.drawRect(
+        Rect.fromLTRB(x, hor - h * 0.5, x + h * 0.07, hor),
+        _pFill(_tint(accent, 0.3).withValues(alpha: 0.7)),
+      );
+    }
+    c.drawRect(Rect.fromLTRB(0, hor, w, h), _pFill(_tint(accent, 0.4)));
+    for (int i = 0; i < 4; i++) {
+      final y = hor + i * (h - hor) / 4;
+      c.drawLine(Offset(0, y), Offset(w, y), _pStroke(_whiteA(0.6), 2));
+    }
+
+    // dokumen
+    final de = _easeOut(_seg(s, 0.0, 0.4));
+    final dw = h * 0.38, dh = h * 0.5;
+    final dx = w * 1.25 + (w * 0.36 - w * 1.25) * de;
+    c.save();
+    c.translate(dx, h * 0.42);
+    c.rotate(-0.05 + (1 - de) * 0.3);
+    final doc = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: dw, height: dh),
+      const Radius.circular(8),
+    );
+    c.drawRRect(doc, _pFill(Colors.white));
+    c.drawRRect(doc, _pStroke(accent.withValues(alpha: 0.6), 2));
+    _pText(c, '§', Offset(0, -dh * 0.34), dh * 0.16, accent);
+    for (int i = 0; i < 6; i++) {
+      c.drawLine(
+        Offset(-dw * 0.36, -dh * 0.18 + i * dh * 0.1),
+        Offset(i == 5 ? 0 : dw * 0.36, -dh * 0.18 + i * dh * 0.1),
+        _pStroke(accent.withValues(alpha: 0.4), 2),
+      );
+    }
+    final se = _seg(s, 0.42, 0.5);
+    if (se > 0) {
+      final dy = -(1 - se) * (1 - se) * h * 0.3;
+      c.drawCircle(Offset(dw * 0.22, dh * 0.3 + dy), dh * 0.09,
+          _pFill(_C.amber.withValues(alpha: se)));
+      c.drawCircle(Offset(dw * 0.22, dh * 0.3 + dy), dh * 0.06,
+          _pStroke(_whiteA(0.8 * se), 2));
+    }
+    c.restore();
+
+    // palu & alas
+    final ga = _seg(s, 0.45, 0.55);
+    final sc = h / 130;
+    final bx = w * 0.74, by = h * 0.72;
+    final slab = RRect.fromRectAndRadius(
+      Rect.fromLTWH(bx - sc * 28, by, sc * 56, sc * 8),
+      Radius.circular(sc * 3),
+    );
+    final bse = RRect.fromRectAndRadius(
+      Rect.fromLTWH(bx - sc * 24, by + sc * 8, sc * 48, sc * 11),
+      Radius.circular(sc * 3),
+    );
+    c.drawRRect(bse, _pFill(_deep));
+    c.drawRRect(slab, _pFill(_tint(accent, 0.55)));
+    c.drawRRect(slab, _pStroke(_deep, 2));
+
+    const strikes = [0.62, 0.78];
+    double lift = 1.0;
+    for (int i = 0; i < strikes.length; i++) {
+      final l = ((s - strikes[i]).abs() / 0.07).clamp(0.0, 1.0).toDouble();
+      if (i == strikes.length - 1 && s > strikes[i]) {
+        lift = 0;
+      } else {
+        lift = min(lift, l);
+      }
+    }
+    if (ga > 0) {
+      c.save();
+      c.translate(bx, by - 17 * sc - lift * sc * 22 + (1 - ga) * -h * 0.3);
+      c.rotate(-0.55 + 0.3 * lift);
+      c.scale(sc);
+      final handle = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-3, 4, 3, 50),
+        const Radius.circular(3),
+      );
+      c.drawRRect(handle, _pFill(const Color(0xFFB07A3E)));
+      final head = RRect.fromRectAndRadius(
+        const Rect.fromLTRB(-19, -8, 19, 8),
+        const Radius.circular(4),
+      );
+      c.drawRRect(head, _pFill(_C.amber));
+      c.drawRRect(head, _pStroke(const Color(0xFF8B6B4A), 1.2));
+      c.drawRect(const Rect.fromLTRB(-13, -8, -10, 8), _pFill(const Color(0xFF8B6B4A)));
+      c.drawRect(const Rect.fromLTRB(10, -8, 13, 8), _pFill(const Color(0xFF8B6B4A)));
+      c.restore();
+    }
+
+    for (final ts in strikes) {
+      if (s < ts) continue;
+      final tau = (s - ts) / 0.2;
+      if (tau >= 1) continue;
+      c.drawCircle(Offset(bx, by), tau * w * 0.9,
+          _pStroke(accent.withValues(alpha: (1 - tau) * 0.6), 4));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IntroScenePainter old) => true;
+}
+
+/// Penutup: kamera turun dari peta dunia ke wilayah rumpun asal.
+class _IntroMapPainter extends CustomPainter {
+  final LanguageFamily family;
+  final Color color;
+  final double mt;
+  final double t;
+  const _IntroMapPainter({
+    required this.family,
+    required this.color,
+    required this.mt,
+    required this.t,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (!_MapGeo.ready.value) {
+      canvas.drawRect(Offset.zero & size, _pFill(_C.sea));
+      return;
+    }
+    final e = _easeInOut(mt);
+    final view = Rect.lerp(_MapGeo.world, _MapGeo.viewFor(family), e)!;
+    _FamilyMapPainter(
+      family: family,
+      color: color,
+      view: view,
+      showLabels: mt > 0.85,
+    ).paint(canvas, size);
+
+    final s = max(size.width / view.width, size.height / view.height);
+    final dx = (size.width - view.width * s) / 2 - view.left * s;
+    final dy = (size.height - view.height * s) / 2 - view.top * s;
+    final labels = _MapGeo.labelsFor(family);
+    if (labels.length > 40) return;
+    for (final (name, pos) in labels) {
+      final o = Offset(pos.dx * s + dx, pos.dy * s + dy);
+      for (int k = 0; k < 2; k++) {
+        final ph = (t * 3 + k * 0.5 + name.length * 0.07) % 1.0;
+        canvas.drawCircle(o, 6 + 34 * ph,
+            _pStroke(color.withValues(alpha: (1 - ph) * 0.8), 2));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IntroMapPainter old) => true;
 }
