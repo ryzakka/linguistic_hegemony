@@ -26,6 +26,9 @@ class _Layout {
   static const double detailWidthFactor = 0.34;
 
   static const double hexSize = 56;
+
+  /// Lebar kolom satu simpul (heksagon + label di bawahnya).
+  static const double labelWidth = 80;
 }
 
 class _Palette {
@@ -136,9 +139,22 @@ class TechTreeScreen extends ConsumerStatefulWidget {
   ConsumerState<TechTreeScreen> createState() => _TechTreeScreenState();
 }
 
-class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
+class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
+    with SingleTickerProviderStateMixin {
   TechCategory _selectedTab = TechCategory.linguistics;
   String? _selectedNodeId;
+
+  /// Satu pewaktu pelan untuk awan dan aliran energi di jalur koneksi.
+  late final AnimationController _ambient = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 16),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ambient.dispose();
+    super.dispose();
+  }
 
   // Tata letak sarang lebah 8 heksagon per tab (x: 0..1, y: 0..1)
   static const Map<String, Offset> _hexPositions = {
@@ -237,6 +253,15 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
     final categoryNodes =
     techNodes.where((n) => n.category == _selectedTab).toList();
 
+    // Progres per kategori untuk lencana di tab.
+    final progress = <TechCategory, (int, int)>{
+      for (final c in _CategoryStyle.order)
+        c: (
+        techNodes.where((n) => n.category == c && n.isUnlocked).length,
+        techNodes.where((n) => n.category == c).length,
+        ),
+    };
+
     final selectedNode = categoryNodes.firstWhere(
           (n) => n.id == _selectedNodeId,
       orElse: () => categoryNodes.first,
@@ -272,6 +297,7 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
             // 1. TOP NAVIGATION 4 TABS
             _TopBar(
               selected: _selectedTab,
+              progress: progress,
               onSelect: _selectTab,
               onClose: () => Navigator.of(context).pop(),
             ),
@@ -280,13 +306,28 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
             Expanded(
               child: Stack(
                 children: [
+                  // Lapisan statis (langit, sarang lebah, perbukitan) — digambar sekali.
                   Positioned.fill(
-                    child: CustomPaint(
-                      painter: _ScenicBackgroundPainter(
-                        category: _selectedTab,
-                        nodes: categoryNodes,
-                        positions: _hexPositions,
-                        themeColor: themeColor,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _SceneryPainter(
+                          category: _selectedTab,
+                          themeColor: themeColor,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Lapisan bergerak (awan tipis + jalur koneksi dengan aliran energi).
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _FlowPainter(
+                          ambient: _ambient,
+                          nodes: categoryNodes,
+                          positions: _hexPositions,
+                          themeColor: themeColor,
+                        ),
                       ),
                     ),
                   ),
@@ -301,35 +342,20 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                       builder: (context, constraints) {
                         return Stack(
                           clipBehavior: Clip.none,
-                          children: categoryNodes.map((node) {
-                            final rel =
-                                _hexPositions[node.id] ?? const Offset(0.5, 0.5);
-                            final dx = rel.dx * constraints.maxWidth;
-                            final dy = rel.dy * constraints.maxHeight;
-                            final isSelected = node.id == selectedNode.id;
-                            final unlockable = techController.canUnlockNode(
-                              node,
-                              gameState.globalPrestige,
-                            );
-
-                            return Positioned(
-                              left: dx - _Layout.hexSize / 2,
-                              top: dy - _Layout.hexSize / 2,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () =>
-                                    setState(() => _selectedNodeId = node.id),
-                                child: _HexagonNodeWidget(
-                                  node: node,
-                                  icon: _nodeIcons[node.id] ??
-                                      Icons.auto_awesome_rounded,
-                                  themeColor: themeColor,
-                                  isSelected: isSelected,
-                                  isUnlockable: unlockable,
+                          children: [
+                            for (int i = 0; i < categoryNodes.length; i++)
+                              _buildNode(
+                                categoryNodes[i],
+                                i,
+                                constraints,
+                                selectedNode,
+                                themeColor,
+                                    (n) => techController.canUnlockNode(
+                                  n,
+                                  gameState.globalPrestige,
                                 ),
                               ),
-                            );
-                          }).toList(),
+                          ],
                         );
                       },
                     ),
@@ -413,6 +439,46 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
       ),
     );
   }
+
+  Widget _buildNode(
+      TechNode node,
+      int index,
+      BoxConstraints constraints,
+      TechNode selectedNode,
+      Color themeColor,
+      bool Function(TechNode) isUnlockable,
+      ) {
+    final rel = _hexPositions[node.id] ?? const Offset(0.5, 0.5);
+    final dx = rel.dx * constraints.maxWidth;
+    final dy = rel.dy * constraints.maxHeight;
+
+    return Positioned(
+      key: ValueKey('${_selectedTab.name}-${node.id}'),
+      left: dx - _Layout.labelWidth / 2,
+      top: dy - _Layout.hexSize / 2,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween<double>(begin: 0, end: 1),
+        // Simpul muncul berurutan saat berpindah tab (satu momen, bukan gerak terus-menerus).
+        duration: Duration(milliseconds: 320 + index * 55),
+        curve: Curves.easeOutBack,
+        builder: (context, v, child) => Opacity(
+          opacity: v.clamp(0.0, 1.0),
+          child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+        ),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => setState(() => _selectedNodeId = node.id),
+          child: _HexagonNodeWidget(
+            node: node,
+            icon: _nodeIcons[node.id] ?? Icons.auto_awesome_rounded,
+            themeColor: themeColor,
+            isSelected: node.id == selectedNode.id,
+            isUnlockable: isUnlockable(node),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -421,11 +487,13 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
 
 class _TopBar extends StatelessWidget {
   final TechCategory selected;
+  final Map<TechCategory, (int, int)> progress;
   final ValueChanged<TechCategory> onSelect;
   final VoidCallback onClose;
 
   const _TopBar({
     required this.selected,
+    required this.progress,
     required this.onSelect,
     required this.onClose,
   });
@@ -461,6 +529,8 @@ class _TopBar extends StatelessWidget {
                       _TopTabButton(
                         style: _CategoryStyle.of(_CategoryStyle.order[i]),
                         isSelected: selected == _CategoryStyle.order[i],
+                        unlocked: progress[_CategoryStyle.order[i]]?.$1 ?? 0,
+                        total: progress[_CategoryStyle.order[i]]?.$2 ?? 0,
                         onTap: () => onSelect(_CategoryStyle.order[i]),
                       ),
                     ],
@@ -492,17 +562,22 @@ class _TopBar extends StatelessWidget {
 class _TopTabButton extends StatelessWidget {
   final _CategoryStyle style;
   final bool isSelected;
+  final int unlocked;
+  final int total;
   final VoidCallback onTap;
 
   const _TopTabButton({
     required this.style,
     required this.isSelected,
+    required this.unlocked,
+    required this.total,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = style.color;
+    final complete = total > 0 && unlocked >= total;
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -510,7 +585,7 @@ class _TopTabButton extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
         decoration: BoxDecoration(
           color: isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
@@ -534,6 +609,29 @@ class _TopTabButton extends StatelessWidget {
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                 color: isSelected ? color : const Color(0xFF334155),
+              ),
+            ),
+            const SizedBox(width: 6),
+            // Progres simpul yang sudah aktif di kategori ini.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: complete
+                    ? color
+                    : (isSelected
+                    ? color.withValues(alpha: 0.16)
+                    : _Palette.divider),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '$unlocked/$total',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  color: complete
+                      ? Colors.white
+                      : (isSelected ? color : _Palette.muted),
+                ),
               ),
             ),
           ],
@@ -563,7 +661,7 @@ class _SpecimenBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.92),
+        color: Colors.white.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: themeColor.withValues(alpha: 0.25)),
         boxShadow: [
@@ -591,27 +689,36 @@ class _SpecimenBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: '$title: ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontStyle: FontStyle.normal,
-                      color: themeColor,
-                    ),
-                  ),
-                  TextSpan(text: '“$text”'),
-                ],
+            // Kalimat baru muncul dengan pudar halus saat simpul dibuka/dicabut.
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...previous, if (current != null) current],
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 10.5,
-                fontStyle: FontStyle.italic,
-                fontWeight: FontWeight.w700,
-                color: _Palette.ink,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: '$title: ',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.normal,
+                        color: themeColor,
+                      ),
+                    ),
+                    TextSpan(text: '“$text”'),
+                  ],
+                ),
+                key: ValueKey(text),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontStyle: FontStyle.italic,
+                  fontWeight: FontWeight.w700,
+                  color: _Palette.ink,
+                ),
               ),
             ),
           ),
@@ -671,36 +778,50 @@ class _NodeDetailCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: Stack(
           children: [
-            // Garis aksen berwarna tema di bagian atas kartu
-            Container(
-              height: 4,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    themeColor,
-                    Color.lerp(themeColor, Colors.white, 0.45)!,
-                  ],
-                ),
+            // Ikon besar samar sebagai penanda identitas simpul.
+            Positioned(
+              right: -16,
+              bottom: 40,
+              child: Icon(
+                icon,
+                size: 96,
+                color: themeColor.withValues(alpha: 0.06),
               ),
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 8),
-                    Expanded(child: _buildBody()),
-                    const Divider(height: 12, color: _Palette.divider),
-                    ..._buildRequirement(),
-                    _buildAction(),
-                  ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Garis aksen berwarna tema di bagian atas kartu
+                Container(
+                  height: 4,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        themeColor,
+                        Color.lerp(themeColor, Colors.white, 0.45)!,
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _buildHeader(),
+                        const SizedBox(height: 8),
+                        Expanded(child: _buildBody()),
+                        const Divider(height: 12, color: _Palette.divider),
+                        ..._buildRequirement(),
+                        _buildAction(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -730,7 +851,14 @@ class _NodeDetailCard extends StatelessWidget {
           width: 38,
           height: 38,
           decoration: BoxDecoration(
-            color: themeColor.withValues(alpha: 0.12),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                themeColor.withValues(alpha: 0.20),
+                themeColor.withValues(alpha: 0.08),
+              ],
+            ),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: themeColor.withValues(alpha: 0.35)),
           ),
@@ -758,12 +886,11 @@ class _NodeDetailCard extends StatelessWidget {
                 children: [
                   Flexible(
                     child: Text(
-                      categoryLabel.toUpperCase(),
+                      categoryLabel,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 8.5,
-                        letterSpacing: 0.6,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w700,
                         color: _Palette.disabled,
                       ),
@@ -805,14 +932,16 @@ class _NodeDetailCard extends StatelessWidget {
             node.description,
             style: const TextStyle(
               fontSize: 11,
-              height: 1.4,
+              height: 1.45,
               color: _Palette.slate,
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Pratinjau Dampak Parameter (Lihat Garis di Bawah):',
-            style: TextStyle(
+          Text(
+            node.isUnlocked
+                ? 'Dampak yang hilang jika dicabut'
+                : 'Dampak jika dikembangkan',
+            style: const TextStyle(
               fontSize: 9.5,
               fontWeight: FontWeight.bold,
               color: _Palette.muted,
@@ -827,16 +956,19 @@ class _NodeDetailCard extends StatelessWidget {
                 _DeltaBadge(
                   label: 'Daya Tular ${_signed(node.viralityPoints)}',
                   color: const Color(0xFFE91E63),
+                  up: node.viralityPoints > 0,
                 ),
               if (node.prestigeBoost != 0)
                 _DeltaBadge(
                   label: 'Prestise ${_signed(node.prestigeBoost)}',
                   color: const Color(0xFF0288D1),
+                  up: node.prestigeBoost > 0,
                 ),
               if (node.dominancePoints != 0)
                 _DeltaBadge(
                   label: 'Dominasi ${_signed(node.dominancePoints)}',
                   color: const Color(0xFFF57C00),
+                  up: node.dominancePoints > 0,
                 ),
               if (node.driftDelta != 0)
                 _DeltaBadge(
@@ -844,6 +976,7 @@ class _NodeDetailCard extends StatelessWidget {
                   color: node.driftDelta > 0
                       ? const Color(0xFF8E24AA)
                       : const Color(0xFF43A047),
+                  up: node.driftDelta > 0,
                 ),
             ],
           ),
@@ -933,7 +1066,7 @@ class _NodeDetailCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  canUnlock ? 'KEMBANGKAN ($cost CIP)' : 'TERKUNCI',
+                  canUnlock ? 'Kembangkan · $cost CIP' : 'Terkunci',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -975,11 +1108,11 @@ class _NodeDetailCard extends StatelessWidget {
                 ),
                 SizedBox(width: 5),
                 Text(
-                  'AKTIF',
+                  'Aktif',
                   style: TextStyle(
                     color: _Palette.success,
                     fontWeight: FontWeight.w900,
-                    fontSize: 10.5,
+                    fontSize: 11,
                   ),
                 ),
               ],
@@ -1022,25 +1155,41 @@ class _NodeDetailCard extends StatelessWidget {
 class _DeltaBadge extends StatelessWidget {
   final String label;
   final Color color;
+  final bool up;
 
-  const _DeltaBadge({required this.label, required this.color});
+  const _DeltaBadge({
+    required this.label,
+    required this.color,
+    required this.up,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.fromLTRB(5, 3, 7, 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(7),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            up ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            size: 10,
+            color: color,
+          ),
+          const SizedBox(width: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 9,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1084,6 +1233,9 @@ class _StatsBar extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: [Color(0xFF14283B), _Palette.navy],
         ),
+        border: Border(
+          top: BorderSide(color: Color(0x1FFFFFFF), width: 1),
+        ),
         boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 6)],
       ),
       child: Row(
@@ -1099,6 +1251,12 @@ class _StatsBar extends StatelessWidget {
               border: Border.all(
                 color: _Palette.gold.withValues(alpha: 0.55),
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: _Palette.gold.withValues(alpha: 0.12),
+                  blurRadius: 8,
+                ),
+              ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1391,10 +1549,16 @@ class _HexagonNodeWidget extends StatefulWidget {
 }
 
 class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
+  );
+
+  /// Cincin + percikan sesaat ketika simpul baru saja dikembangkan.
+  late final AnimationController _burst = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 750),
   );
 
   _NodeState get _state {
@@ -1412,6 +1576,9 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
   @override
   void didUpdateWidget(covariant _HexagonNodeWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!oldWidget.node.isUnlocked && widget.node.isUnlocked) {
+      _burst.forward(from: 0);
+    }
     _syncPulse();
   }
 
@@ -1428,6 +1595,7 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
   @override
   void dispose() {
     _pulse.dispose();
+    _burst.dispose();
     super.dispose();
   }
 
@@ -1442,65 +1610,144 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
       _NodeState.locked => const Color(0xFF607D8B),
     };
 
-    return AnimatedScale(
-      scale: widget.isSelected ? 1.14 : 1.0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutBack,
-      child: SizedBox(
-        width: _Layout.hexSize,
-        height: _Layout.hexSize,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _HexNodePainter(
-                  state: state,
-                  themeColor: themeColor,
-                  isSelected: widget.isSelected,
-                  pulse: _pulse,
-                ),
-                child: Center(
-                  child: Icon(widget.icon, size: 21, color: iconColor),
-                ),
+    return SizedBox(
+      width: _Layout.labelWidth,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedScale(
+            scale: widget.isSelected ? 1.14 : 1.0,
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutBack,
+            child: SizedBox(
+              width: _Layout.hexSize,
+              height: _Layout.hexSize,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _BurstPainter(_burst, themeColor),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _HexNodePainter(
+                        state: state,
+                        themeColor: themeColor,
+                        isSelected: widget.isSelected,
+                        pulse: _pulse,
+                      ),
+                      child: Center(
+                        child: Icon(widget.icon, size: 21, color: iconColor),
+                      ),
+                    ),
+                  ),
+                  if (state != _NodeState.available)
+                    Positioned(
+                      right: -1,
+                      bottom: -1,
+                      child: Container(
+                        width: 17,
+                        height: 17,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: state == _NodeState.unlocked
+                                ? themeColor
+                                : const Color(0xFF90A4AE),
+                            width: 1.4,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black26, blurRadius: 3),
+                          ],
+                        ),
+                        child: Icon(
+                          state == _NodeState.unlocked
+                              ? Icons.check_rounded
+                              : Icons.lock_rounded,
+                          size: 10,
+                          color: state == _NodeState.unlocked
+                              ? themeColor
+                              : const Color(0xFF78909C),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (state != _NodeState.available)
-              Positioned(
-                right: -1,
-                bottom: -1,
-                child: Container(
-                  width: 17,
-                  height: 17,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: state == _NodeState.unlocked
-                          ? themeColor
-                          : const Color(0xFF90A4AE),
-                      width: 1.4,
-                    ),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black26, blurRadius: 3),
-                    ],
-                  ),
-                  child: Icon(
-                    state == _NodeState.unlocked
-                        ? Icons.check_rounded
-                        : Icons.lock_rounded,
-                    size: 10,
-                    color: state == _NodeState.unlocked
-                        ? themeColor
-                        : const Color(0xFF78909C),
-                  ),
-                ),
+          ),
+          const SizedBox(height: 5),
+          // Nama simpul selalu terbaca tanpa harus mengetuk.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(
+                alpha: state == _NodeState.locked ? 0.62 : 0.88,
               ),
-          ],
-        ),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              widget.node.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 8.5,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+                color: switch (state) {
+                  _NodeState.unlocked =>
+                      Color.lerp(themeColor, _Palette.ink, 0.35),
+                  _NodeState.available => _Palette.ink,
+                  _NodeState.locked => _Palette.muted,
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Cincin yang melebar + enam percikan, hanya tampil saat animasi berjalan.
+class _BurstPainter extends CustomPainter {
+  final Animation<double> t;
+  final Color color;
+
+  _BurstPainter(this.t, this.color) : super(repaint: t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final raw = t.value;
+    if (raw <= 0 || raw >= 1) return;
+    final v = Curves.easeOut.transform(raw);
+    final center = Offset(size.width / 2, size.height / 2);
+    final r = size.width / 2 * (0.9 + 1.2 * v);
+
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..color = color.withValues(alpha: (1 - v) * 0.8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5 * (1 - v) + 0.5,
+    );
+
+    final spark = Paint()..color = _Palette.gold.withValues(alpha: 1 - v);
+    for (int i = 0; i < 6; i++) {
+      final a = i * pi / 3 + pi / 6;
+      final p = center + Offset(cos(a), sin(a)) * (r * 1.1);
+      canvas.drawCircle(p, 2.6 * (1 - v) + 0.4, spark);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BurstPainter old) => old.color != color;
 }
 
 class _HexNodePainter extends CustomPainter {
@@ -1570,6 +1817,17 @@ class _HexNodePainter extends CustomPainter {
         ).createShader(rect),
     );
 
+    // Kilau tipis di separuh atas pada simpul aktif
+    if (state == _NodeState.unlocked) {
+      canvas.save();
+      canvas.clipPath(path);
+      canvas.drawRect(
+        Rect.fromLTWH(rect.left, rect.top, rect.width, rect.height * 0.45),
+        Paint()..color = Colors.white.withValues(alpha: 0.14),
+      );
+      canvas.restore();
+    }
+
     // Cincin dalam tipis
     final Color innerColor = switch (state) {
       _NodeState.unlocked => Colors.white.withValues(alpha: 0.45),
@@ -1607,21 +1865,31 @@ class _HexNodePainter extends CustomPainter {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  LATAR PEMANDANGAN + JALUR KONEKSI
+//  LATAR PEMANDANGAN (STATIS)
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _ScenicBackgroundPainter extends CustomPainter {
+class _SceneryPainter extends CustomPainter {
   final TechCategory category;
-  final List<TechNode> nodes;
-  final Map<String, Offset> positions;
   final Color themeColor;
 
-  _ScenicBackgroundPainter({
-    required this.category,
-    required this.nodes,
-    required this.positions,
-    required this.themeColor,
-  });
+  const _SceneryPainter({required this.category, required this.themeColor});
+
+  /// Punggungan bukit halus dari titik-titik relatif (0..1).
+  Path _ridge(Size s, List<Offset> pts) {
+    final p = [for (final o in pts) Offset(o.dx * s.width, o.dy * s.height)];
+    final path = Path()
+      ..moveTo(0, s.height)
+      ..lineTo(p.first.dx, p.first.dy);
+    for (int i = 0; i < p.length - 1; i++) {
+      final mid = (p[i] + p[i + 1]) / 2;
+      path.quadraticBezierTo(p[i].dx, p[i].dy, mid.dx, mid.dy);
+    }
+    path
+      ..lineTo(p.last.dx, p.last.dy)
+      ..lineTo(s.width, s.height)
+      ..close();
+    return path;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1638,7 +1906,7 @@ class _ScenicBackgroundPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // 2. Cahaya lembut di kanan atas
+    // 2. Cahaya lembut di kanan atas + cakram terang kecil
     canvas.drawRect(
       rect,
       Paint()
@@ -1646,53 +1914,65 @@ class _ScenicBackgroundPainter extends CustomPainter {
           center: const Alignment(0.7, -0.8),
           radius: 0.9,
           colors: [
-            Colors.white.withValues(alpha: 0.35),
+            Colors.white.withValues(alpha: 0.42),
             Colors.white.withValues(alpha: 0.0),
           ],
         ).createShader(rect),
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.85, size.height * 0.10),
+      size.height * 0.05,
+      Paint()..color = Colors.white.withValues(alpha: 0.5),
     );
 
     // 3. Pola sarang lebah samar
     _drawHoneycomb(canvas, size);
 
-    // 4. Pegunungan (jauh & dekat)
-    final farPath = Path()
-      ..moveTo(0, size.height * 0.62)
-      ..lineTo(size.width * 0.10, size.height * 0.46)
-      ..lineTo(size.width * 0.27, size.height * 0.60)
-      ..lineTo(size.width * 0.46, size.height * 0.40)
-      ..lineTo(size.width * 0.66, size.height * 0.58)
-      ..lineTo(size.width * 0.86, size.height * 0.36)
-      ..lineTo(size.width, size.height * 0.54)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
+    // 4. Perbukitan berlapis (jauh → dekat)
     canvas.drawPath(
-      farPath,
-      Paint()..color = Colors.white.withValues(alpha: 0.10),
+      _ridge(size, const [
+        Offset(0, 0.62),
+        Offset(0.12, 0.46),
+        Offset(0.28, 0.60),
+        Offset(0.46, 0.42),
+        Offset(0.66, 0.58),
+        Offset(0.86, 0.38),
+        Offset(1, 0.54),
+      ]),
+      Paint()..color = Colors.white.withValues(alpha: 0.12),
     );
 
-    final mtnPath = Path()
-      ..moveTo(0, size.height * 0.75)
-      ..lineTo(size.width * 0.18, size.height * 0.42)
-      ..lineTo(size.width * 0.35, size.height * 0.68)
-      ..lineTo(size.width * 0.55, size.height * 0.38)
-      ..lineTo(size.width * 0.78, size.height * 0.72)
-      ..lineTo(size.width, size.height * 0.50)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-
+    final midRect = Rect.fromLTWH(0, size.height * 0.4, size.width, size.height * 0.6);
     canvas.drawPath(
-      mtnPath,
+      _ridge(size, const [
+        Offset(0, 0.78),
+        Offset(0.18, 0.50),
+        Offset(0.36, 0.72),
+        Offset(0.56, 0.46),
+        Offset(0.78, 0.74),
+        Offset(1, 0.56),
+      ]),
       Paint()
-        ..color = category == TechCategory.linguistics
-            ? const Color(0xFFA5D6A7).withValues(alpha: 0.6)
-            : Colors.white.withValues(alpha: 0.15),
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(themeColor, Colors.white, 0.45)!.withValues(alpha: 0.55),
+            themeColor.withValues(alpha: 0.28),
+          ],
+        ).createShader(midRect),
     );
 
-    // 5. Jalur koneksi antar simpul
-    _drawConnections(canvas, size);
+    canvas.drawPath(
+      _ridge(size, const [
+        Offset(0, 0.92),
+        Offset(0.25, 0.85),
+        Offset(0.5, 0.93),
+        Offset(0.78, 0.86),
+        Offset(1, 0.92),
+      ]),
+      Paint()..color = themeColor.withValues(alpha: 0.22),
+    );
   }
 
   void _drawHoneycomb(Canvas canvas, Size size) {
@@ -1711,13 +1991,119 @@ class _ScenicBackgroundPainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = Colors.white.withValues(alpha: 0.13)
+        ..color = Colors.white.withValues(alpha: 0.12)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1,
     );
   }
 
-  void _drawConnections(Canvas canvas, Size size) {
+  @override
+  bool shouldRepaint(covariant _SceneryPainter old) =>
+      old.category != category || old.themeColor != themeColor;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LAPISAN BERGERAK: AWAN TIPIS + JALUR KONEKSI BERALIRAN
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _FlowPainter extends CustomPainter {
+  final Animation<double> ambient;
+  final List<TechNode> nodes;
+  final Map<String, Offset> positions;
+  final Color themeColor;
+
+  _FlowPainter({
+    required this.ambient,
+    required this.nodes,
+    required this.positions,
+    required this.themeColor,
+  }) : super(repaint: ambient);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final t = ambient.value;
+    _drawClouds(canvas, size, t);
+    _drawConnections(canvas, size, t);
+  }
+
+  // Awan: kelipatan bulat dari t agar putarannya tanpa lompatan.
+  void _drawClouds(Canvas canvas, Size size, double t) {
+    final p = Paint()..color = Colors.white.withValues(alpha: 0.30);
+    const speeds = [1, 2, 1, 2];
+    for (int i = 0; i < 4; i++) {
+      final f = (i * 0.27 + t * speeds[i]) % 1.0;
+      final x = f * size.width * 1.3 - size.width * 0.15;
+      final y = size.height * (0.10 + 0.09 * i);
+      final s = size.height * (0.055 + 0.01 * (i % 2));
+      canvas.drawCircle(Offset(x - s * 0.6, y), s * 0.45, p);
+      canvas.drawCircle(Offset(x, y - s * 0.3), s * 0.6, p);
+      canvas.drawCircle(Offset(x + s * 0.6, y), s * 0.45, p);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(x, y + s * 0.1),
+            width: s * 1.9,
+            height: s * 0.7,
+          ),
+          Radius.circular(s * 0.35),
+        ),
+        p,
+      );
+    }
+  }
+
+  /// Kurva lembut dari prasyarat ke simpul tujuan (arah kiri → kanan).
+  Path _link(Offset from, Offset to) {
+    final half = (to.dx - from.dx) * 0.5;
+    return Path()
+      ..moveTo(from.dx, from.dy)
+      ..cubicTo(from.dx + half, from.dy, to.dx - half, to.dy, to.dx, to.dy);
+  }
+
+  Path _dashed(Path src, {double dash = 7, double gap = 6}) {
+    final out = Path();
+    for (final m in src.computeMetrics()) {
+      double d = 0;
+      while (d < m.length) {
+        out.addPath(m.extractPath(d, min(d + dash, m.length)), Offset.zero);
+        d += dash + gap;
+      }
+    }
+    return out;
+  }
+
+  /// Titik-titik cahaya yang mengalir sepanjang jalur dari prasyarat ke tujuan.
+  void _drawFlow(
+      Canvas canvas,
+      Path path,
+      double t,
+      Color glow, {
+        int count = 2,
+        double radius = 3.2,
+      }) {
+    for (final m in path.computeMetrics()) {
+      for (int k = 0; k < count; k++) {
+        final f = (t * 4 + k / count) % 1.0;
+        final tan = m.getTangentForOffset(m.length * f);
+        if (tan == null) continue;
+        final a = sin(pi * f);
+        canvas.drawCircle(
+          tan.position,
+          radius + 3,
+          Paint()
+            ..color = glow.withValues(alpha: 0.35 * a)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        );
+        canvas.drawCircle(
+          tan.position,
+          radius,
+          Paint()..color = Colors.white.withValues(alpha: 0.95 * a),
+        );
+      }
+    }
+  }
+
+  void _drawConnections(Canvas canvas, Size size, double t) {
     // Area kanvas simpul (selaras dengan Positioned di layar utama)
     final leftAreaWidth = size.width * (1 - _Layout.graphRightFactor);
     final availHeight = size.height - _Layout.specimenReserve;
@@ -1730,69 +2116,59 @@ class _ScenicBackgroundPainter extends CustomPainter {
     // Jalur tidak aktif (putus-putus, redup)
     final inactivePaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.55)
-      ..strokeWidth = 2.4
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
 
     // Jalur terbuka: prasyarat sudah aktif, simpul tujuan belum
     final openPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.95)
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
 
     // Jalur aktif penuh: kedua ujung sudah aktif
     final activeGlow = Paint()
       ..color = Colors.white.withValues(alpha: 0.95)
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 6.5
       ..strokeCap = StrokeCap.round;
     final activeCore = Paint()
       ..color = themeColor
+      ..style = PaintingStyle.stroke
       ..strokeWidth = 3.4
       ..strokeCap = StrokeCap.round;
 
     for (final node in nodes) {
       final p1Rel = positions[node.id];
       if (p1Rel == null) continue;
-      final p1 = Offset(p1Rel.dx * leftAreaWidth, p1Rel.dy * availHeight);
+      final to = Offset(p1Rel.dx * leftAreaWidth, p1Rel.dy * availHeight);
 
       for (final reqId in node.prerequisites) {
         final p2Rel = positions[reqId];
         if (p2Rel == null) continue;
-        final p2 = Offset(p2Rel.dx * leftAreaWidth, p2Rel.dy * availHeight);
+        final from = Offset(p2Rel.dx * leftAreaWidth, p2Rel.dy * availHeight);
 
+        final path = _link(from, to);
         final reqUnlocked = unlocked.contains(reqId);
+
         if (reqUnlocked && node.isUnlocked) {
-          canvas.drawLine(p1, p2, activeGlow);
-          canvas.drawLine(p1, p2, activeCore);
+          canvas.drawPath(path, activeGlow);
+          canvas.drawPath(path, activeCore);
+          _drawFlow(canvas, path, t, themeColor, count: 2);
         } else if (reqUnlocked) {
-          canvas.drawLine(p1, p2, openPaint);
+          canvas.drawPath(path, openPaint);
+          _drawFlow(canvas, path, t, Colors.white, count: 1, radius: 2.6);
         } else {
-          _drawDashedLine(canvas, p1, p2, inactivePaint);
+          canvas.drawPath(_dashed(path), inactivePaint);
         }
       }
     }
   }
 
-  void _drawDashedLine(
-      Canvas canvas,
-      Offset a,
-      Offset b,
-      Paint paint, {
-        double dash = 7,
-        double gap = 6,
-      }) {
-    final total = (b - a).distance;
-    if (total == 0) return;
-    final dir = (b - a) / total;
-
-    double d = 0;
-    while (d < total) {
-      final start = a + dir * d;
-      final end = a + dir * min(d + dash, total);
-      canvas.drawLine(start, end, paint);
-      d += dash + gap;
-    }
-  }
-
   @override
-  bool shouldRepaint(covariant _ScenicBackgroundPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _FlowPainter old) =>
+      old.nodes != nodes ||
+          old.themeColor != themeColor ||
+          old.positions != positions;
 }
