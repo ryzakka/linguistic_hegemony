@@ -8,6 +8,7 @@ import '../../../core/audio/sound_fx.dart';
 import '../../map/domain/map_event.dart';
 import '../../map/presentation/world_map_controller.dart';
 import '../../map/presentation/world_map_view.dart';
+import '../../tech_tree/presentation/tech_tree_controller.dart';
 import '../../tech_tree/presentation/tech_tree_screen.dart';
 import '../domain/bases.dart';
 import '../domain/country.dart';
@@ -22,21 +23,16 @@ import 'language_leaderboard_dialog.dart';
 import 'political_council_dialog.dart';
 import 'wing_drag_button.dart';
 
-/// Penanda pusat bahasa, balai cabang, dan lembaga kawasan di peta.
+/// Penanda pusat, sayap, dan landmark untuk digambar di peta.
 List<BaseMarker> _buildBaseMarkers(GameState s) {
   final playerColor = s.playerColor;
   final badge = s.writingScript.badgeGlyph;
   final byId = {for (final c in s.countries) c.id: c};
   final out = <BaseMarker>[];
 
-  void add(
-      String countryId,
-      String id,
-      BaseMarkerKind kind,
-      Color color,
-      String label, {
-        bool dimmed = false,
-      }) {
+  void add(String countryId, String id, BaseMarkerKind kind, Color color,
+      String label,
+      {bool dimmed = false}) {
     final c = byId[countryId];
     if (c == null) return;
     out.add(BaseMarker(
@@ -57,7 +53,7 @@ List<BaseMarker> _buildBaseMarkers(GameState s) {
   }
   for (final w in s.playerWings) {
     add(w.countryId, 'p_wing_${w.countryId}', BaseMarkerKind.playerWing,
-        playerColor, '[$badge] Cabang ${s.languageName}',
+        playerColor, '[$badge] Sayap ${s.languageName}',
         dimmed: w.dormant);
   }
   final rivals = s.rivals;
@@ -70,7 +66,7 @@ List<BaseMarker> _buildBaseMarkers(GameState s) {
           dimmed: n.hubWeakened);
       for (final w in n.wings) {
         add(w.countryId, 'r_wing_${bloc.name}_${w.countryId}',
-            BaseMarkerKind.rivalWing, color, 'Cabang $name');
+            BaseMarkerKind.rivalWing, color, 'Sayap $name');
       }
     });
   }
@@ -94,19 +90,36 @@ class MainGameScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _openTechTree(
+      BuildContext context,
+      GameState gameState,
+      GameController controller,
+      ) async {
+    final wasRunning = !gameState.isPaused;
+    if (wasRunning) controller.setPaused(true);
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const TechTreeScreen()),
+    );
+    if (wasRunning) controller.setPaused(false);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final gameState = ref.watch(gameControllerProvider);
+    final techNodes = ref.watch(techTreeProvider);
     final controller = ref.read(gameControllerProvider.notifier);
-    final dateFormat = DateFormat('dd MMM yy');
+    final dateFormat = DateFormat('MMM yyyy');
+
+    final unlockedIds =
+    techNodes.where((t) => t.isUnlocked).map((t) => t.id).toSet();
+    final landUnlocked = unlockedIds.contains('inst_diaspora_hubs');
+    final seaUnlocked = unlockedIds.contains('inst_trade_contracts');
+    final airUnlocked = unlockedIds.contains('inst_aviation_protocol');
 
     final selectedCountry = gameState.selectedCountry;
-    final paths = gameState.evaluateVictoryPaths();
-    final bestPathProgress = paths.fold<double>(
-      0.0,
-          (m, p) => math.max(m, p.progress),
-    );
-    final prestigeHigh = bestPathProgress >= 0.75;
+    final prestigeRatio =
+    (gameState.globalHegemonyProgress / 0.65).clamp(0.0, 1.0);
+    final prestigeHigh = prestigeRatio >= 0.75;
     final aiProgress = gameState.aiTranslationProgress.clamp(0.0, 1.0);
     final phase = gameState.globalizationPhase;
 
@@ -124,6 +137,9 @@ class MainGameScreen extends ConsumerWidget {
                 writingScript: gameState.writingScript,
                 phonologyStyle: gameState.phonologyStyle,
                 doctrine: gameState.doctrine,
+                landUnlocked: landUnlocked,
+                seaUnlocked: seaUnlocked,
+                airUnlocked: airUnlocked,
                 bubbles: gameState.activeBubbles,
                 baseMarkers: _buildBaseMarkers(gameState),
                 mapController: ref.read(worldMapControllerProvider),
@@ -146,12 +162,12 @@ class MainGameScreen extends ConsumerWidget {
                     final ok = await showDialog<bool>(
                       context: context,
                       builder: (ctx) => AlertDialog(
-                        title: const Text('Resmikan pusat komunitas perdana?'),
+                        title: const Text('Tetapkan titik mula?'),
                         content: Text(
-                          'Pusat komunitas perdana ${gameState.languageName} '
-                              '(${gameState.identityBadge}) akan didirikan di '
-                              '${country.name}. Pilihan ini menjadi pangkalan '
-                              'utama bahasa Anda sepanjang kampanye.',
+                          'Komunitas perdana ${gameState.languageName} '
+                              '(${gameState.identityBadge}) akan berdiri di '
+                              '${country.name} pada tahun ${gameState.currentDate.year}. '
+                              'Pilihan ini tidak bisa diubah selama kampanye.',
                         ),
                         actions: [
                           TextButton(
@@ -160,7 +176,7 @@ class MainGameScreen extends ConsumerWidget {
                           ),
                           TextButton(
                             onPressed: () => Navigator.of(ctx).pop(true),
-                            child: const Text('DIRIKAN DI SINI'),
+                            child: const Text('MULAI DI SINI'),
                           ),
                         ],
                       ),
@@ -197,9 +213,23 @@ class MainGameScreen extends ConsumerWidget {
                       state: gameState,
                       onTap: () => _showIdentityOverview(context, gameState),
                     ),
+                    _TransitGatesMini(
+                      landUnlocked: landUnlocked,
+                      seaUnlocked: seaUnlocked,
+                      airUnlocked: airUnlocked,
+                      onTap: () => _showTransitAndEraDialog(
+                        context,
+                        gameState,
+                        landUnlocked: landUnlocked,
+                        seaUnlocked: seaUnlocked,
+                        airUnlocked: airUnlocked,
+                        onOpenTechTree: () =>
+                            _openTechTree(context, gameState, controller),
+                      ),
+                    ),
                     _HudIcon(
                       icon: Icons.emoji_events_rounded,
-                      tooltip: 'Perbandingan Bahasa Dunia',
+                      tooltip: 'Peringkat',
                       tint: const Color(0xFFFBBF24),
                       onTap: () => showDialog(
                         context: context,
@@ -212,8 +242,8 @@ class MainGameScreen extends ConsumerWidget {
                           ? Icons.account_balance_rounded
                           : Icons.lock_outline_rounded,
                       tooltip: gameState.activeResolution != null
-                          ? 'Sidang ${gameState.activeResolution!.daysUntilVote} hari'
-                          : 'Dewan Bahasa PBB',
+                          ? 'Sidang ${gameState.activeResolution!.daysUntilVote} tick'
+                          : 'Dewan politik',
                       tint: gameState.activeResolution != null
                           ? const Color(0xFFF87171)
                           : (gameState.isCouncilUnlocked
@@ -225,7 +255,7 @@ class MainGameScreen extends ConsumerWidget {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
-                                  'Forum Dewan Bahasa PBB terbuka saat mencapai 12% jangkauan dunia atau >=25% kemahiran di 3 negara!'),
+                                  'Kursi Dewan Politik terbuka saat memasuki Era Maritim (1945) atau mencapai 12% paparan dunia!'),
                               duration: Duration(seconds: 2),
                             ),
                           );
@@ -240,8 +270,8 @@ class MainGameScreen extends ConsumerWidget {
                     _HudIcon(
                       icon: Icons.auto_awesome_rounded,
                       tooltip: gameState.autoCollectYellow
-                          ? 'Kumpulkan otomatis apresiasi kuning: AKTIF'
-                          : 'Kumpulkan otomatis apresiasi kuning: NONAKTIF',
+                          ? 'Auto-collect gelembung kuning: HIDUP'
+                          : 'Auto-collect gelembung kuning: MATI',
                       tint: gameState.autoCollectYellow
                           ? const Color(0xFFFBBF24)
                           : const Color(0xFF64748B),
@@ -259,7 +289,7 @@ class MainGameScreen extends ConsumerWidget {
               ),
             ),
 
-            // 3. KANAN ATAS: krisis, fase perkembangan, tanggal & kecepatan
+            // 3. KANAN ATAS: krisis, lencana Era Sejarah, tahun & kecepatan
             Positioned(
               top: 6,
               right: 8,
@@ -279,26 +309,34 @@ class MainGameScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  _PhaseChip(
-                    phase: phase,
-                    onTap: () => _showPhaseOverview(context, phase),
-                  ),
-                  const SizedBox(width: 6),
                   _GlassPanel(
-                    padding: const EdgeInsets.fromLTRB(10, 3, 3, 3),
+                    padding: const EdgeInsets.fromLTRB(6, 3, 3, 3),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        _EraPhaseChip(
+                          phase: phase,
+                          onTap: () => _showTransitAndEraDialog(
+                            context,
+                            gameState,
+                            landUnlocked: landUnlocked,
+                            seaUnlocked: seaUnlocked,
+                            airUnlocked: airUnlocked,
+                            onOpenTechTree: () =>
+                                _openTechTree(context, gameState, controller),
+                          ),
+                        ),
+                        const SizedBox(width: 7),
                         const Icon(Icons.calendar_today_rounded,
                             size: 11, color: Color(0xFF94A3B8)),
-                        const SizedBox(width: 5),
+                        const SizedBox(width: 4),
                         Text(
                           dateFormat.format(gameState.currentDate).toUpperCase(),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 10,
-                            letterSpacing: 0.3,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 10.5,
+                            letterSpacing: 0.4,
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -317,8 +355,7 @@ class MainGameScreen extends ConsumerWidget {
                         ),
                         _SpeedBtn(
                           icon: Icons.fast_forward_rounded,
-                          badge:
-                          !gameState.isPaused && gameState.gameSpeed >= 2
+                          badge: !gameState.isPaused && gameState.gameSpeed >= 2
                               ? '${gameState.gameSpeed}x'
                               : null,
                           active:
@@ -335,7 +372,7 @@ class MainGameScreen extends ConsumerWidget {
               ),
             ),
 
-            // 3b. TOMBOL BALAI CABANG KAWASAN
+            // 3b. TOMBOL SAYAP
             if (gameState.status == GameStatus.playing)
               const Positioned(
                 left: 8,
@@ -368,7 +405,7 @@ class MainGameScreen extends ConsumerWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'Ketuk negara mana saja untuk mendirikan Pusat Komunitas ${gameState.languageName} [${gameState.identityBadge}]',
+                            'Tahun 1900 • Ketuk negara untuk titik mula ${gameState.languageName} [${gameState.identityBadge}]',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -397,7 +434,8 @@ class MainGameScreen extends ConsumerWidget {
                   borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(16)),
                   border: Border(
-                    top: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+                    top: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.10)),
                   ),
                   boxShadow: const [
                     BoxShadow(
@@ -410,15 +448,8 @@ class MainGameScreen extends ConsumerWidget {
                   children: [
                     _CipChip(
                       points: gameState.culturalPoints,
-                      onTap: () async {
-                        final wasRunning = !gameState.isPaused;
-                        if (wasRunning) controller.setPaused(true);
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const TechTreeScreen()),
-                        );
-                        if (wasRunning) controller.setPaused(false);
-                      },
+                      onTap: () =>
+                          _openTechTree(context, gameState, controller),
                     ),
                     const SizedBox(width: 8),
                     _CountryChip(
@@ -440,11 +471,11 @@ class MainGameScreen extends ConsumerWidget {
                     ),
                     const SizedBox(width: 12),
                     _RingGauge(
-                      value: bestPathProgress,
+                      value: prestigeRatio,
                       color: prestigeHigh
                           ? const Color(0xFFFBBF24)
                           : gameState.playerColor,
-                      icon: Icons.flag_circle_rounded,
+                      icon: Icons.language_rounded,
                       mode: prestigeHigh ? _GaugeMode.glow : _GaugeMode.calm,
                       onTap: () => _showGaugeInfo(context, prestige: true),
                     ),
@@ -527,54 +558,110 @@ class MainGameScreen extends ConsumerWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  LENCANA FASE PERKEMBANGAN BAHASA
+//  LENCANA FASE GLOBALISASI & INDIKATOR GERBANG TRANSIT
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _PhaseChip extends StatelessWidget {
+class _EraPhaseChip extends StatelessWidget {
   final GlobalizationPhase phase;
   final VoidCallback onTap;
 
-  const _PhaseChip({required this.phase, required this.onTap});
+  const _EraPhaseChip({required this.phase, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final c = phase.badgeColor;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F172A).withValues(alpha: 0.85),
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: c.withValues(alpha: 0.65), width: 1.3),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+    return Tooltip(
+      message: '${phase.title}\nKetuk untuk melihat rincian Era & Gerbang Transit',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+          decoration: BoxDecoration(
+            color: c.withValues(alpha: 0.22),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: c.withValues(alpha: 0.65)),
+          ),
+          child: Text(
+            phase.shortLabel,
+            style: TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.5,
+              color: Color.lerp(c, Colors.white, 0.35),
             ),
-            const SizedBox(width: 6),
-            Text(
-              phase.shortLabel,
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.4,
-                color: Colors.white,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-void _showPhaseOverview(BuildContext context, GlobalizationPhase current) {
+/// Indikator kecil 3 ikon transit (Stasiun, Pelabuhan, Bandara) di toolbar kiri atas.
+class _TransitGatesMini extends StatelessWidget {
+  final bool landUnlocked;
+  final bool seaUnlocked;
+  final bool airUnlocked;
+  final VoidCallback onTap;
+
+  const _TransitGatesMini({
+    required this.landUnlocked,
+    required this.seaUnlocked,
+    required this.airUnlocked,
+    required this.onTap,
+  });
+
+  Widget _dot(IconData icon, bool unlocked, Color activeColor) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Icon(
+        icon,
+        size: 13,
+        color: unlocked ? activeColor : const Color(0xFF64748B),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Status Jaringan Transit (Stasiun • Pelabuhan • Bandara)',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          height: 30,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _dot(Icons.train_rounded, landUnlocked, const Color(0xFFF59E0B)),
+              _dot(Icons.directions_boat_rounded, seaUnlocked,
+                  const Color(0xFF26A69A)),
+              _dot(Icons.flight_rounded, airUnlocked, const Color(0xFF38BDF8)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _showTransitAndEraDialog(
+    BuildContext context,
+    GameState s, {
+      required bool landUnlocked,
+      required bool seaUnlocked,
+      required bool airUnlocked,
+      required VoidCallback onOpenTechTree,
+    }) {
+  final phase = s.globalizationPhase;
   showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
@@ -588,26 +675,50 @@ void _showPhaseOverview(BuildContext context, GlobalizationPhase current) {
             color: const Color(0xFF0F172A),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-                color: current.badgeColor.withValues(alpha: 0.65), width: 1.5),
+                color: phase.badgeColor.withValues(alpha: 0.65), width: 1.5),
             boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 24)],
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
-                  Icon(Icons.public_rounded,
-                      size: 20, color: current.badgeColor),
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'FASE EKOSISTEM & JARINGAN BAHASA DUNIA',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                      ),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: phase.badgeColor.withValues(alpha: 0.20),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: phase.badgeColor, width: 1.8),
+                    ),
+                    child: Icon(Icons.history_edu_rounded,
+                        size: 20, color: phase.badgeColor),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          phase.title,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tahun Berjalan: ${s.currentDate.year}',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color:
+                            Color.lerp(phase.badgeColor, Colors.white, 0.35),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   InkWell(
@@ -617,78 +728,152 @@ void _showPhaseOverview(BuildContext context, GlobalizationPhase current) {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              for (final p in GlobalizationPhase.values) ...[
-                Container(
-                  margin: const EdgeInsets.only(bottom: 7),
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: p == current
-                        ? p.badgeColor.withValues(alpha: 0.16)
-                        : Colors.white.withValues(alpha: 0.04),
+              const SizedBox(height: 8),
+              Text(
+                phase.summary,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  height: 1.35,
+                  color: Color(0xFFCBD5E1),
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'JARINGAN TRANSIT BAHASA ANDA (TAB INSTITUSI GLOBAL)',
+                style: TextStyle(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.6,
+                  color: Color(0xFF94A3B8),
+                ),
+              ),
+              const SizedBox(height: 6),
+              _GateStatusRow(
+                icon: Icons.train_rounded,
+                title: 'Stasiun & Koridor Kereta Darat',
+                req: 'Simpul: Konsesi Stasiun & Koridor Kereta (8 CIP)',
+                unlocked: landUnlocked,
+                color: const Color(0xFFF59E0B),
+              ),
+              const SizedBox(height: 6),
+              _GateStatusRow(
+                icon: Icons.directions_boat_rounded,
+                title: 'Pelabuhan & Jalur Kapal Laut',
+                req: 'Simpul: Otoritas Pelabuhan & Kontrak Maritim (14 CIP)',
+                unlocked: seaUnlocked,
+                color: const Color(0xFF26A69A),
+              ),
+              const SizedBox(height: 6),
+              _GateStatusRow(
+                icon: Icons.flight_rounded,
+                title: 'Bandara & Penerbangan ICAO',
+                req: 'Simpul: Protokol Bandara & Penerbangan ICAO (24 CIP)',
+                unlocked: airUnlocked,
+                color: const Color(0xFF38BDF8),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF59E0B),
+                  foregroundColor: const Color(0xFF422006),
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(11),
-                    border: Border.all(
-                      color: p == current
-                          ? p.badgeColor
-                          : Colors.white.withValues(alpha: 0.08),
-                      width: p == current ? 1.5 : 1.0,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              p.title,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w900,
-                                color: p == current
-                                    ? Colors.white
-                                    : const Color(0xFFCBD5E1),
-                              ),
-                            ),
-                          ),
-                          if (p == current)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 1.5),
-                              decoration: BoxDecoration(
-                                color: p.badgeColor,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: const Text(
-                                'SAAT INI',
-                                style: TextStyle(
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        p.summary,
-                        style: const TextStyle(
-                          fontSize: 9.5,
-                          height: 1.3,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-              ],
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  onOpenTechTree();
+                },
+                icon: const Icon(Icons.account_tree_rounded, size: 16),
+                label: const Text(
+                  'Buka Pohon Teknologi (Tab Institusi)',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
+                ),
+              ),
             ],
           ),
         ),
       ),
     ),
   );
+}
+
+class _GateStatusRow extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String req;
+  final bool unlocked;
+  final Color color;
+
+  const _GateStatusRow({
+    required this.icon,
+    required this.title,
+    required this.req,
+    required this.unlocked,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: unlocked
+            ? color.withValues(alpha: 0.12)
+            : Colors.white.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: unlocked
+              ? color.withValues(alpha: 0.5)
+              : Colors.white.withValues(alpha: 0.10),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon,
+              size: 18, color: unlocked ? color : const Color(0xFF64748B)),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  req,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: Color(0xFF94A3B8),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+            decoration: BoxDecoration(
+              color: unlocked ? color : const Color(0xFF334155),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              unlocked ? 'TERBUKA' : 'TERKUNCI',
+              style: const TextStyle(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w900,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -794,7 +979,7 @@ void _showIdentityOverview(BuildContext context, GameState s) {
                           ),
                         ),
                         Text(
-                          '${s.playerFamily.displayName} • Skenario ${s.difficulty}',
+                          '${s.playerFamily.displayName} • Mode ${s.difficulty}',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -988,7 +1173,7 @@ class _LayerMenu extends StatelessWidget {
   static const List<(MapColorMode, String, IconData)> _items = [
     (MapColorMode.hegemony, 'Sebaran', Icons.public_rounded),
     (MapColorMode.languageFamily, 'Rumpun', Icons.account_tree_rounded),
-    (MapColorMode.regionalBloc, 'Kaukus', Icons.grid_view_rounded),
+    (MapColorMode.regionalBloc, 'Blok', Icons.grid_view_rounded),
     (MapColorMode.resistance, 'Purisme', Icons.shield_rounded),
   ];
 
@@ -998,7 +1183,7 @@ class _LayerMenu extends StatelessWidget {
     _items.firstWhere((e) => e.$1 == mode, orElse: () => _items.first);
     final lightAccent = Color.lerp(accentColor, Colors.white, 0.25)!;
     return PopupMenuButton<MapColorMode>(
-      tooltip: 'Lapisan peta',
+      tooltip: 'Mode peta',
       onSelected: onSelected,
       color: const Color(0xFF1E293B),
       offset: const Offset(0, 38),
@@ -1144,13 +1329,13 @@ class _CrisisBadgeState extends State<_CrisisBadge>
       child: AnimatedBuilder(
         animation: _c,
         builder: (_, __) => Container(
-          height: 36,
+          height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFFEF4444), Color(0xFFB91C1C)],
             ),
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFFEF4444)
@@ -1163,12 +1348,12 @@ class _CrisisBadgeState extends State<_CrisisBadge>
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.warning_amber_rounded,
-                  size: 15, color: Colors.white),
+                  size: 16, color: Colors.white),
               const SizedBox(width: 5),
               Text(
                 '${widget.count} Krisis',
                 style: const TextStyle(
-                  fontSize: 10,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
                 ),
@@ -1293,7 +1478,6 @@ class _StatBar extends StatelessWidget {
   final double value;
   final Color from;
   final Color to;
-  final String? subLabel;
 
   const _StatBar({
     required this.icon,
@@ -1302,7 +1486,6 @@ class _StatBar extends StatelessWidget {
     required this.value,
     required this.from,
     required this.to,
-    this.subLabel,
   });
 
   @override
@@ -1321,9 +1504,9 @@ class _StatBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFCBD5E1),
                 ),
               ),
             ),
@@ -1338,18 +1521,6 @@ class _StatBar extends StatelessWidget {
             ),
           ],
         ),
-        if (subLabel != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            subLabel!,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 9,
-              color: Color(0xFF94A3B8),
-            ),
-          ),
-        ],
         const SizedBox(height: 4),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
@@ -1358,8 +1529,7 @@ class _StatBar extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child:
-                  ColoredBox(color: Colors.white.withValues(alpha: 0.12)),
+                  child: ColoredBox(color: Colors.white.withValues(alpha: 0.12)),
                 ),
                 TweenAnimationBuilder<double>(
                   tween: Tween<double>(end: value.clamp(0.0, 1.0)),
@@ -1582,9 +1752,7 @@ class _GaugeInfoDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(gameControllerProvider);
-    final paths = s.evaluateVictoryPaths();
-    final bestProg =
-    paths.fold<double>(0.0, (m, p) => math.max(m, p.progress));
+    final hegemony = s.globalHegemonyProgress;
     final ai = s.aiTranslationProgress;
 
     final String title;
@@ -1595,40 +1763,49 @@ class _GaugeInfoDialog extends ConsumerWidget {
     final List<Widget> rows;
 
     if (prestige) {
-      title = 'Jalur Keberhasilan Bahasa';
-      subtitle =
-      'Capai salah satu dari 4 visi peran bahasa di bawah ini untuk memenangkan kampanye:';
-      icon = Icons.flag_circle_rounded;
+      title = 'Prestise & Dominasi';
+      subtitle = 'Makin tinggi, makin dekat kemenangan.';
+      icon = Icons.language_rounded;
       accent = s.playerColor;
-      ringValue = bestProg.clamp(0.0, 1.0);
+      ringValue = (hegemony / 0.65).clamp(0.0, 1.0);
       rows = [
-        for (final p in paths) ...[
-          _StatBar(
-            icon: Icons.verified_rounded,
-            label: p.title,
-            pct: '${(p.progress * 100).round()}%',
-            value: p.progress,
-            from: Color.lerp(s.playerColor, Colors.white, 0.25)!,
-            to: s.playerColor,
-            subLabel: p.requirementText,
-          ),
-          const SizedBox(height: 9),
-        ],
+        _StatBar(
+          icon: Icons.public_rounded,
+          label: 'Dominasi dunia (target 65%)',
+          pct: '${(hegemony * 100).toStringAsFixed(1)}%',
+          value: (hegemony / 0.65).clamp(0.0, 1.0),
+          from: Color.lerp(s.playerColor, Colors.white, 0.25)!,
+          to: s.playerColor,
+        ),
+        const SizedBox(height: 10),
+        _InfoLine(
+          icon: Icons.workspace_premium_rounded,
+          label: 'Prestise global',
+          value: s.globalPrestige.toStringAsFixed(0),
+        ),
+        _InfoLine(
+          icon: Icons.flag_rounded,
+          label: 'Fasih di negara adidaya',
+          value: '${s.capturedSuperpowersCount}/5',
+        ),
       ];
     } else {
-      title = 'Kewaspadaan & Otomatisasi AI';
-      subtitle =
-      'Jika otomatisasi terjemahan instan AI mencapai 100%, masyarakat berhenti mempelajari bahasa pengantar baru.';
+      title = 'Ancaman & Riset AI';
+      subtitle = s.currentDate.year < 1985
+          ? 'Riset AI Translator baru dimulai saat memasuki Era Globalisasi Akhir (1985+).'
+          : 'Jika riset AI penerjemah mencapai 100%, kamu kalah.';
       icon = Icons.smart_toy_rounded;
       accent = ai >= 0.75 ? const Color(0xFFEF4444) : const Color(0xFFFBBF24);
       ringValue = ai.clamp(0.0, 1.0);
-      final status = ai >= 0.9
-          ? 'KRITIS'
-          : (ai >= 0.75 ? 'Tinggi' : (ai >= 0.5 ? 'Menengah' : 'Terkendali'));
+      final status = s.currentDate.year < 1985
+          ? 'Pra-Komputasi'
+          : (ai >= 0.9
+          ? 'GAWAT'
+          : (ai >= 0.75 ? 'Waspada' : (ai >= 0.5 ? 'Meningkat' : 'Aman')));
       rows = [
         _StatBar(
           icon: Icons.smart_toy_rounded,
-          label: 'Otomatisasi Penerjemah AI',
+          label: 'Riset AI penerjemah',
           pct: '${(ai * 100).toStringAsFixed(0)}%',
           value: ai.clamp(0.0, 1.0),
           from: const Color(0xFFFCA5A5),
@@ -1636,13 +1813,13 @@ class _GaugeInfoDialog extends ConsumerWidget {
         ),
         const SizedBox(height: 10),
         _InfoLine(
-          icon: Icons.public_rounded,
-          label: 'Kewaspadaan Geopolitik',
+          icon: Icons.local_fire_department_rounded,
+          label: 'Ancaman global',
           value: '${(s.globalThreat * 100).toStringAsFixed(0)}%',
         ),
         _InfoLine(
           icon: Icons.shield_moon_rounded,
-          label: 'Status Kemandirian Bahasa',
+          label: 'Status',
           value: status,
         ),
       ];
@@ -1652,7 +1829,7 @@ class _GaugeInfoDialog extends ConsumerWidget {
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: const BoxConstraints(maxWidth: 340),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -1661,60 +1838,57 @@ class _GaugeInfoDialog extends ConsumerWidget {
             border: Border.all(color: accent.withValues(alpha: 0.5)),
             boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 24)],
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    _RingGauge(
-                      value: ringValue,
-                      color: accent,
-                      icon: icon,
-                      mode: _GaugeMode.calm,
-                      size: 48,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  _RingGauge(
+                    value: ringValue,
+                    color: accent,
+                    icon: icon,
+                    mode: _GaugeMode.calm,
+                    size: 52,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                            color: Colors.white,
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            style: const TextStyle(
-                              fontSize: 10,
-                              height: 1.3,
-                              color: Color(0xFF94A3B8),
-                            ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            color: Color(0xFF94A3B8),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                    InkWell(
-                      onTap: () => Navigator.of(context).pop(),
-                      borderRadius: BorderRadius.circular(10),
-                      child: const Padding(
-                        padding: EdgeInsets.all(4),
-                        child: Icon(Icons.close_rounded,
-                            size: 18, color: Color(0xFF94A3B8)),
-                      ),
+                  ),
+                  InkWell(
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(10),
+                    child: const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Icon(Icons.close_rounded,
+                          size: 18, color: Color(0xFF94A3B8)),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                ...rows,
-              ],
-            ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ...rows,
+            ],
           ),
         ),
       ),
@@ -1864,7 +2038,7 @@ class _NewsTickerState extends State<_NewsTicker>
             Expanded(
               child: empty
                   ? const Text(
-                'Belum ada warta terbaru',
+                'Belum ada kabar terbaru',
                 style:
                 TextStyle(fontSize: 10.5, color: Color(0xFF64748B)),
               )
@@ -1946,7 +2120,7 @@ void _showNewsList(BuildContext context, List<(String, String)> items) {
                   const SizedBox(width: 8),
                   const Expanded(
                     child: Text(
-                      'Kronik & Warta Dunia',
+                      'Kabar Terbaru',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
@@ -1966,7 +2140,7 @@ void _showNewsList(BuildContext context, List<(String, String)> items) {
                 child: items.isEmpty
                     ? const Padding(
                   padding: EdgeInsets.all(12),
-                  child: Text('Belum ada warta.',
+                  child: Text('Belum ada kabar.',
                       style: TextStyle(color: Color(0xFF94A3B8))),
                 )
                     : ListView.separated(
@@ -2028,8 +2202,8 @@ class _CleanDilemmaDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final maxH = math.min(MediaQuery.of(context).size.height * 0.92, 470.0);
     final regionLabel = dilemma.macroRegion != null
-        ? 'DINAMIKA KAWASAN • ${dilemma.macroRegion!.toUpperCase()}'
-        : 'KEPUTUSAN KEBIJAKAN BAHASA';
+        ? 'PERGOLAKAN KAWASAN • ${dilemma.macroRegion!.toUpperCase()}'
+        : 'KEPUTUSAN KEBIJAKAN GLOBAL';
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -2169,7 +2343,7 @@ class _CleanDilemmaDialog extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                           const Text(
-                            'PILIH LANGKAH KEBIJAKAN',
+                            'PILIH SIKAP ANDA',
                             style: TextStyle(
                               fontSize: 9,
                               letterSpacing: 1.3,

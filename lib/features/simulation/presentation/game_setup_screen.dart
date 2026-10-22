@@ -23,7 +23,7 @@ class _C {
   static const Color land = Color(0xFFEFE9D8);
 }
 
-const int _kTotalSteps = 5;
+const int _kTotalSteps = 6;
 
 Color _tone(Color c) => Color.lerp(c, _C.ink, 0.38)!;
 Color _inkA(double a) => _C.ink.withValues(alpha: a);
@@ -449,41 +449,36 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
           onNext: () => _goToStep(2),
         );
       case 2:
-        final docs = LanguageDoctrine.values;
-        return _CarouselStep(
+        return _IdentityStep(
           key: const ValueKey('step_2'),
           anim: _anim,
-          step: 2,
-          stepLabel: 'DOKTRIN & IDENTITAS WARNA',
-          title: 'IDENTITAS & DOKTRIN',
+          controller: _nameCtrl,
+          color: _selectedColor,
+          onColor: (c) => setState(() => _selectedColor = c),
+          onBack: () => _goToStep(1),
+          onNext: () => _goToStep(3),
+        );
+      case 3:
+        final docs = LanguageDoctrine.values;
+        return _CarouselStep(
+          key: const ValueKey('step_3'),
+          anim: _anim,
+          step: 3,
+          stepLabel: 'DOKTRIN BAHASA',
+          title: 'PILIH DOKTRIN',
           count: docs.length,
           selected: docs.indexOf(_selectedDoctrine),
           accentOf: (_) => _selectedColor,
           onSelected: (i) => _selectedDoctrine = docs[i],
-          onBack: () => _goToStep(1),
-          onNext: () => _goToStep(3),
+          onBack: () => _goToStep(2),
+          onNext: () => _goToStep(4),
           nextLabel: 'LANJUT: AKSARA',
-          topTrailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _ColorPickerChip(
-                selected: _selectedColor,
-                onSelected: (c) => setState(() => _selectedColor = c),
-              ),
-              const SizedBox(width: 8),
-              _NameChip(controller: _nameCtrl, accent: _selectedColor),
-            ],
-          ),
           cardBuilder: (context, i, sel, anim) {
             return _InfoCard(
               accent: _selectedColor,
               selected: sel,
               kicker: 'PILIHAN ${i + 1} / ${docs.length}',
               title: docs[i].title,
-              extra: _InlineColorSelector(
-                selected: _selectedColor,
-                onSelected: (c) => setState(() => _selectedColor = c),
-              ),
               art: _ArtPane(
                 bg: _tint(_selectedColor, 0.30),
                 painter: _DoctrineArtPainter(i, _selectedColor, anim),
@@ -494,20 +489,20 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
             );
           },
         );
-      case 3:
+      case 4:
         final scr = WritingScript.values;
         return _CarouselStep(
-          key: const ValueKey('step_3'),
+          key: const ValueKey('step_4'),
           anim: _anim,
-          step: 3,
+          step: 4,
           stepLabel: 'CONLANG STUDIO',
           title: 'SISTEM AKSARA',
           count: scr.length,
           selected: scr.indexOf(_selectedScript),
           accentOf: (i) => _themes[(i + 2) % _themes.length].accent,
           onSelected: (i) => _selectedScript = scr[i],
-          onBack: () => _goToStep(2),
-          onNext: () => _goToStep(4),
+          onBack: () => _goToStep(3),
+          onNext: () => _goToStep(5),
           nextLabel: 'LANJUT: FONOLOGI',
           glyphsOf: (i) => _scriptGlyphs(scr[i].name, i),
           cardBuilder: (context, i, sel, anim) {
@@ -530,20 +525,20 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
             );
           },
         );
-      case 4:
+      case 5:
         final pho = PhonologyStyle.values;
         return _CarouselStep(
-          key: const ValueKey('step_4'),
+          key: const ValueKey('step_5'),
           anim: _anim,
-          step: 4,
+          step: 5,
           stepLabel: 'CONLANG STUDIO',
           title: 'STRUKTUR FONOLOGI',
           count: pho.length,
           selected: pho.indexOf(_selectedPhonology),
           accentOf: (i) => _themes[(i + 4) % _themes.length].accent,
           onSelected: (i) => _selectedPhonology = pho[i],
-          onBack: () => _goToStep(3),
-          onNext: () => _goToStep(5),
+          onBack: () => _goToStep(4),
+          onNext: () => _goToStep(6),
           nextLabel: 'LANJUT: RUMPUN',
           cardBuilder: (context, i, sel, anim) {
             final th = _themes[(i + 4) % _themes.length];
@@ -568,46 +563,40 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen>
             );
           },
         );
-      case 5:
+      case 6:
         final fams = LanguageFamily.values;
         final colorName = kPlayerColorPalette
             .firstWhere((e) => e.$2 == _selectedColor,
             orElse: () => kPlayerColorPalette.first)
             .$1;
+        final langName = _nameCtrl.text.trim().isEmpty
+            ? 'Neo-Nusantara'
+            : _nameCtrl.text.trim();
         return ValueListenableBuilder<bool>(
-          key: const ValueKey('step_5'),
+          key: const ValueKey('step_6'),
           valueListenable: _MapGeo.ready,
           builder: (context, ready, _) => _CarouselStep(
             anim: _anim,
-            step: 5,
+            step: 6,
             stepLabel: 'RUMPUN TIPOLOGI',
             title: 'PILIH RUMPUN ASAL',
             count: fams.length,
             selected: fams.indexOf(_selectedFamily),
             accentOf: (_) => _selectedColor,
             onSelected: (i) => _selectedFamily = fams[i],
-            onBack: () => _goToStep(4),
+            onBack: () => _goToStep(5),
             onNext: _launchCampaign,
             nextLabel: 'MASUK KE PETA DUNIA',
             isFinal: true,
-            topTrailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _ColorPickerChip(
-                  selected: _selectedColor,
-                  onSelected: (c) => setState(() => _selectedColor = c),
-                ),
-                const SizedBox(width: 8),
-                _SummaryChip(
-                  accent: _selectedColor,
-                  items: [
-                    'Warna: $colorName',
-                    'Kesulitan: $_selectedDifficulty',
-                    'Doktrin: ${_selectedDoctrine.title}',
-                    'Aksara: ${_selectedScript.title} [${_selectedScript.badgeGlyph}]',
-                    'Fonologi: ${_selectedPhonology.title} [${_selectedPhonology.waveBadge}]',
-                  ],
-                ),
+            topTrailing: _SummaryChip(
+              accent: _selectedColor,
+              items: [
+                'Nama: $langName',
+                'Warna: $colorName',
+                'Kesulitan: $_selectedDifficulty',
+                'Doktrin: ${_selectedDoctrine.title}',
+                'Aksara: ${_selectedScript.title} [${_selectedScript.badgeGlyph}]',
+                'Fonologi: ${_selectedPhonology.title} [${_selectedPhonology.waveBadge}]',
               ],
             ),
             cardBuilder: (context, i, sel, anim) {
@@ -731,125 +720,99 @@ class _InlineColorSelector extends StatelessWidget {
   }
 }
 
-/// Tombol chip di bilah atas untuk membuka dialog pemilih warna kapan saja.
-class _ColorPickerChip extends StatelessWidget {
-  final Color selected;
-  final ValueChanged<Color> onSelected;
-
-  const _ColorPickerChip({
-    required this.selected,
-    required this.onSelected,
-  });
-
-  void _openDialog(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: selected, width: 2),
-        ),
-        title: const Text(
-          'PILIH WARNA IDENTITAS BAHASA',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.0,
-            color: _C.ink,
-          ),
-        ),
-        content: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (name, color) in kPlayerColorPalette)
-              InkWell(
-                onTap: () {
-                  onSelected(color);
-                  Navigator.of(ctx).pop();
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  width: 135,
-                  padding:
-                  const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: _tint(color, 0.14),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: color == selected ? color : _inkA(0.15),
-                      width: color == selected ? 2.5 : 1.2,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 18,
-                        height: 18,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: _C.ink,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
+/// Dialog untuk mengubah nama bahasa.
+Future<void> _editNameDialog(
+    BuildContext context, TextEditingController controller, Color accent) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: accent, width: 2),
+      ),
+      title: const Text(
+        'NAMA BAHASA',
+        style: TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 1.2,
+          color: _C.ink,
         ),
       ),
-    );
-  }
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: 24,
+        cursorColor: accent,
+        style: const TextStyle(
+            fontSize: 16, fontWeight: FontWeight.w900, color: _C.ink),
+        decoration: const InputDecoration(hintText: 'Neo-Nusantara'),
+        onSubmitted: (_) => Navigator.of(ctx).pop(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('SIMPAN'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Kotak nama yang diketuk untuk mengubah nama (membuka dialog).
+class _NameTile extends StatelessWidget {
+  final String name;
+  final TextEditingController controller;
+  final Color accent;
+  const _NameTile(
+      {required this.name, required this.controller, required this.accent});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => _openDialog(context),
+      onTap: () => _editNameDialog(context, controller, accent),
       borderRadius: BorderRadius.circular(14),
       child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: _inkA(0.14), width: 2),
+          border: Border.all(color: accent.withValues(alpha: 0.5), width: 2),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: selected,
-                shape: BoxShape.circle,
-                border: Border.all(color: _C.ink, width: 1.5),
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Text(
-              'WARNA',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.6,
-                color: _C.ink,
+            Icon(Icons.edit_note_rounded, color: _tone(accent), size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'NAMA BAHASA  •  KETUK UNTUK UBAH',
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.1,
+                      color: _tone(accent),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: _C.ink,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -901,97 +864,6 @@ class _GuideItem extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _NameChip extends StatelessWidget {
-  final TextEditingController controller;
-  final Color accent;
-  const _NameChip({required this.controller, this.accent = _C.primary});
-
-  Future<void> _edit(BuildContext context) async {
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: accent, width: 2),
-        ),
-        title: const Text(
-          'NAMA BAHASA',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 1.2,
-            color: _C.ink,
-          ),
-        ),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLength: 24,
-          cursorColor: accent,
-          style: const TextStyle(
-              fontSize: 16, fontWeight: FontWeight.w900, color: _C.ink),
-          decoration: const InputDecoration(hintText: 'Neo-Nusantara'),
-          onSubmitted: (_) => Navigator.of(ctx).pop(),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('SIMPAN'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final name = controller.text.trim().isEmpty
-            ? 'Neo-Nusantara'
-            : controller.text.trim();
-        return InkWell(
-          onTap: () => _edit(context),
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            height: 38,
-            constraints: const BoxConstraints(maxWidth: 190),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _inkA(0.14), width: 2),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.edit_note_rounded, color: accent, size: 18),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w900,
-                      color: _C.ink,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -2679,7 +2551,7 @@ class _ScriptSample extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  TEKS INFORMASI (ensiklopedia singkat) UNTUK TAHAP 2-5
+//  TEKS INFORMASI (ensiklopedia singkat) UNTUK TAHAP 3-6
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// Urutan indeks mengikuti LanguageDoctrine.values:
@@ -3192,7 +3064,7 @@ class _MenuScreen extends StatelessWidget {
       children: [
         line('LINGUISTIC', _C.ink),
         const SizedBox(height: 2),
-        line('HEGEMONY 1.1', _C.primary),
+        line('HEGEMONY', _C.primary),
       ],
     );
   }
@@ -3228,7 +3100,7 @@ class _MenuScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'A  Ω  Ж  あ  字  한  ب  अ',
+                      'A  Ω  Ж  あ  字  한  ب  अ  1.2',
                       style: TextStyle(
                         fontSize: 20,
                         letterSpacing: 4,
@@ -3719,7 +3591,7 @@ class _DifficultyStep extends StatelessWidget {
       onSelected: (i) => onSelected(_levels[i].name),
       onBack: onBack,
       onNext: onNext,
-      nextLabel: 'LANJUT: DOKTRIN',
+      nextLabel: 'LANJUT: IDENTITAS',
       cardBuilder: (context, i, sel, a) {
         final l = _levels[i];
         return _InfoCard(
@@ -3758,6 +3630,189 @@ class _DifficultyStep extends StatelessWidget {
       },
     );
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TAHAP 2: IDENTITAS (NAMA & WARNA)
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _IdentityStep extends StatelessWidget {
+  final Animation<double> anim;
+  final TextEditingController controller;
+  final Color color;
+  final ValueChanged<Color> onColor;
+  final VoidCallback onBack;
+  final VoidCallback onNext;
+
+  const _IdentityStep({
+    super.key,
+    required this.anim,
+    required this.controller,
+    required this.color,
+    required this.onColor,
+    required this.onBack,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorName = kPlayerColorPalette
+        .firstWhere((e) => e.$2 == color, orElse: () => kPlayerColorPalette.first)
+        .$1;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        _FlatBackdrop(accent: color, glyphs: _Glyphs.chars, bright: true),
+        SafeArea(
+          child: Column(
+            children: [
+              _TopBar(
+                step: 2,
+                stepLabel: 'IDENTITAS',
+                title: 'NAMA & WARNA',
+                onBack: onBack,
+                accent: color,
+              ),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) {
+                    final name = controller.text.trim().isEmpty
+                        ? 'Neo-Nusantara'
+                        : controller.text.trim();
+                    return _InfoCard(
+                      accent: color,
+                      selected: true,
+                      kicker: 'LAHIRKAN BAHASA ANDA',
+                      title: name,
+                      subtitle: 'Warna hegemoni: $colorName',
+                      extra: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _NameTile(
+                              name: name, controller: controller, accent: color),
+                          const SizedBox(height: 14),
+                          _InlineColorSelector(
+                              selected: color, onSelected: onColor),
+                        ],
+                      ),
+                      art: _ArtPane(
+                        bg: _tint(color, 0.30),
+                        painter: _IdentityArtPainter(name, color, anim),
+                      ),
+                      rows: const [
+                        (Icons.map_rounded,
+                        'Warna ini mewarnai setiap wilayah yang Anda kuasai di peta dunia.'),
+                        (Icons.badge_rounded,
+                        'Nama tampil di peta, laporan, dan layar pembuka kampanye.'),
+                      ],
+                      infoTitle: 'TENTANG IDENTITAS',
+                      info:
+                      'Nama dan warna adalah wajah pertama bahasa Anda. Di peta, '
+                          'wilayah yang sudah menuturkan bahasa Anda akan menyala dengan '
+                          'warna pilihan ini, sehingga mudah dibedakan dari bahasa rival. '
+                          'Pilih warna yang kontras dengan lautan dan daratan agar '
+                          'perkembangan hegemoni Anda terbaca sekilas.',
+                    );
+                  },
+                ),
+              ),
+              _BottomBar(
+                onNext: onNext,
+                nextLabel: 'LANJUT: DOKTRIN',
+                accent: color,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Bendera berkibar berwarna pilihan + inisial nama + huruf aksara melayang.
+class _IdentityArtPainter extends CustomPainter {
+  final String name;
+  final Color accent;
+  final Animation<double> t;
+  _IdentityArtPainter(this.name, this.accent, this.t) : super(repaint: t);
+
+  Color get _deep => Color.lerp(accent, _C.ink, 0.35)!;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = min(size.width * 0.9, size.height * 1.1) / 130;
+    canvas.save();
+    canvas.translate(size.width * 0.62, size.height * 0.5);
+    canvas.scale(k);
+
+    canvas.drawCircle(
+        Offset.zero, 54, _pFill(_tint(accent, 0.22).withValues(alpha: 0.6)));
+    canvas.drawCircle(Offset.zero, 40, _pFill(_whiteA(0.35)));
+
+    final tt = t.value;
+
+    // bayangan & tiang
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(-24, 52), width: 30, height: 7),
+      _pFill(Colors.black.withValues(alpha: 0.12)),
+    );
+    canvas.drawLine(
+        const Offset(-24, -50), const Offset(-24, 52), _pStroke(_C.ink, 3));
+    canvas.drawCircle(const Offset(-24, -53), 3.8, _pFill(_C.amber));
+
+    // kain bendera berkibar
+    const n = 14;
+    const x0 = -24.0, fw = 62.0, fh = 42.0, top = -48.0;
+    double wave(int i) {
+      final f = i / n;
+      return 3.6 * f * sin(2 * pi * (tt * 12 - f * 1.2));
+    }
+
+    final cloth = Path()..moveTo(x0, top);
+    for (int i = 1; i <= n; i++) {
+      cloth.lineTo(x0 + fw * i / n, top + wave(i));
+    }
+    for (int i = n; i >= 0; i--) {
+      cloth.lineTo(x0 + fw * i / n, top + fh + wave(i));
+    }
+    cloth.close();
+    canvas.drawPath(cloth, _pFill(accent));
+
+    // pita bawah lebih gelap
+    final band = Path()..moveTo(x0, top + fh * 0.72);
+    for (int i = 1; i <= n; i++) {
+      band.lineTo(x0 + fw * i / n, top + fh * 0.72 + wave(i));
+    }
+    for (int i = n; i >= 0; i--) {
+      band.lineTo(x0 + fw * i / n, top + fh + wave(i));
+    }
+    band.close();
+    canvas.drawPath(band, _pFill(_deep.withValues(alpha: 0.45)));
+    canvas.drawPath(cloth, _pStroke(_whiteA(0.85), 1.2));
+
+    final initial = name.isEmpty
+        ? '?'
+        : String.fromCharCode(name.runes.first).toUpperCase();
+    _pText(canvas, initial, Offset(x0 + fw * 0.5, top + fh * 0.4 + wave(7)), 24,
+        Colors.white);
+
+    // huruf melayang
+    const letters = ['A', 'あ', 'Ж', 'ب'];
+    for (int i = 0; i < 4; i++) {
+      final ph = (tt * 3 + i / 4) % 1.0;
+      final pos =
+      Offset(12.0 + i * 11 + sin(2 * pi * (tt * 3 + i)) * 3, 44 - 60 * ph);
+      _pText(canvas, letters[i], pos, 13,
+          accent.withValues(alpha: sin(pi * ph) * 0.85));
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _IdentityArtPainter old) =>
+      old.name != name || old.accent != accent;
 }
 
 const double _kMapW = 2400;

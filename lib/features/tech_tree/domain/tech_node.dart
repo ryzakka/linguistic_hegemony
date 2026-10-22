@@ -1,8 +1,8 @@
 enum TechCategory {
-  linguistics,
-  vectors,
-  institutional,
-  sociocultural, // Tab ke-4: Adaptasi Sosiokultural & Harmoni
+  linguistics,   // Tab 1: Kodifikasi & Rekayasa Bahasa
+  vectors,       // Tab 2: Transit & Media Massa (Stasiun, Pelabuhan, Bandara, Media)
+  institutional, // Tab 3: Supremasi Institusi Global
+  sociocultural, // Tab 4: Diplomasi & Harmoni Sosial
 }
 
 class TechNode {
@@ -11,6 +11,15 @@ class TechNode {
   final String description;
   final int cost;
   final double requiredPrestige;
+
+  /// Tahun sejarah saat teknologi ini menjadi standar zaman.
+  /// Sebelum tahun ini tercapai, pemain tetap bisa membukanya sebagai
+  /// "Riset Pelopor" dengan biaya +40% CIP.
+  final int requiredYear;
+
+  /// Label singkat kemampuan khusus yang dibuka (mis. "MEMBUKA STASIUN & DARAT").
+  final String? unlockTag;
+
   final TechCategory category;
   final List<String> prerequisites;
   final bool isUnlocked;
@@ -37,6 +46,8 @@ class TechNode {
     required this.description,
     required this.cost,
     this.requiredPrestige = 0.0,
+    this.requiredYear = 1900,
+    this.unlockTag,
     required this.category,
     this.prerequisites = const [],
     this.isUnlocked = false,
@@ -54,6 +65,13 @@ class TechNode {
     this.aiSlowdownRate = 0.0,
   });
 
+  String get eraRoman {
+    if (requiredYear < 1945) return 'ERA I (1900+)';
+    if (requiredYear < 1985) return 'ERA II (1945+)';
+    if (requiredYear < 2015) return 'ERA III (1985+)';
+    return 'ERA IV (2015+)';
+  }
+
   TechNode copyWith({bool? isUnlocked}) {
     return TechNode(
       id: id,
@@ -61,6 +79,8 @@ class TechNode {
       description: description,
       cost: cost,
       requiredPrestige: requiredPrestige,
+      requiredYear: requiredYear,
+      unlockTag: unlockTag,
       category: category,
       prerequisites: prerequisites,
       isUnlocked: isUnlocked ?? this.isUnlocked,
