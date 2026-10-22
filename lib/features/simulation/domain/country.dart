@@ -33,8 +33,8 @@ extension LinguaFrancaBlocExt on LinguaFrancaBloc {
 
 enum CouncilStance {
   ally,    // Mendukung bahasa pemain di Dewan Politik
-  swing,   // Suara mengambang (bisa dilobi)
-  hostile, // Menentang bahasa pemain & mendukung sanksi
+  swing,   // Suara mengambang (bisa diajak bermitra/dilobi)
+  hostile, // Menentang bahasa pemain & mendukung pembatasan
 }
 
 enum RegionalCrisis {
@@ -60,68 +60,83 @@ extension RegionalCrisisExt on RegionalCrisis {
   String get title {
     switch (this) {
       case RegionalCrisis.none:
-        return 'Kondisi Stabil';
+        return 'Kondisi Sosial Stabil';
       case RegionalCrisis.nationalistBoycott:
-        return 'Krisis Boikot Nasionalis';
+        return 'Boikot Lembaga Bahasa Nasional';
       case RegionalCrisis.algorithmCensorship:
-        return 'Krisis Sensor Algoritma';
+        return 'Pembatasan Kuota Siaran & Algoritma';
       case RegionalCrisis.wildCreolization:
-        return 'Krisis Mutasi Pijin Liar';
+        return 'Divergensi Ragam Pijin Takbaku';
       case RegionalCrisis.superpowerPressure:
-        return 'Krisis Intervensi Blok Asing';
+        return 'Subsidi Kursus Blok Pesaing';
       case RegionalCrisis.undergroundRevolt:
-        return 'PEMBERONTAKAN SEKOLAH BAWAH TANAH';
+        return 'PENOLAKAN MASSAL KOMUNITAS LOKAL';
       case RegionalCrisis.archipelagoPidginSplit:
-        return 'Fragmentasi Pijin Kepulauan';
+        return 'Fragmentasi Ragam Pelabuhan Kepulauan';
       case RegionalCrisis.greatFirewallLockdown:
-        return 'Operasi Tembok Api & AI Nasional';
+        return 'Pembatasan Kedaulatan Siber & Aksara';
       case RegionalCrisis.bureaucraticStrike:
         return 'Mogok Serikat Birokrasi & Akademia';
       case RegionalCrisis.classicalPurismFatwa:
-        return 'Maklumat Kemurnian Bahasa Klasik';
+        return 'Maklumat Pelestarian Sastra Klasik';
       case RegionalCrisis.decolonizationBoycott:
-        return 'Boikot Dekolonisasi Lidah Ibu';
+        return 'Gerakan Kedaulatan Bahasa Ibu';
       case RegionalCrisis.royalAcademyQuota:
-        return 'Dekrit Kuota Akademi Kerajaan';
+        return 'Dekrit Kuota Akademi Bahasa Nasional';
       case RegionalCrisis.eurasianCorridorBlockade:
-        return 'Blokade Koridor Kereta Eurasia';
+        return 'Pengetatan Izin Koridor Lintas Batas';
       case RegionalCrisis.siliconAiDubbingWar:
-        return 'Perang Sulih Suara AI Silikon';
+        return 'Kampanye Sulih Suara AI Instan';
     }
   }
 
   String get effectDescription {
     switch (this) {
       case RegionalCrisis.none:
-        return 'Dinamika sosiolinguistik berjalan normal.';
+        return 'Interaksi antarbahasa di sekolah, pasar, dan media berjalan normal.';
       case RegionalCrisis.nationalistBoycott:
-        return 'Gerakan puris menekan penutur fasih & pemula setiap hari.';
+        return 'Organisasi budaya menyerukan pengutamaan bahasa nasional; minat pemelajar baru menurun setiap hari.';
       case RegionalCrisis.algorithmCensorship:
-        return 'Platform digital membatasi jangkauan transmisi bahasa (-88% laju).';
+        return 'Regulator komunikasi membatasi distribusi konten berbahasa asing (-88% laju pertambahan).';
       case RegionalCrisis.wildCreolization:
-        return 'Struktur bahasa menyimpang cepat menuju dialek kreol terpisah.';
+        return 'Komunitas pasar menggunakan ragam campuran yang makin menjauh dari tata bahasa baku.';
       case RegionalCrisis.superpowerPressure:
-        return 'Blok bahasa pesaing mensubsidi kursus tandingan secara masif.';
+        return 'Lembaga kebudayaan blok pesaing menggelontorkan beasiswa dan kursus gratis secara masif.';
       case RegionalCrisis.undergroundRevolt:
-        return 'Rakyat menolak pemaksaan bahasa! Penutur fasih membelot secara masif setiap hari.';
+        return 'Masyarakat menolak pemaksaan bahasa tunggal! Warga kembali ke bahasa ibu masing-masing.';
       case RegionalCrisis.archipelagoPidginSplit:
-        return 'Logat pelabuhan terpecah-belah: rute kapal laut lumpuh & divergensi kreol melonjak cepat.';
+        return 'Serikat pelabuhan memakai logat lokal yang saling berbeda: jalur niaga laut terhambat & divergensi naik.';
       case RegionalCrisis.greatFirewallLockdown:
-        return 'Sensor siber menutup perbatasan (-90% laju) & menyuntikkan dana ke riset AI Translator lawan.';
+        return 'Otoritas siber menutup akses lintas batas (-90% laju) & mendanai mesin penerjemah AI domestik.';
       case RegionalCrisis.bureaucraticStrike:
-        return 'Ujian layanan sipil diboikot: konversi menuju Penutur Fasih membeku total.';
+        return 'Serikat pegawai dan dosen menolak syarat bahasa baru: kenaikan menuju Dwibahasa Fasih terhenti.';
       case RegionalCrisis.classicalPurismFatwa:
-        return 'Atresi/lupa bahasa meningkat 3x lipat & menularkan kenaikan purisme ke negara tetangga.';
+        return 'Majelis sastra menyerukan pemurnian bahasa: laju lupa bahasa naik 3x & memengaruhi negara tetangga.';
       case RegionalCrisis.decolonizationBoycott:
-        return 'Penolakan hegemoni baru: penutur fasih membelot tiap hari & negara berbalik menjadi Oposisi PBB.';
+        return 'Komunitas lokal menolak dominasi bahasa luar: penutur aktif menyusut & delegasi berbalik menjadi Oposisi PBB.';
       case RegionalCrisis.royalAcademyQuota:
-        return 'Denda bahasa asing di ruang publik: atap adopsi dipangkas 45% & menguras Prestise Global.';
+        return 'Akademi bahasa menetapkan kuota ruang publik: batas penerimaan dipangkas 45% & mengurangi Wibawa Global.';
       case RegionalCrisis.eurasianCorridorBlockade:
-        return 'Pemeriksaan ketat perbatasan: seluruh transmisi kereta/darat keluar-masuk negara ini terputus.';
+        return 'Otoritas perbatasan membekukan visa pertukaran darat: jalur kereta keluar-masuk negara ini terputus.';
       case RegionalCrisis.siliconAiDubbingWar:
-        return 'Kartel media meluncurkan dubbing AI gratis: menggerus pemula & mempercepat riset AI global +35%.';
+        return 'Konglomerat media menyediakan terjemahan AI instan gratis: minat belajar turun & otomatisasi AI global +35%.';
     }
   }
+}
+
+/// Representasi satu kelompok aktor sosial-institusional di dalam negara.
+class SocietalActorStatus {
+  final String name;
+  final String role;
+  final double support; // 0.0 (Menolak keras) s/d 1.0 (Mendukung penuh)
+  final String statusNote;
+
+  const SocietalActorStatus({
+    required this.name,
+    required this.role,
+    required this.support,
+    required this.statusNote,
+  });
 }
 
 class Country {
@@ -246,6 +261,97 @@ class Country {
     return 'Benua Amerika';
   }
 
+  /// Evaluasi sikap 4 aktor sosial-institusional di negara ini secara dinamis.
+  List<SocietalActorStatus> evaluateSocietalActors(
+      double globalPrestige,
+      bool hasTier1Tech,
+      ) {
+    final prestigeNorm = (globalPrestige / 100.0).clamp(0.0, 1.0);
+
+    // 1. Pendidikan & Akademia: peduli pada Wibawa/Standarisasi & ketertiban tata bahasa
+    double academia = (0.25 +
+        prestigeNorm * 0.55 +
+        (hasTier1Tech ? 0.20 : 0.0) -
+        dialectDrift * 0.35 -
+        (isTier1Economy && !hasTier1Tech ? 0.25 : 0.0))
+        .clamp(0.05, 1.0);
+    String academiaNote = academia >= 0.65
+        ? 'Menggunakan dalam riset & pengajaran'
+        : (isTier1Economy && !hasTier1Tech
+        ? 'Menuntut standar jurnal & korpus ilmiah'
+        : (dialectDrift > 0.35
+        ? 'Mengkritik ragam pasar yang belum baku'
+        : 'Masih mengutamakan literatur bahasa pesaing'));
+
+    // 2. Dunia Usaha & Pekerja: peduli pada keterbukaan, jangkauan praktis, dan koneksi transit
+    double commerce = (0.30 +
+        culturalOpenness * 0.45 +
+        adoptionRatio * 0.35 -
+        (isBorderClosed ? 0.40 : 0.0) -
+        rivalDominance * 0.15)
+        .clamp(0.05, 1.0);
+    String commerceNote = isBorderClosed
+        ? 'Terhambat pembatasan lintas batas'
+        : (commerce >= 0.65
+        ? 'Aktif dipakai dalam niaga & tempat kerja'
+        : 'Masih bergantung pada bahasa blok regional');
+
+    // 3. Komunitas Budaya Lokal: peduli pada penghormatan bahasa ibu, menolak koersi
+    double cultural = (0.75 -
+        linguisticPride * 0.45 -
+        (isCoerced ? 0.45 : 0.0) -
+        undergroundResistance * 0.35 +
+        (hasCulturalWonder ? 0.25 : 0.0))
+        .clamp(0.05, 1.0);
+    String culturalNote = isCoerced
+        ? 'Menolak keras kewajiban bahasa tunggal!'
+        : (cultural >= 0.60
+        ? 'Merasa dihargai dalam koeksistensi dwibahasa'
+        : 'Khawatir bahasa ibu tergeser di ruang publik');
+
+    // 4. Parlemen & Birokrasi: peduli pada lobi diplomasi, stabilitas kohesi, dan sikap Dewan
+    double parliament = (0.35 +
+        (isLobbiedInCouncil ? 0.35 : 0.0) +
+        deepFluencyRatio * 0.40 -
+        linguisticPride * 0.25 -
+        undergroundResistance * 0.30)
+        .clamp(0.05, 1.0);
+    String parliamentNote = isLobbiedInCouncil
+        ? 'Bermitra resmi mendukung di Dewan PBB'
+        : (resistanceStage >= 2
+        ? 'Menerapkan regulasi kuota & perlindungan bahasa'
+        : (parliament >= 0.60
+        ? 'Terbuka pada kebijakan administrasi dwibahasa'
+        : 'Bersikap hati-hati menjaga keseimbangan politik'));
+
+    return [
+      SocietalActorStatus(
+        name: 'Pendidikan & Akademia',
+        role: 'Kampus, sekolah & peneliti',
+        support: academia,
+        statusNote: academiaNote,
+      ),
+      SocietalActorStatus(
+        name: 'Dunia Usaha & Pekerja',
+        role: 'Pelaku niaga, industri & profesi',
+        support: commerce,
+        statusNote: commerceNote,
+      ),
+      SocietalActorStatus(
+        name: 'Komunitas Budaya Lokal',
+        role: 'Sastrawan, media komunitas & adat',
+        support: cultural,
+        statusNote: culturalNote,
+      ),
+      SocietalActorStatus(
+        name: 'Parlemen & Birokrasi',
+        role: 'Pemerintah & regulator publik',
+        support: parliament,
+        statusNote: parliamentNote,
+      ),
+    ];
+  }
+
   /// Sikap Negara di Dewan Politik Bangsa-Bangsa
   CouncilStance getCouncilStance(double globalThreat) {
     if (activeCrisis == RegionalCrisis.decolonizationBoycott) {
@@ -280,7 +386,7 @@ class Country {
     final gates = <String>[];
     if (hasMajorAirport) gates.add('Bandara');
     if (hasMajorSeaport) gates.add('Pelabuhan');
-    if (neighbors.isNotEmpty) gates.add('Stasiun/Darat');
+    if (neighbors.isNotEmpty) gates.add('Koridor Darat');
     return gates.isEmpty ? 'Terisolasi' : gates.join(' • ');
   }
 
@@ -317,17 +423,17 @@ class Country {
 
   String get resistanceStageLabel {
     if (isCoerced) {
-      return 'Asimilasi Paksa (${(undergroundResistance * 100).round()}% Gejolak)';
+      return 'Mandat Tunggal (${(undergroundResistance * 100).round()}% Ketegangan)';
     }
     switch (resistanceStage) {
       case 0:
-        return 'Toleran (Tahap 0)';
+        return 'Koeksistensi Terbuka (Tahap 0)';
       case 1:
-        return 'Debat Parlemen (Tahap 1)';
+        return 'Wacana Parlemen (Tahap 1)';
       case 2:
-        return 'Proteksi & Kuota (Tahap 2)';
+        return 'Regulasi Kuota Bahasa (Tahap 2)';
       case 3:
-        return 'Darurat Identitas (Tahap 3)';
+        return 'Sidang Kedaulatan Bahasa (Tahap 3)';
       default:
         return 'Stabil';
     }
@@ -343,9 +449,9 @@ class Country {
       }) {
     if (hasCrisis) return activeCrisis.title;
     if (isCoerced) {
-      return 'Dekrit Pemaksaan Aktif (L1 Cepat, Gejolak Bawah Tanah +)';
+      return 'Mandat Bahasa Tunggal Aktif (L1 Cepat, Ketegangan Sosial +)';
     }
-    if (isBorderClosed) return 'Embargo Budaya Aktif (Perbatasan Tertutup)';
+    if (isBorderClosed) return 'Pembatasan Pertukaran Lintas Batas Aktif';
     final effectiveTier1 = hasTier1Tech || _hasEuropeanTier1Wonder;
     final ceiling = calculateAdoptionCeiling(
       globalPrestige,
@@ -354,25 +460,25 @@ class Country {
     );
     if (adoptionRatio >= ceiling * 0.95 && ceiling < 0.95) {
       if (isTier1Economy && !effectiveTier1) {
-        return 'Mentok Atap Tier-1 (Butuh Jurnal Sains/Korpus AI)';
+        return 'Batas Institusi Tier-1 (Butuh Jurnal Ilmiah / Standar Korpus)';
       }
-      return 'Mentok Atap Prestise (${(ceiling * 100).round()}%)';
+      return 'Batas Penerimaan Sosial (${(ceiling * 100).round()}% · Butuh Wibawa/Kemitraan)';
     }
     if (netDailyChange < 0) {
-      return 'Atresi Penutur (Tekanan Purisme / Lupa Bahasa)';
+      return 'Penurunan Penutur Aktif (Tekanan Purisme / Pesaing)';
     }
-    if (isCampaignRunning) return 'Didorong $activeCampaignName';
+    if (isCampaignRunning) return 'Program Aktif: $activeCampaignName';
     if (totalSpeakers == 0) {
       if (isLandTransitOnly) {
-        return 'Hanya Akses Kereta/Darat dari Tetangga';
+        return 'Terhubung lewat Koridor Kereta/Darat Tetangga';
       } else if (!hasMajorAirport && hasMajorSeaport) {
-        return 'Hanya Akses Kapal Pelabuhan';
+        return 'Terhubung lewat Jaringan Pelabuhan Laut';
       } else if (hasMajorAirport && !hasMajorSeaport && neighbors.isEmpty) {
-        return 'Hanya Akses Pesawat Bandara';
+        return 'Terhubung lewat Jaringan Bandara Internasional';
       }
-      return 'Belum Terjangkau Transmisi';
+      return 'Belum Ada Komunitas Penutur';
     }
-    return 'Pertumbuhan Organik ($resistanceStageLabel)';
+    return 'Pertumbuhan Sosiokultural ($resistanceStageLabel)';
   }
 
   double calculateAdoptionCeiling(

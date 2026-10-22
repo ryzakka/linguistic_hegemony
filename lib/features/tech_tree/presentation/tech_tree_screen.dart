@@ -9,25 +9,16 @@ import 'tech_tree_controller.dart';
 //  KONSTANTA TAMPILAN
 // ─────────────────────────────────────────────────────────────────────────────
 
-/// Ukuran & proporsi tata letak. Nilai-nilai ini saling terkait
-/// (kanvas simpul, painter latar, dan kartu detail), jadi dipusatkan di sini.
 class _Layout {
   const _Layout._();
 
   static const double tabBarHeight = 46;
   static const double bottomBarHeight = 54;
-
-  /// Ruang di bawah kanvas yang dipakai kotak "Spesimen Kalimat Hidup".
   static const double specimenReserve = 42;
-
-  /// Lebar area kanvas simpul = 1 - graphRightFactor (dari lebar layar).
   static const double graphRightFactor = 0.36;
   static const double specimenRightFactor = 0.37;
   static const double detailWidthFactor = 0.34;
-
   static const double hexSize = 56;
-
-  /// Lebar kolom satu simpul (heksagon + label di bawahnya).
   static const double labelWidth = 80;
 }
 
@@ -48,7 +39,6 @@ class _Palette {
   static const Color navyTrack = Color(0xFF263B52);
 }
 
-/// Identitas visual tiap kategori (nama tab, ikon, warna tema, warna latar).
 class _CategoryStyle {
   final String title;
   final IconData icon;
@@ -63,19 +53,19 @@ class _CategoryStyle {
   });
 
   static const linguistics = _CategoryStyle(
-    title: 'Linguistik',
+    title: 'Struktur Bahasa',
     icon: Icons.translate_rounded,
     color: Color(0xFF43A047),
     background: [Color(0xFF81D4FA), Color(0xFFE1F5FE)],
   );
   static const vectors = _CategoryStyle(
-    title: 'Media & Vektor',
+    title: 'Media & Budaya',
     icon: Icons.podcasts_rounded,
     color: Color(0xFF0288D1),
     background: [Color(0xFF4FC3F7), Color(0xFF0288D1)],
   );
   static const institutional = _CategoryStyle(
-    title: 'Institusi Global',
+    title: 'Institusi & Jaringan',
     icon: Icons.account_balance_rounded,
     color: Color(0xFF5C6BC0),
     background: [Color(0xFF9FA8DA), Color(0xFFE8EAF6)],
@@ -104,7 +94,6 @@ class _CategoryStyle {
 
 enum _NodeState { unlocked, available, locked }
 
-/// "+12" / "-5" / "0"
 String _signed(num value) {
   final v = value.round();
   return v > 0 ? '+$v' : '$v';
@@ -144,7 +133,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
   TechCategory _selectedTab = TechCategory.linguistics;
   String? _selectedNodeId;
 
-  /// Satu pewaktu pelan untuk awan dan aliran energi di jalur koneksi.
   late final AnimationController _ambient = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 16),
@@ -156,7 +144,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
     super.dispose();
   }
 
-  // Tata letak sarang lebah 8 heksagon per tab (x: 0..1, y: 0..1)
   static const Map<String, Offset> _hexPositions = {
     // Tab 1: Linguistik (8)
     'ling_phonetic_script': Offset(0.14, 0.50),
@@ -168,7 +155,7 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
     'ling_braille_sign': Offset(0.64, 0.68),
     'ling_universal_grammar': Offset(0.84, 0.50),
 
-    // Tab 2: Vektor Budaya (8)
+    // Tab 2: Media & Budaya (8)
     'vec_short_video_memes': Offset(0.14, 0.50),
     'vec_fansub_network': Offset(0.30, 0.26),
     'vec_music_streaming': Offset(0.30, 0.74),
@@ -253,7 +240,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
     final categoryNodes =
     techNodes.where((n) => n.category == _selectedTab).toList();
 
-    // Progres per kategori untuk lencana di tab.
     final progress = <TechCategory, (int, int)>{
       for (final c in _CategoryStyle.order)
         c: (
@@ -274,7 +260,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
     final refundAmt = techController.getRefundAmount(selectedNode);
     final canAfford = gameState.culturalPoints >= dynamicCost;
 
-    // Hitung Delta Preview (Jika node belum dibuka -> efek positif; jika sudah dibuka -> efek saat di-Revert!)
     final double sign = selectedNode.isUnlocked ? -1.0 : 1.0;
     final double previewViralityDelta =
         (selectedNode.viralityPoints * sign) / 100.0;
@@ -294,19 +279,15 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
       body: SafeArea(
         child: Column(
           children: [
-            // 1. TOP NAVIGATION 4 TABS
             _TopBar(
               selected: _selectedTab,
               progress: progress,
               onSelect: _selectTab,
               onClose: () => Navigator.of(context).pop(),
             ),
-
-            // 2. KANVAS HEKSAGON, SPESIMEN KALIMAT HIDUP & KARTU INSPEKSI
             Expanded(
               child: Stack(
                 children: [
-                  // Lapisan statis (langit, sarang lebah, perbukitan) — digambar sekali.
                   Positioned.fill(
                     child: RepaintBoundary(
                       child: CustomPaint(
@@ -317,8 +298,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
                       ),
                     ),
                   ),
-
-                  // Lapisan bergerak (awan tipis + jalur koneksi dengan aliran energi).
                   Positioned.fill(
                     child: RepaintBoundary(
                       child: CustomPaint(
@@ -331,8 +310,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
                       ),
                     ),
                   ),
-
-                  // Jaringan 8 Simpul Heksagon di Kiri
                   Positioned(
                     left: 0,
                     top: 0,
@@ -360,20 +337,16 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
                       },
                     ),
                   ),
-
-                  // Kotak "Spesimen Kalimat Hidup" (Live Linguistic Specimen) di Kiri Bawah
                   Positioned(
                     left: 12,
                     bottom: 8,
                     right: screenWidth * _Layout.specimenRightFactor,
                     child: _SpecimenBar(
                       title: 'Spesimen ${gameState.languageName}',
-                      text: '${gameState.generateLiveSpecimen(unlockedIds)}',
+                      text: gameState.generateLiveSpecimen(unlockedIds),
                       themeColor: themeColor,
                     ),
                   ),
-
-                  // Kartu Detail Putih di Sisi Kanan
                   Positioned(
                     top: 10,
                     bottom: 8,
@@ -421,8 +394,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
                 ],
               ),
             ),
-
-            // 3. BILAH BAWAH DENGAN GARIS VISUAL PREDIKSI (PREVIEW DELTA BAR)
             _StatsBar(
               culturalPoints: gameState.culturalPoints,
               virality: gameState.globalVirality / 100.0,
@@ -458,7 +429,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen>
       top: dy - _Layout.hexSize / 2,
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0, end: 1),
-        // Simpul muncul berurutan saat berpindah tab (satu momen, bukan gerak terus-menerus).
         duration: Duration(milliseconds: 320 + index * 55),
         curve: Curves.easeOutBack,
         builder: (context, v, child) => Opacity(
@@ -515,7 +485,6 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Penyeimbang agar tab tetap di tengah.
           const SizedBox(width: 32),
           Expanded(
             child: Center(
@@ -587,10 +556,12 @@ class _TopTabButton extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
         decoration: BoxDecoration(
-          color: isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
+          color:
+          isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? color.withValues(alpha: 0.55) : Colors.transparent,
+            color:
+            isSelected ? color.withValues(alpha: 0.55) : Colors.transparent,
             width: 1.4,
           ),
         ),
@@ -612,9 +583,9 @@ class _TopTabButton extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 6),
-            // Progres simpul yang sudah aktif di kategori ini.
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+              padding:
+              const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
               decoration: BoxDecoration(
                 color: complete
                     ? color
@@ -689,7 +660,6 @@ class _SpecimenBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            // Kalimat baru muncul dengan pudar halus saat simpul dibuka/dicabut.
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 260),
               layoutBuilder: (current, previous) => Stack(
@@ -780,7 +750,6 @@ class _NodeDetailCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         child: Stack(
           children: [
-            // Ikon besar samar sebagai penanda identitas simpul.
             Positioned(
               right: -16,
               bottom: 40,
@@ -793,7 +762,6 @@ class _NodeDetailCard extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Garis aksen berwarna tema di bagian atas kartu
                 Container(
                   height: 4,
                   decoration: BoxDecoration(
@@ -829,7 +797,6 @@ class _NodeDetailCard extends StatelessWidget {
     );
   }
 
-  // ── Header: ikon, judul, kategori & status ──────────────────────────────
   Widget _buildHeader() {
     final String statusText;
     final Color statusColor;
@@ -898,8 +865,8 @@ class _NodeDetailCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Container(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 1.5),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
@@ -922,7 +889,6 @@ class _NodeDetailCard extends StatelessWidget {
     );
   }
 
-  // ── Deskripsi + badge dampak parameter ──────────────────────────────────
   Widget _buildBody() {
     return SingleChildScrollView(
       child: Column(
@@ -939,8 +905,8 @@ class _NodeDetailCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             node.isUnlocked
-                ? 'Dampak yang hilang jika dicabut'
-                : 'Dampak jika dikembangkan',
+                ? 'Perubahan jika kebijakan ini dicabut'
+                : 'Dampak sosial & linguistik jika diterapkan',
             style: const TextStyle(
               fontSize: 9.5,
               fontWeight: FontWeight.bold,
@@ -954,25 +920,25 @@ class _NodeDetailCard extends StatelessWidget {
             children: [
               if (node.viralityPoints != 0)
                 _DeltaBadge(
-                  label: 'Daya Tular ${_signed(node.viralityPoints)}',
+                  label: 'Daya Tarik ${_signed(node.viralityPoints)}',
                   color: const Color(0xFFE91E63),
                   up: node.viralityPoints > 0,
                 ),
               if (node.prestigeBoost != 0)
                 _DeltaBadge(
-                  label: 'Prestise ${_signed(node.prestigeBoost)}',
+                  label: 'Wibawa ${_signed(node.prestigeBoost)}',
                   color: const Color(0xFF0288D1),
                   up: node.prestigeBoost > 0,
                 ),
               if (node.dominancePoints != 0)
                 _DeltaBadge(
-                  label: 'Dominasi ${_signed(node.dominancePoints)}',
+                  label: 'Akar Sosial ${_signed(node.dominancePoints)}',
                   color: const Color(0xFFF57C00),
                   up: node.dominancePoints > 0,
                 ),
               if (node.driftDelta != 0)
                 _DeltaBadge(
-                  label: 'Risiko Kreol ${_signed(node.driftDelta)}',
+                  label: 'Ragam Lokal ${_signed(node.driftDelta)}',
                   color: node.driftDelta > 0
                       ? const Color(0xFF8E24AA)
                       : const Color(0xFF43A047),
@@ -985,7 +951,6 @@ class _NodeDetailCard extends StatelessWidget {
     );
   }
 
-  // ── Syarat prestise & petunjuk CIP ──────────────────────────────────────
   List<Widget> _buildRequirement() {
     final widgets = <Widget>[];
 
@@ -1006,7 +971,7 @@ class _NodeDetailCard extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  'Syarat Prestise: ${node.requiredPrestige.round()} (Saat ini: ${currentPrestige.toStringAsFixed(0)})',
+                  'Syarat Wibawa: ${node.requiredPrestige.round()} (Saat ini: ${currentPrestige.toStringAsFixed(0)})',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 9.5,
@@ -1026,7 +991,7 @@ class _NodeDetailCard extends StatelessWidget {
         const Padding(
           padding: EdgeInsets.only(bottom: 6),
           child: Text(
-            'CIP belum cukup',
+            'Poin Budaya (CIP) belum mencukupi',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 9.5,
@@ -1041,7 +1006,6 @@ class _NodeDetailCard extends StatelessWidget {
     return widgets;
   }
 
-  // ── Tombol aksi: Kembangkan / Aktif + Cabut ─────────────────────────────
   Widget _buildAction() {
     if (!node.isUnlocked) {
       final enabled = canUnlock && canAfford;
@@ -1066,7 +1030,7 @@ class _NodeDetailCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  canUnlock ? 'Kembangkan · $cost CIP' : 'Terkunci',
+                  canUnlock ? 'Terapkan · $cost CIP' : 'Belum Memenuhi Syarat',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1108,7 +1072,7 @@ class _NodeDetailCard extends StatelessWidget {
                 ),
                 SizedBox(width: 5),
                 Text(
-                  'Aktif',
+                  'Diterapkan',
                   style: TextStyle(
                     color: _Palette.success,
                     fontWeight: FontWeight.w900,
@@ -1196,7 +1160,7 @@ class _DeltaBadge extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  BILAH BAWAH (CIP + 4 METER DENGAN PRATINJAU DELTA)
+//  BILAH BAWAH (CIP + 4 POROS KEKUATAN BAHASA)
 // ─────────────────────────────────────────────────────────────────────────────
 
 class _StatsBar extends StatelessWidget {
@@ -1240,7 +1204,6 @@ class _StatsBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Chip CIP
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
             decoration: BoxDecoration(
@@ -1261,7 +1224,8 @@ class _StatsBar extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.auto_awesome, color: Color(0xFFFFCA28), size: 15),
+                const Icon(Icons.auto_awesome,
+                    color: Color(0xFFFFCA28), size: 15),
                 const SizedBox(width: 6),
                 const Text(
                   'CIP',
@@ -1286,11 +1250,10 @@ class _StatsBar extends StatelessWidget {
           ),
           const SizedBox(width: 16),
 
-          // Bar 1: Daya Tular + Garis Prediksi
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Daya Tular',
-              icon: Icons.local_fire_department_rounded,
+              label: 'Daya Tarik',
+              icon: Icons.record_voice_over_rounded,
               currentValue: virality,
               deltaValue: viralityDelta,
               baseColor: const Color(0xFFEC407A),
@@ -1298,10 +1261,9 @@ class _StatsBar extends StatelessWidget {
           ),
           const SizedBox(width: 14),
 
-          // Bar 2: Prestise + Garis Prediksi
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Prestise & Baku',
+              label: 'Wibawa & Baku',
               icon: Icons.workspace_premium_rounded,
               currentValue: prestige,
               deltaValue: prestigeDelta,
@@ -1310,11 +1272,10 @@ class _StatsBar extends StatelessWidget {
           ),
           const SizedBox(width: 14),
 
-          // Bar 3: Dominasi Asimilasi + Garis Prediksi
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Dominasi L1',
-              icon: Icons.flag_rounded,
+              label: 'Akar Sosial (L1)',
+              icon: Icons.home_work_rounded,
               currentValue: dominance,
               deltaValue: dominanceDelta,
               baseColor: const Color(0xFFFFB300),
@@ -1322,11 +1283,10 @@ class _StatsBar extends StatelessWidget {
           ),
           const SizedBox(width: 14),
 
-          // Bar 4: Risiko Kreol + Garis Prediksi
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Risiko Kreol',
-              icon: Icons.warning_amber_rounded,
+              label: 'Ragam & Kreol',
+              icon: Icons.call_split_rounded,
               currentValue: drift,
               deltaValue: driftDelta,
               baseColor: const Color(0xFFAB47BC),
@@ -1339,7 +1299,6 @@ class _StatsBar extends StatelessWidget {
   }
 }
 
-/// Widget Bar dengan Garis Visual Prediksi Pertambahan/Pengurangan (Preview Delta Bar)
 class _TraitPreviewMeterBar extends StatelessWidget {
   final String label;
   final IconData icon;
@@ -1465,7 +1424,6 @@ class _PreviewBarPainter extends CustomPainter {
     );
     canvas.clipRRect(bgRRect);
 
-    // 1. Latar Belakang Bar
     canvas.drawRect(
       Offset.zero & size,
       Paint()..color = _Palette.navyTrack,
@@ -1474,7 +1432,6 @@ class _PreviewBarPainter extends CustomPainter {
     final curWidth = size.width * current;
     final projWidth = size.width * projected;
 
-    // Isi bar utama dengan gradasi tipis agar terasa lebih "hidup"
     Paint fillPaint(double width) => Paint()
       ..shader = LinearGradient(
         colors: [
@@ -1484,7 +1441,6 @@ class _PreviewBarPainter extends CustomPainter {
       ).createShader(Rect.fromLTWH(0, 0, max(width, 1), size.height));
 
     if (projected >= current) {
-      // Pertambahan: Gambar nilai saat ini dulu, lalu segmen prediksi di ujung kanannya
       canvas.drawRect(
         Rect.fromLTWH(0, 0, curWidth, size.height),
         fillPaint(curWidth),
@@ -1496,7 +1452,6 @@ class _PreviewBarPainter extends CustomPainter {
         );
       }
     } else {
-      // Pengurangan: Gambar nilai proyeksi dulu, lalu segmen yang akan hilang dengan warna pengurangan
       canvas.drawRect(
         Rect.fromLTWH(0, 0, projWidth, size.height),
         fillPaint(projWidth),
@@ -1507,7 +1462,6 @@ class _PreviewBarPainter extends CustomPainter {
       );
     }
 
-    // Penanda skala 25 / 50 / 75 %
     final tick = Paint()
       ..color = Colors.black.withValues(alpha: 0.22)
       ..strokeWidth = 1;
@@ -1555,7 +1509,6 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
     duration: const Duration(milliseconds: 1500),
   );
 
-  /// Cincin + percikan sesaat ketika simpul baru saja dikembangkan.
   late final AnimationController _burst = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 750),
@@ -1582,7 +1535,6 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
     _syncPulse();
   }
 
-  /// Simpul yang siap dikembangkan berdenyut halus sebagai petunjuk.
   void _syncPulse() {
     if (_state == _NodeState.available) {
       if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
@@ -1681,7 +1633,6 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
             ),
           ),
           const SizedBox(height: 5),
-          // Nama simpul selalu terbaca tanpa harus mengetuk.
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             decoration: BoxDecoration(
@@ -1714,7 +1665,6 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
   }
 }
 
-/// Cincin yang melebar + enam percikan, hanya tampil saat animasi berjalan.
 class _BurstPainter extends CustomPainter {
   final Animation<double> t;
   final Color color;
@@ -1771,7 +1721,6 @@ class _HexNodePainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
     final t = Curves.easeInOut.transform(pulse.value);
 
-    // Cahaya denyut untuk simpul yang siap dikembangkan
     if (state == _NodeState.available) {
       canvas.drawPath(
         path,
@@ -1781,7 +1730,6 @@ class _HexNodePainter extends CustomPainter {
       );
     }
 
-    // Cahaya emas untuk simpul terpilih
     if (isSelected) {
       canvas.drawPath(
         path,
@@ -1793,7 +1741,6 @@ class _HexNodePainter extends CustomPainter {
 
     canvas.drawShadow(path, Colors.black45, 5, false);
 
-    // Isi dengan gradasi vertikal
     final Color top;
     final Color bottom;
     switch (state) {
@@ -1817,7 +1764,6 @@ class _HexNodePainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // Kilau tipis di separuh atas pada simpul aktif
     if (state == _NodeState.unlocked) {
       canvas.save();
       canvas.clipPath(path);
@@ -1828,7 +1774,6 @@ class _HexNodePainter extends CustomPainter {
       canvas.restore();
     }
 
-    // Cincin dalam tipis
     final Color innerColor = switch (state) {
       _NodeState.unlocked => Colors.white.withValues(alpha: 0.45),
       _NodeState.available => themeColor.withValues(alpha: 0.25),
@@ -1842,7 +1787,6 @@ class _HexNodePainter extends CustomPainter {
         ..strokeWidth = 1.2,
     );
 
-    // Garis tepi
     canvas.drawPath(
       path,
       Paint()
@@ -1874,7 +1818,6 @@ class _SceneryPainter extends CustomPainter {
 
   const _SceneryPainter({required this.category, required this.themeColor});
 
-  /// Punggungan bukit halus dari titik-titik relatif (0..1).
   Path _ridge(Size s, List<Offset> pts) {
     final p = [for (final o in pts) Offset(o.dx * s.width, o.dy * s.height)];
     final path = Path()
@@ -1895,7 +1838,6 @@ class _SceneryPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
 
-    // 1. Langit gradasi
     canvas.drawRect(
       rect,
       Paint()
@@ -1906,7 +1848,6 @@ class _SceneryPainter extends CustomPainter {
         ).createShader(rect),
     );
 
-    // 2. Cahaya lembut di kanan atas + cakram terang kecil
     canvas.drawRect(
       rect,
       Paint()
@@ -1925,10 +1866,8 @@ class _SceneryPainter extends CustomPainter {
       Paint()..color = Colors.white.withValues(alpha: 0.5),
     );
 
-    // 3. Pola sarang lebah samar
     _drawHoneycomb(canvas, size);
 
-    // 4. Perbukitan berlapis (jauh → dekat)
     canvas.drawPath(
       _ridge(size, const [
         Offset(0, 0.62),
@@ -1942,7 +1881,8 @@ class _SceneryPainter extends CustomPainter {
       Paint()..color = Colors.white.withValues(alpha: 0.12),
     );
 
-    final midRect = Rect.fromLTWH(0, size.height * 0.4, size.width, size.height * 0.6);
+    final midRect =
+    Rect.fromLTWH(0, size.height * 0.4, size.width, size.height * 0.6);
     canvas.drawPath(
       _ridge(size, const [
         Offset(0, 0.78),
@@ -1957,7 +1897,8 @@ class _SceneryPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color.lerp(themeColor, Colors.white, 0.45)!.withValues(alpha: 0.55),
+            Color.lerp(themeColor, Colors.white, 0.45)!
+                .withValues(alpha: 0.55),
             themeColor.withValues(alpha: 0.28),
           ],
         ).createShader(midRect),
@@ -2026,7 +1967,6 @@ class _FlowPainter extends CustomPainter {
     _drawConnections(canvas, size, t);
   }
 
-  // Awan: kelipatan bulat dari t agar putarannya tanpa lompatan.
   void _drawClouds(Canvas canvas, Size size, double t) {
     final p = Paint()..color = Colors.white.withValues(alpha: 0.30);
     const speeds = [1, 2, 1, 2];
@@ -2052,7 +1992,6 @@ class _FlowPainter extends CustomPainter {
     }
   }
 
-  /// Kurva lembut dari prasyarat ke simpul tujuan (arah kiri → kanan).
   Path _link(Offset from, Offset to) {
     final half = (to.dx - from.dx) * 0.5;
     return Path()
@@ -2072,7 +2011,6 @@ class _FlowPainter extends CustomPainter {
     return out;
   }
 
-  /// Titik-titik cahaya yang mengalir sepanjang jalur dari prasyarat ke tujuan.
   void _drawFlow(
       Canvas canvas,
       Path path,
@@ -2104,7 +2042,6 @@ class _FlowPainter extends CustomPainter {
   }
 
   void _drawConnections(Canvas canvas, Size size, double t) {
-    // Area kanvas simpul (selaras dengan Positioned di layar utama)
     final leftAreaWidth = size.width * (1 - _Layout.graphRightFactor);
     final availHeight = size.height - _Layout.specimenReserve;
 
@@ -2113,21 +2050,18 @@ class _FlowPainter extends CustomPainter {
         if (n.isUnlocked) n.id,
     };
 
-    // Jalur tidak aktif (putus-putus, redup)
     final inactivePaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
       ..strokeCap = StrokeCap.round;
 
-    // Jalur terbuka: prasyarat sudah aktif, simpul tujuan belum
     final openPaint = Paint()
       ..color = Colors.white.withValues(alpha: 0.95)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..strokeCap = StrokeCap.round;
 
-    // Jalur aktif penuh: kedua ujung sudah aktif
     final activeGlow = Paint()
       ..color = Colors.white.withValues(alpha: 0.95)
       ..style = PaintingStyle.stroke
