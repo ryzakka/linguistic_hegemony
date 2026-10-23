@@ -19,70 +19,51 @@ enum MapColorMode {
   resistance,
 }
 
-/// Model progres tiap jalur keberhasilan yang ditampilkan di HUD dan layar akhir.
-class VictoryPathStatus {
-  final String id;
-  final String title;
-  final String subtitle;
-  final String requirementText;
-  final double progress; // 0.0 s/d 1.0
-  final bool isAchieved;
-
-  const VictoryPathStatus({
-    required this.id,
-    required this.title,
-    required this.subtitle,
-    required this.requirementText,
-    required this.progress,
-    required this.isAchieved,
-  });
-}
-
-/// 4 Fase Perkembangan Ekosistem & Jaringan Bahasa Dunia
+/// 4 Fase Sejarah Globalisasi berdasarkan Tahun Permainan
 enum GlobalizationPhase {
-  regional, // Fase I  : Komunitas Awal & Koridor Lintas Batas
-  maritime, // Fase II : Jaringan Niaga Maritim & Forum Diplomasi
-  globalization, // Fase III: Pertukaran Udara & Lembaga Internasional
-  siliconAi, // Fase IV : Ekosistem Hiper-Digital & Otomatisasi AI
+  regional,      // 1900 - 1944: Era Regional & Kontinental
+  maritime,      // 1945 - 1984: Era Maritim & Dekolonisasi (PBB Berdiri)
+  globalization, // 1985 - 2014: Era Globalisasi & Penerbangan Massal
+  siliconAi,     // 2015+      : Era Hiper-Digital & Silikon (AI Aktif)
 }
 
 extension GlobalizationPhaseExt on GlobalizationPhase {
   String get shortLabel {
     switch (this) {
       case GlobalizationPhase.regional:
-        return 'FASE KOMUNITAS';
+        return 'ERA REGIONAL';
       case GlobalizationPhase.maritime:
-        return 'FASE MARITIM';
+        return 'ERA MARITIM';
       case GlobalizationPhase.globalization:
-        return 'FASE INSTITUSI';
+        return 'ERA GLOBALISASI';
       case GlobalizationPhase.siliconAi:
-        return 'FASE DIGITAL & AI';
+        return 'ERA SILIKON & AI';
     }
   }
 
   String get title {
     switch (this) {
       case GlobalizationPhase.regional:
-        return 'Fase I: Komunitas Akar Rumput & Lintas Batas';
+        return 'Fase I: Era Regional & Kontinental (1900–1944)';
       case GlobalizationPhase.maritime:
-        return 'Fase II: Jaringan Niaga Maritim & Diplomasi';
+        return 'Fase II: Era Maritim & Dekolonisasi (1945–1984)';
       case GlobalizationPhase.globalization:
-        return 'Fase III: Pertukaran Lintas Benua & Lembaga Global';
+        return 'Fase III: Era Globalisasi & Penerbangan (1985–2014)';
       case GlobalizationPhase.siliconAi:
-        return 'Fase IV: Ekosistem Hiper-Digital & Tantangan AI';
+        return 'Fase IV: Era Hiper-Digital & Silikon (2015+)';
     }
   }
 
   String get summary {
     switch (this) {
       case GlobalizationPhase.regional:
-        return 'Bahasa tumbuh di komunitas perintis dan menyebar melalui interaksi antartetangga darat. Konsorsium penerjemah AI belum menilai bahasa Anda sebagai pesaing global.';
+        return 'Rumpun bahasa dunia masih berdiam di tanah induknya dan hanya merembes lewat darat. Riset AI belum ditemukan.';
       case GlobalizationPhase.maritime:
-        return 'Jalur pelabuhan niaga mulai mengadopsi istilah bersama. Forum Dewan Bahasa PBB mulai memantau perkembangan bahasa pengantar baru.';
+        return 'Blok bahasa besar mulai berlayar melintasi samudra ke pelabuhan dunia. Majelis Dewan Politik PBB resmi dibuka!';
       case GlobalizationPhase.globalization:
-        return 'Jaringan penerbangan dan pusat studi lintas benua aktif penuh. Blok bahasa besar mulai mendirikan cabang kebudayaan untuk mempertahankan pengaruhnya.';
+        return 'Jalur penerbangan lintas benua padat! Semua blok bahasa berekspansi cepat dan mendirikan pangkalan sayap.';
       case GlobalizationPhase.siliconAi:
-        return 'Perusahaan teknologi mempercepat otomatisasi penerjemah instan (AI), sementara ruang siber dan regulasi media nasional menjadi arena persaingan utama.';
+        return 'Konsorsium teknologi memulai riset AI Translator! Gelombang viral digital & firewall siber aktif penuh.';
     }
   }
 
@@ -103,58 +84,58 @@ extension GlobalizationPhaseExt on GlobalizationPhase {
 const List<MacroRegionalWonder> initialMacroWonders = [
   MacroRegionalWonder(
     macroRegion: 'Asia Tenggara & Oseania',
-    title: 'Balai Pelabuhan & Pustaka Bahari Nusantara',
+    title: 'Menara Pelabuhan Lingua Nusantara',
     effectSummary:
-    '+25% Batas Penerimaan Sosial, +Keterbukaan Budaya & menjaga retensi penutur di seluruh Asia Tenggara–Oseania.',
+    '+25% Atap Adopsi, +Keterbukaan & kebal atresi di seluruh Asia Tenggara-Oseania.',
     cipCost: 16,
   ),
   MacroRegionalWonder(
     macroRegion: 'Asia Timur',
-    title: 'Pusat Korpus Komputasi & Akademi Aksara',
+    title: 'Superkomputer Korpus & Akademi Aksara',
     effectSummary:
-    'Membuka akses kerja sama ruang siber & menurunkan ketergantungan pada penerjemah AI global -8%.',
+    'Menembus Firewall Digital & memundurkan riset AI global -8%.',
     cipCost: 20,
   ),
   MacroRegionalWonder(
     macroRegion: 'Asia Selatan & Tengah',
-    title: 'Jaringan Universitas & Pustaka Jalur Sutra',
+    title: 'Jaringan Karavan & Pustaka Sutra Baru',
     effectSummary:
-    'Mempercepat kemahiran dwibahasa (Fasih) & meredakan ketegangan identitas di Asia Selatan–Tengah.',
+    'Mempercepat konversi Fasih & menurunkan purisme di Asia Selatan-Tengah.',
     cipCost: 16,
   ),
   MacroRegionalWonder(
     macroRegion: 'Timur Tengah & Afrika Utara',
-    title: 'Baitul Hikmah & Balai Terjemahan Klasik',
+    title: 'Baitul Hikmah & Balai Kaligrafi Modern',
     effectSummary:
-    'Meredakan penolakan purisme -25% & mencegah boikot budaya di Timur Tengah–Afrika Utara.',
+    'Menurunkan purisme lokal -25% & mencegah Boikot di Timur Tengah-Afrika Utara.',
     cipCost: 18,
   ),
   MacroRegionalWonder(
     macroRegion: 'Afrika Sub-Sahara',
-    title: 'Jaringan Radio Komunitas & Kurikulum Pan-Afrika',
+    title: 'Jaringan Siaran & Kurikulum Pan-Afrika',
     effectSummary:
-    'Menggandakan partisipasi pemelajar & menjaga keterpahaman lintas dialek di Afrika Sub-Sahara.',
+    'Menggandakan pertumbuhan penutur & meredam kreol di seluruh Afrika Sub-Sahara.',
     cipCost: 15,
   ),
   MacroRegionalWonder(
     macroRegion: 'Eropa Barat & Utara',
-    title: 'Konsorsium Riset & Ensiklopedia Kontinental',
+    title: 'Konsorsium Sains & Ensiklopedia Kontinental',
     effectSummary:
-    'Membuka pengakuan penuh institusi pendidikan dan ekonomi maju (Tier-1) di Eropa Barat & Utara.',
+    'Membuka penuh atap adopsi Negara Maju Tier-1 di Eropa Barat & Utara.',
     cipCost: 20,
   ),
   MacroRegionalWonder(
     macroRegion: 'Eropa Timur & Eurasia',
-    title: 'Jaringan Pertukaran Kereta & Balai Sastra Eurasia',
+    title: 'Poros Kereta Trans-Eurasia & Balai Sastra',
     effectSummary:
-    'Memperkuat pertukaran lintas perbatasan darat & membangun dukungan delegasi kawasan Eurasia.',
+    'Memperkuat transmisi darat & mengunci loyalitas kaukus Eurasia.',
     cipCost: 17,
   ),
   MacroRegionalWonder(
     macroRegion: 'Benua Amerika',
-    title: 'Jaringan Penyiaran & Forum Bahasa Pan-Amerika',
+    title: 'Sindikasi Siaran & Bursa Bahasa Pan-Amerika',
     effectSummary:
-    '+10 Wibawa Global & mempercepat penggunaan bahasa di lingkungan keluarga (L1) se-Benua Amerika.',
+    '+10 Prestise Global & mempercepat asimilasi L1 di Utara-Selatan Amerika.',
     cipCost: 20,
   ),
 ];
@@ -172,12 +153,16 @@ class GameState {
   final bool isPaused;
   final int gameSpeed;
   final double aiTranslationProgress;
-  final double globalThreat;
+  final double globalThreat; // Indeks Gesekan Hegemoni (0.0 - 1.0)
 
-  // 4 Poros Kekuatan Bahasa (0.0 - 100.0)
-  final double globalVirality;
-  final double globalPrestige;
-  final double globalDominance;
+  // 5 Pilar Kekuatan Bahasa (0.0 - 100.0)
+  final double globalVirality;   // 1. Daya Tarik Populer (Cultural Appeal)
+  final double globalPrestige;   // 2. Wibawa Akademik & Sains (Academic Prestige)
+  final double globalCommercial; // 3. Utilitas Ekonomi & Niaga (Commercial Utility)
+  final double globalPedagogy;   // 4. Kapasitas Pedagogis & Literasi (Pedagogical Capacity)
+  final double globalDominance;  // 5. Pengaruh Diplomatik & Hukum (Diplomatic Clout)
+
+  // Indeks Fragmentasi Dialek (0.0 - 100.0)
   final double globalDriftRisk;
 
   // Mekanik Dewan Politik Bangsa-Bangsa & Landmark Kawasan Makro
@@ -190,7 +175,7 @@ class GameState {
   final int totalCoercionsUsed;
   final int rivalCounterAttacksFaced;
 
-  // Bahasa-bahasa pesaing yang "hidup" (berkembang & menyebar sendiri)
+  // Bahasa-bahasa pesaing yang "hidup"
   final RivalWorld? rivals;
 
   final List<Country> countries;
@@ -203,14 +188,15 @@ class GameState {
   final MapColorMode colorMode;
   final String? selectedCountryId;
 
-  // Auto-collect gelembung kuning (tren). Bisa di-on/off pemain.
   final bool autoCollectYellow;
 
-  // Pangkalan pemain: pusat (negara asal) + maksimal 3 cabang ekspansi.
   final String? playerHubId;
   final List<PlayerWing> playerWings;
   final int baseDisruptDays;
   final Map<String, int> wingRegionCooldown;
+
+  // Catatan delta teknologi yang diterapkan:
+  // id -> [virality, prestige, commercial, pedagogy, dominance, drift, threat]
   final Map<String, List<double>> techApplied;
 
   const GameState({
@@ -229,7 +215,9 @@ class GameState {
     this.globalThreat = 0.05,
     this.globalVirality = 10.0,
     this.globalPrestige = 6.0,
-    this.globalDominance = 2.0,
+    this.globalCommercial = 8.0,
+    this.globalPedagogy = 8.0,
+    this.globalDominance = 4.0,
     this.globalDriftRisk = 8.0,
     this.isCouncilUnlocked = false,
     this.activeResolution,
@@ -255,46 +243,22 @@ class GameState {
     this.techApplied = const {},
   });
 
-  /// Fase Perkembangan Ekosistem Bahasa berdasarkan jangkauan global & durasi kampanye.
-  /// Kompatibel baik dengan simpanan lama (tahun 1900+) maupun kampanye baru (2026+).
   GlobalizationPhase get globalizationPhase {
     final y = currentDate.year;
-    if (y < 2000) {
-      if (y < 1945) return GlobalizationPhase.regional;
-      if (y < 1985) return GlobalizationPhase.maritime;
-      return GlobalizationPhase.globalization;
-    }
-    final monthsSince2026 = (y - 2026) * 12 + (currentDate.month - 1);
-    final exposure = globalExposureProgress;
-
-    if (monthsSince2026 >= 10 ||
-        exposure >= 0.35 ||
-        aiTranslationProgress >= 0.25) {
-      return GlobalizationPhase.siliconAi;
-    }
-    if (monthsSince2026 >= 5 || exposure >= 0.16 || isCouncilUnlocked) {
-      return GlobalizationPhase.globalization;
-    }
-    if (monthsSince2026 >= 2 ||
-        exposure >= 0.05 ||
-        infectedCountriesCount >= 4) {
-      return GlobalizationPhase.maritime;
-    }
-    return GlobalizationPhase.regional;
+    if (y < 1945) return GlobalizationPhase.regional;
+    if (y < 1985) return GlobalizationPhase.maritime;
+    if (y < 2015) return GlobalizationPhase.globalization;
+    return GlobalizationPhase.siliconAi;
   }
 
-  /// Warna identitas bahasa pemain.
   Color get playerColor => Color(playerColorValue);
 
-  /// Lencana ringkas Aksara + Fonologi untuk ditampilkan di HUD dan peta.
   String get identityBadge =>
       '${writingScript.badgeGlyph}·${phonologyStyle.waveBadge}';
 
-  /// Biaya Kampanye Media & Budaya (Alfabet Fonemis mendapat diskon menjadi 6 CIP).
   int get mediaExpeditionCost =>
       writingScript == WritingScript.phonemicAlphabet ? 6 : 8;
 
-  /// Biaya Kodifikasi & Kurikulum Baku (Aksara Logografis mendapat diskon menjadi 5 CIP).
   int get standardizeDialectCost =>
       writingScript == WritingScript.logographic ? 5 : 7;
 
@@ -302,6 +266,16 @@ class GameState {
     if (playerHubId != null) playerHubId!,
     ...playerWings.map((w) => w.countryId),
   };
+
+  /// Jumlah negara yang sudah meneken traktat minimal Izin Niaga & Media
+  int get treatyCountriesCount => countries
+      .where((c) => c.officialStatus != OfficialLanguageStatus.unrecognized)
+      .length;
+
+  /// Jumlah negara yang sudah menetapkan bahasa Anda sebagai Bahasa Ko-Resmi
+  int get coOfficialCountriesCount => countries
+      .where((c) => c.officialStatus == OfficialLanguageStatus.coOfficialState)
+      .length;
 
   int get totalGlobalPopulation =>
       countries.fold(0, (sum, c) => sum + c.totalPopulation);
@@ -359,130 +333,44 @@ class GameState {
     }
   }
 
-  int get tier1FluentCountriesCount => countries
-      .where((c) => c.isTier1Economy && c.deepFluencyRatio >= 0.40)
-      .length;
-
-  /// Evaluasi 4 jalur keberhasilan yang dapat ditempuh pemain.
-  List<VictoryPathStatus> evaluateVictoryPaths() {
-    final exp = globalExposureProgress;
-    final deep = globalHegemonyProgress;
-    final infCount = infectedCountriesCount;
-    final allies = councilAllyVotes;
-    final wonders = builtWondersCount;
-    final coerced = coercedCountriesCount;
-    final tier1Count = tier1FluentCountriesCount;
-    final p5Count = capturedSuperpowersCount;
-
-    // 1. Jalur Lingua Franca Bersama
-    final lfProg = ((exp / 0.70).clamp(0.0, 1.0) * 0.45 +
-        (deep / 0.42).clamp(0.0, 1.0) * 0.35 +
-        (infCount / 38.0).clamp(0.0, 1.0) * 0.20)
-        .clamp(0.0, 1.0);
-    final lfWon = exp >= 0.70 && deep >= 0.42 && infCount >= 38;
-
-    // 2. Jalur Konsensus Multilingual PBB
-    final multiPenalty = coerced > 0 ? 0.25 : 0.0;
-    final multiProg = (((allies / 30.0).clamp(0.0, 1.0) * 0.40 +
-        (wonders / 4.0).clamp(0.0, 1.0) * 0.30 +
-        (deep / 0.35).clamp(0.0, 1.0) * 0.30) -
-        multiPenalty)
-        .clamp(0.0, 1.0);
-    final multiWon =
-        allies >= 30 && wonders >= 4 && deep >= 0.35 && coerced == 0;
-
-    // 3. Jalur Standar Keilmuan & Digital
-    final sciProg = ((globalPrestige / 85.0).clamp(0.0, 1.0) * 0.35 +
-        (tier1Count / 10.0).clamp(0.0, 1.0) * 0.40 +
-        (deep / 0.38).clamp(0.0, 1.0) * 0.25)
-        .clamp(0.0, 1.0);
-    final sciWon = globalPrestige >= 85.0 && tier1Count >= 10 && deep >= 0.38;
-
-    // 4. Jalur Hegemoni Mandat & Adidaya
-    final hegByDeep = (deep / 0.65).clamp(0.0, 1.0);
-    final hegByP5 = ((p5Count / 4.0).clamp(0.0, 1.0) * 0.6 +
-        (deep / 0.40).clamp(0.0, 1.0) * 0.4)
-        .clamp(0.0, 1.0);
-    final hegProg = hegByDeep > hegByP5 ? hegByDeep : hegByP5;
-    final hegWon = deep >= 0.65 || (p5Count >= 4 && deep >= 0.40);
-
-    return [
-      VictoryPathStatus(
-        id: 'lingua_franca',
-        title: 'Jembatan Lingua Franca Bersama',
-        subtitle:
-        'Menjadi sarana komunikasi lintas negara di pelabuhan, pasar, dan perjalanan dunia.',
-        requirementText:
-        'Jangkauan ${(exp * 100).toStringAsFixed(0)}%/70% • Kemahiran ${(deep * 100).toStringAsFixed(0)}%/42% • Negara $infCount/38',
-        progress: lfProg,
-        isAchieved: lfWon,
-      ),
-      VictoryPathStatus(
-        id: 'multilingual_consensus',
-        title: 'Kesepakatan Multilingual PBB',
-        subtitle:
-        'Berkembang lewat diplomasi parlemen dan lembaga budaya tanpa memaksakan penghapusan bahasa lokal.',
-        requirementText:
-        'Sekutu PBB $allies/30 • Lembaga $wonders/4 • Kemahiran ${(deep * 100).toStringAsFixed(0)}%/35% • Tanpa Koersi ($coerced)',
-        progress: multiProg,
-        isAchieved: multiWon,
-      ),
-      VictoryPathStatus(
-        id: 'scientific_standard',
-        title: 'Pilar Keilmuan & Standar Digital',
-        subtitle:
-        'Menjadi bahasa rujukan universitas, publikasi ilmiah, dan kode perangkat lunak di negara-negara maju.',
-        requirementText:
-        'Wibawa ${globalPrestige.round()}/85 • Negara Maju Tier-1 $tier1Count/10 • Kemahiran ${(deep * 100).toStringAsFixed(0)}%/38%',
-        progress: sciProg,
-        isAchieved: sciWon,
-      ),
-      VictoryPathStatus(
-        id: 'hegemony',
-        title: 'Hegemoni Institusional & Adidaya',
-        subtitle:
-        'Menguasai pusat-pusat kekuatan geopolitik (P5) atau mencapai mayoritas kemahiran dunia.',
-        requirementText:
-        'Kursi P5 $p5Count/4 (dgn Kemahiran 40%) ATAU Kemahiran Dunia ${(deep * 100).toStringAsFixed(0)}%/65%',
-        progress: hegProg,
-        isAchieved: hegWon,
-      ),
-    ];
-  }
-
-  bool get isAnyVictoryAchieved =>
-      evaluateVictoryPaths().any((p) => p.isAchieved);
-
   (String title, String subtitle) evaluateLeadershipEpitaph() {
     if (status == GameStatus.defeat) {
       if (aiTranslationProgress >= 1.0) {
         return (
-        'Tergantikan Mesin Penerjemah',
-        'Masyarakat dunia memilih bergantung pada terjemahan instan AI ketimbang mempelajari bahasa pengantar bersama.',
+        'Relik Era Pra-Silikon',
+        'Bahasa yang indah, namun terlambat membendung gelombang penerjemah saraf tiruan.',
         );
       }
       return (
-      'Komunitas yang Meredup',
-      'Bahasa kehilangan ruang hidup di sekolah, pasar, dan media sebelum sempat berakar lintas generasi.',
+      'Dialek yang Terlupakan',
+      'Terkikis oleh benteng purisme lokal sebelum sempat berakar di panggung dunia.',
       );
-    }
-
-    final paths = evaluateVictoryPaths();
-    final achieved = paths.where((p) => p.isAchieved).toList();
-    if (achieved.isNotEmpty) {
-      return (achieved.first.title, achieved.first.subtitle);
     }
 
     if (totalCoercionsUsed >= 3 ||
         doctrine == LanguageDoctrine.imperialDecree) {
       return (
-      'Kanselir Mandat Tunggal',
-      'Menetapkan bahasa resmi dunia melalui dekrit hukum dan kewajiban birokrasi, meski menyisakan ketegangan identitas lokal.',
+      'Kanselir Hegemoni Besi',
+      'Menyatukan lidah dunia melalui dekrit tegas, supremasi hukum, dan asimilasi tanpa kompromi.',
+      );
+    }
+    if (coOfficialCountriesCount >= 8 ||
+        builtWondersCount >= 3 ||
+        councilAllyVotes >= 25) {
+      return (
+      'Arsitek Harmoni Kosmopolit',
+      'Menaklukkan hati bangsa-bangsa lewat traktat ko-resmi, kemegahan budaya, dan koeksistensi damai.',
+      );
+    }
+    if (doctrine == LanguageDoctrine.technocratic || globalPrestige >= 80) {
+      return (
+      'Mahaguru Akademia & Silikon',
+      'Menjadikan bahasa baru sebagai fondasi kode komputer, jurnal sains, dan peradaban masa depan.',
       );
     }
     return (
-    'Jembatan Lingua Franca Dunia',
-    'Menghubungkan pelabuhan, pasar, dan komunitas lintas benua sebagai bahasa komunikasi bersama umat manusia.',
+    'Nakhoda Lingua Franca Global',
+    'Mengalirkan bahasa lintas samudra dan benua hingga menjadi jembatan komunikasi umat manusia.',
     );
   }
 
@@ -537,14 +425,14 @@ class GameState {
     }
 
     if (unlockedTechIds.contains('ling_slang_flexibility')) {
-      basePhrase = '$basePhrase [ragam-pasar: akrab/luwes]';
+      basePhrase = '$basePhrase [niaga-pasar]';
     }
     if (unlockedTechIds.contains('inst_school_mandate') ||
         coercedCountriesCount > 0) {
-      basePhrase = '[KURIKULUM-WAJIB] $basePhrase!';
+      basePhrase = '[KURIKULUM-RESMI] $basePhrase!';
     }
     if (unlockedTechIds.contains('inst_code_llm_corpus')) {
-      basePhrase = 'std::lang("$languageName") => { $basePhrase }';
+      basePhrase = 'sys.lang("$languageName") => { $basePhrase }';
     }
     return basePhrase;
   }
@@ -565,6 +453,8 @@ class GameState {
     double? globalThreat,
     double? globalVirality,
     double? globalPrestige,
+    double? globalCommercial,
+    double? globalPedagogy,
     double? globalDominance,
     double? globalDriftRisk,
     bool? isCouncilUnlocked,
@@ -610,6 +500,8 @@ class GameState {
       globalThreat: globalThreat ?? this.globalThreat,
       globalVirality: globalVirality ?? this.globalVirality,
       globalPrestige: globalPrestige ?? this.globalPrestige,
+      globalCommercial: globalCommercial ?? this.globalCommercial,
+      globalPedagogy: globalPedagogy ?? this.globalPedagogy,
       globalDominance: globalDominance ?? this.globalDominance,
       globalDriftRisk: globalDriftRisk ?? this.globalDriftRisk,
       isCouncilUnlocked: isCouncilUnlocked ?? this.isCouncilUnlocked,

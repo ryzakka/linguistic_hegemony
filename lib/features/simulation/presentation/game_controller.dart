@@ -75,6 +75,7 @@ class GameController extends StateNotifier<GameState> {
         isBorderClosed: false,
         hasCulturalWonder: false,
         resistanceStage: 0,
+        officialStatus: OfficialLanguageStatus.unrecognized,
         isCoerced: false,
         undergroundResistance: 0.0,
         isLobbiedInCouncil: false,
@@ -88,64 +89,73 @@ class GameController extends StateNotifier<GameState> {
 
     int startCIP = diffProfile.startCIP;
     double startThreat = diffProfile.startThreat;
-    double startVirality = 12.0;
+    double startVirality = 10.0;
     double startPrestige = 6.0;
-    double startDominance = 2.0;
+    double startCommercial = 8.0;
+    double startPedagogy = 8.0;
+    double startDominance = 4.0;
     double startDrift = 10.0;
 
     switch (script) {
       case WritingScript.phonemicAlphabet:
         startVirality += 6.0;
+        startCommercial += 4.0;
         startDrift += 4.0;
         break;
       case WritingScript.abugidaSyllabary:
         startVirality += 3.0;
         startPrestige += 4.0;
+        startPedagogy += 4.0;
         break;
       case WritingScript.logographic:
         startPrestige += 8.0;
+        startPedagogy += 5.0;
         startDrift -= 8.0;
-        startVirality -= 3.0;
+        startVirality -= 2.0;
         break;
     }
 
     switch (phonology) {
       case PhonologyStyle.analyticIsolating:
         startVirality += 5.0;
-        startDominance += 2.0;
+        startCommercial += 4.0;
         break;
       case PhonologyStyle.harmonicAgglutinative:
         startPrestige += 5.0;
+        startPedagogy += 5.0;
         startDrift -= 5.0;
         break;
       case PhonologyStyle.tonalMelodic:
         startDominance += 6.0;
         startPrestige += 3.0;
-        startVirality -= 2.0;
+        startPedagogy += 3.0;
         break;
     }
 
     switch (doctrine) {
       case LanguageDoctrine.tradePidgin:
-        startVirality += 8.0;
-        startDrift += 12.0;
+        startVirality += 6.0;
+        startCommercial += 12.0;
+        startDrift += 10.0;
         break;
       case LanguageDoctrine.sacredLiturgical:
         startPrestige += 8.0;
-        startDominance += 6.0;
+        startPedagogy += 8.0;
+        startDominance += 4.0;
         break;
       case LanguageDoctrine.popSlang:
-        startVirality += 12.0;
-        startDrift += 16.0;
+        startVirality += 14.0;
+        startDrift += 14.0;
         break;
       case LanguageDoctrine.technocratic:
         startPrestige += 10.0;
-        startDominance += 4.0;
+        startCommercial += 6.0;
+        startPedagogy += 6.0;
         break;
       case LanguageDoctrine.imperialDecree:
         startCIP += 10;
         startDominance += 16.0;
-        startThreat += 0.18;
+        startThreat += 0.16;
         break;
     }
 
@@ -164,13 +174,15 @@ class GameController extends StateNotifier<GameState> {
       globalThreat: startThreat.clamp(0.0, 1.0),
       globalVirality: startVirality.clamp(2.0, 100.0),
       globalPrestige: startPrestige.clamp(1.0, 100.0),
+      globalCommercial: startCommercial.clamp(1.0, 100.0),
+      globalPedagogy: startPedagogy.clamp(1.0, 100.0),
       globalDominance: startDominance.clamp(0.0, 100.0),
       globalDriftRisk: startDrift.clamp(0.0, 100.0),
       isCouncilUnlocked: false,
       activeResolution: null,
       macroWonders: initialMacroWonders,
       chronicleLog: [
-        '1900-01-01: Komunitas awal $languageName dicetuskan pada Era Regional (${script.title} • ${phonology.title}).'
+        '1900-01-01: Konsorsium awal $languageName didirikan pada Era Regional (${script.title} • ${phonology.title}).'
       ],
       currentDate: DateTime(1900, 1, 1),
       rivals: freshRivals,
@@ -190,7 +202,8 @@ class GameController extends StateNotifier<GameState> {
       activeDilemma: null,
       newsFeed: [
         NewsItem(
-          title: 'Tahun 1900 (Era Regional). Buka Stasiun, Pelabuhan & Bandara di Pohon Teknologi (CIP) untuk menyebar keluar!',
+          title:
+          'Tahun 1900 (Era Regional). Ketuk negara markas utama Anda, lalu buka Jaringan Stasiun/Pelabuhan/Bandara di Pohon Kebijakan!',
           countryName: 'Dewan Strategi',
           timestamp: DateTime(1900, 1, 1),
           headlineColor: Color(playerColorValue),
@@ -236,11 +249,13 @@ class GameController extends StateNotifier<GameState> {
 
     final updatedCountries = state.countries.map((c) {
       if (c.id == countryId) {
+        // Negara titik mula langsung memiliki status Kurikulum Sekolah Pilihan
         return c.copyWith(
           passiveLearners: startPassive,
           fluentSpeakers: 1800,
           nativeSpeakers: startNative,
           netDailyChange: startPassive + 1800 + startNative,
+          officialStatus: OfficialLanguageStatus.electiveCurriculum,
         );
       }
       return c;
@@ -259,7 +274,8 @@ class GameController extends StateNotifier<GameState> {
     );
 
     final logUpdate = List<String>.from(state.chronicleLog)
-      ..add('${state.currentDate.toString().split(' ')[0]}: Titik mula diresmikan di ${origin.name}.');
+      ..add(
+          '${state.currentDate.toString().split(' ')[0]}: Markas utama diresmikan di ${origin.name}.');
 
     state = state.copyWith(
       countries: updatedCountries,
@@ -272,13 +288,14 @@ class GameController extends StateNotifier<GameState> {
     );
 
     _pushNews(
-      'Komunitas perdana ${state.languageName} berdiri di ${origin.name}! Buka Stasiun/Pelabuhan/Bandara di menu CIP (Tab Institusi) agar bisa menular ke negara lain.',
+      'Markas utama ${state.languageName} berdiri di ${origin.name}! Buka Jaringan Kereta/Pelabuhan di menu CIP (Tab Jaringan & Media) untuk menjangkau negara tetangga.',
       origin.name,
       state.playerColor,
     );
     _startSimulation();
   }
 
+  /// Menerapkan efek sebuah simpul kebijakan pada ke-5 Pilar & 2 Indeks Risiko.
   void applyTechNode(TechNode node) {
     final mult = DoctrineBalance.of(state.doctrine).techThreatMult;
 
@@ -286,6 +303,12 @@ class GameController extends StateNotifier<GameState> {
         .clamp(2.0, 100.0)
         .toDouble();
     final np = (state.globalPrestige + node.prestigeBoost)
+        .clamp(1.0, 100.0)
+        .toDouble();
+    final nc = (state.globalCommercial + node.commercialPoints)
+        .clamp(1.0, 100.0)
+        .toDouble();
+    final nped = (state.globalPedagogy + node.pedagogyPoints)
         .clamp(1.0, 100.0)
         .toDouble();
     final nd = (state.globalDominance + node.dominancePoints)
@@ -301,6 +324,8 @@ class GameController extends StateNotifier<GameState> {
     final applied = <double>[
       nv - state.globalVirality,
       np - state.globalPrestige,
+      nc - state.globalCommercial,
+      nped - state.globalPedagogy,
       nd - state.globalDominance,
       ndr - state.globalDriftRisk,
       nt - state.globalThreat,
@@ -309,6 +334,8 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(
       globalVirality: nv,
       globalPrestige: np,
+      globalCommercial: nc,
+      globalPedagogy: nped,
       globalDominance: nd,
       globalDriftRisk: ndr,
       globalThreat: nt,
@@ -317,7 +344,33 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void revertTechNode(TechNode node) {
-    final applied = state.techApplied[node.id] ??
+    final applied = state.techApplied[node.id];
+    final rest = Map<String, List<double>>.from(state.techApplied)
+      ..remove(node.id);
+
+    if (applied != null && applied.length >= 7) {
+      state = state.copyWith(
+        globalVirality:
+        (state.globalVirality - applied[0]).clamp(2.0, 100.0).toDouble(),
+        globalPrestige:
+        (state.globalPrestige - applied[1]).clamp(1.0, 100.0).toDouble(),
+        globalCommercial:
+        (state.globalCommercial - applied[2]).clamp(1.0, 100.0).toDouble(),
+        globalPedagogy:
+        (state.globalPedagogy - applied[3]).clamp(1.0, 100.0).toDouble(),
+        globalDominance:
+        (state.globalDominance - applied[4]).clamp(0.0, 100.0).toDouble(),
+        globalDriftRisk:
+        (state.globalDriftRisk - applied[5]).clamp(0.0, 100.0).toDouble(),
+        globalThreat:
+        (state.globalThreat - applied[6]).clamp(0.0, 1.0).toDouble(),
+        techApplied: rest,
+      );
+      return;
+    }
+
+    // Cadangan kompatibilitas simpanan lama (5 elemen)
+    final leg = applied ??
         <double>[
           node.viralityPoints,
           node.prestigeBoost,
@@ -325,26 +378,204 @@ class GameController extends StateNotifier<GameState> {
           node.driftDelta,
           node.threatDelta,
         ];
-    final rest = Map<String, List<double>>.from(state.techApplied)
-      ..remove(node.id);
-
     state = state.copyWith(
       globalVirality:
-      (state.globalVirality - applied[0]).clamp(2.0, 100.0).toDouble(),
+      (state.globalVirality - leg[0]).clamp(2.0, 100.0).toDouble(),
       globalPrestige:
-      (state.globalPrestige - applied[1]).clamp(1.0, 100.0).toDouble(),
+      (state.globalPrestige - leg[1]).clamp(1.0, 100.0).toDouble(),
+      globalCommercial: (state.globalCommercial - node.commercialPoints)
+          .clamp(1.0, 100.0)
+          .toDouble(),
+      globalPedagogy: (state.globalPedagogy - node.pedagogyPoints)
+          .clamp(1.0, 100.0)
+          .toDouble(),
       globalDominance:
-      (state.globalDominance - applied[2]).clamp(0.0, 100.0).toDouble(),
+      (state.globalDominance - leg[2]).clamp(0.0, 100.0).toDouble(),
       globalDriftRisk:
-      (state.globalDriftRisk - applied[3]).clamp(0.0, 100.0).toDouble(),
-      globalThreat:
-      (state.globalThreat - applied[4]).clamp(0.0, 1.0).toDouble(),
+      (state.globalDriftRisk - leg[3]).clamp(0.0, 100.0).toDouble(),
+      globalThreat: (state.globalThreat - leg[4]).clamp(0.0, 1.0).toDouble(),
       techApplied: rest,
     );
   }
 
   void refundPoints(int amount) {
     state = state.copyWith(culturalPoints: state.culturalPoints + amount);
+  }
+
+  // ── SISTEM PENINGKATAN JENJANG TRAKTAT RESMI NEGARA ─────────────────────
+
+  /// Memeriksa syarat & biaya untuk meningkatkan Status Politik Resmi bahasa
+  /// Anda di suatu negara (Asing -> Izin Niaga -> Kurikulum -> Ko-Resmi).
+  ({bool ok, int cost, String reason}) checkTreatyUpgrade(String countryId) {
+    final idx = state.countries.indexWhere((c) => c.id == countryId);
+    if (idx == -1) {
+      return (ok: false, cost: 0, reason: 'Negara tidak ditemukan');
+    }
+    final c = state.countries[idx];
+    final hasDiscount =
+    _unlockedTechIds().contains('soc_heritage_coexistence');
+    final disc = hasDiscount ? 2 : 0;
+
+    if (c.isBorderClosed || c.hasCrisis) {
+      return (
+      ok: false,
+      cost: 0,
+      reason: 'Selesaikan krisis / blokade perbatasan terlebih dahulu'
+      );
+    }
+
+    switch (c.officialStatus) {
+      case OfficialLanguageStatus.unrecognized:
+        final cost = max(3, 6 - disc);
+        if (c.totalSpeakers == 0) {
+          return (
+          ok: false,
+          cost: cost,
+          reason: 'Butuh komunitas simpatisan awal di negara ini'
+          );
+        }
+        if (state.globalCommercial < 12.0 && state.globalVirality < 16.0) {
+          return (
+          ok: false,
+          cost: cost,
+          reason: 'Butuh Pilar Niaga >= 12 atau Daya Tarik >= 16'
+          );
+        }
+        if (state.culturalPoints < cost) {
+          return (ok: false, cost: cost, reason: 'CIP kurang (butuh $cost CIP)');
+        }
+        return (
+        ok: true,
+        cost: cost,
+        reason:
+        'Buka atap adopsi 42%, izin siaran & dividen niaga berkala'
+        );
+
+      case OfficialLanguageStatus.commercialAccess:
+        final cost = max(5, 10 - disc);
+        if (c.adoptionRatio < 0.08) {
+          return (
+          ok: false,
+          cost: cost,
+          reason:
+          'Adopsi warga ${(c.adoptionRatio * 100).toStringAsFixed(1)}% (butuh >= 8%)'
+          );
+        }
+        if (state.globalPedagogy < 20.0 || state.globalPrestige < 16.0) {
+          return (
+          ok: false,
+          cost: cost,
+          reason:
+          'Butuh Kapasitas Pedagogis >= 20 & Wibawa Akademik >= 16'
+          );
+        }
+        if (state.culturalPoints < cost) {
+          return (ok: false, cost: cost, reason: 'CIP kurang (butuh $cost CIP)');
+        }
+        return (
+        ok: true,
+        cost: cost,
+        reason:
+        'Buka atap adopsi 78% & gandakan laju cetak Komunitas Fasih'
+        );
+
+      case OfficialLanguageStatus.electiveCurriculum:
+        final cost = max(8, 15 - disc);
+        if (c.deepFluencyRatio < 0.18) {
+          return (
+          ok: false,
+          cost: cost,
+          reason:
+          'Kefasihan ${(c.deepFluencyRatio * 100).toStringAsFixed(1)}% (butuh >= 18%)'
+          );
+        }
+        if (state.globalDominance < 26.0 || state.globalPrestige < 30.0) {
+          return (
+          ok: false,
+          cost: cost,
+          reason: 'Butuh Pengaruh Diplomasi >= 26 & Akademik >= 30'
+          );
+        }
+        if (state.culturalPoints < cost) {
+          return (ok: false, cost: cost, reason: 'CIP kurang (butuh $cost CIP)');
+        }
+        return (
+        ok: true,
+        cost: cost,
+        reason:
+        'Buka atap 100%, generasi Penutur Asli (L1) & Sekutu Tetap PBB!'
+        );
+
+      case OfficialLanguageStatus.coOfficialState:
+        return (
+        ok: false,
+        cost: 0,
+        reason: 'Telah mencapai status tertinggi (Bahasa Ko-Resmi Negara)'
+        );
+    }
+  }
+
+  bool advanceOfficialStatus(String countryId) {
+    final check = checkTreatyUpgrade(countryId);
+    if (!check.ok) return false;
+    if (!spendPoints(check.cost)) return false;
+
+    final target = state.countries.firstWhere((c) => c.id == countryId);
+    final nextStatus = switch (target.officialStatus) {
+      OfficialLanguageStatus.unrecognized =>
+      OfficialLanguageStatus.commercialAccess,
+      OfficialLanguageStatus.commercialAccess =>
+      OfficialLanguageStatus.electiveCurriculum,
+      OfficialLanguageStatus.electiveCurriculum =>
+      OfficialLanguageStatus.coOfficialState,
+      OfficialLanguageStatus.coOfficialState =>
+      OfficialLanguageStatus.coOfficialState,
+    };
+
+    final updated = state.countries.map((c) {
+      if (c.id != countryId) return c;
+      final promotedFluent =
+      nextStatus == OfficialLanguageStatus.electiveCurriculum
+          ? (c.passiveLearners * 0.15).round()
+          : 0;
+      final promotedNative =
+      nextStatus == OfficialLanguageStatus.coOfficialState
+          ? (c.fluentSpeakers * 0.18).round()
+          : 0;
+      return c.copyWith(
+        officialStatus: nextStatus,
+        passiveLearners: max(0, c.passiveLearners - promotedFluent),
+        fluentSpeakers:
+        max(0, c.fluentSpeakers + promotedFluent - promotedNative),
+        nativeSpeakers: c.nativeSpeakers + promotedNative,
+        culturalOpenness: (c.culturalOpenness + 0.08).clamp(0.05, 1.0),
+        linguisticPride: (c.linguisticPride - 0.08).clamp(0.05, 1.0),
+        isLobbiedInCouncil:
+        nextStatus == OfficialLanguageStatus.coOfficialState
+            ? true
+            : c.isLobbiedInCouncil,
+      );
+    }).toList();
+
+    final prestigeGain =
+    nextStatus == OfficialLanguageStatus.coOfficialState ? 3.5 : 1.5;
+    final log = List<String>.from(state.chronicleLog)
+      ..add(
+          '${state.currentDate.toString().split(' ')[0]}: ${target.name} mengesahkan status "${nextStatus.label}".');
+
+    state = state.copyWith(
+      countries: updated,
+      globalPrestige: (state.globalPrestige + prestigeGain).clamp(1.0, 100.0),
+      chronicleLog: log,
+    );
+
+    _pushNews(
+      'TRAKTAT NEGARA: Pemerintah ${target.name} meratifikasi status "${nextStatus.label}" bagi ${state.languageName}!',
+      target.name,
+      state.playerColor,
+    );
+    saveNow();
+    return true;
   }
 
   bool buildMacroRegionalWonder(String macroRegionName) {
@@ -400,7 +631,8 @@ class GameController extends StateNotifier<GameState> {
     final prestigeGain = macroRegionName == 'Benua Amerika' ? 10.0 : 8.0;
 
     final logUpdate = List<String>.from(state.chronicleLog)
-      ..add('${state.currentDate.toString().split(' ')[0]}: Landmark "${wonder.title}" diresmikan.');
+      ..add(
+          '${state.currentDate.toString().split(' ')[0]}: Landmark "${wonder.title}" diresmikan.');
 
     state = state.copyWith(
       macroWonders: updatedWonders,
@@ -410,7 +642,10 @@ class GameController extends StateNotifier<GameState> {
       chronicleLog: logUpdate,
     );
 
-    _pushNews('LANDMARK REGIONAL DIRESMIKAN: "${wonder.title}" berdiri megah di $macroRegionName!', macroRegionName, Colors.amberAccent);
+    _pushNews(
+        'LANDMARK REGIONAL DIRESMIKAN: "${wonder.title}" berdiri megah di $macroRegionName!',
+        macroRegionName,
+        Colors.amberAccent);
     return true;
   }
 
@@ -431,7 +666,10 @@ class GameController extends StateNotifier<GameState> {
     }).toList();
 
     state = state.copyWith(countries: updated);
-    _pushNews('Delegasi ${target.name} resmi beralih mendukung kaukus ${state.languageName} di Dewan Politik!', target.name, Colors.greenAccent);
+    _pushNews(
+        'Delegasi ${target.name} resmi beralih mendukung kaukus ${state.languageName} di Dewan Politik!',
+        target.name,
+        Colors.greenAccent);
     return true;
   }
 
@@ -526,9 +764,20 @@ class GameController extends StateNotifier<GameState> {
     return true;
   }
 
+  int get effectiveResolveCrisisCost =>
+      _unlockedTechIds().contains('soc_heritage_coexistence') ? 4 : 6;
+
+  int get effectiveLobbyCost {
+    final base = DoctrineBalance.of(state.doctrine).lobbyCost;
+    return _unlockedTechIds().contains('soc_heritage_coexistence')
+        ? max(3, base - 2)
+        : base;
+  }
+
   bool resolveCountryCrisis(String countryId) {
     final target = state.countries.firstWhere((c) => c.id == countryId);
-    if (!target.hasCrisis || !spendPoints(6)) return false;
+    final cost = effectiveResolveCrisisCost;
+    if (!target.hasCrisis || !spendPoints(cost)) return false;
 
     final updated = state.countries.map((c) {
       if (c.id == countryId) {
@@ -550,7 +799,10 @@ class GameController extends StateNotifier<GameState> {
       countries: updated,
       globalPrestige: (state.globalPrestige + 1.2).clamp(0.0, 100.0),
     );
-    _pushNews('Satuan tugas meredam ${target.activeCrisis.title} di ${target.name}!', target.name, Colors.greenAccent);
+    _pushNews(
+        'Satuan tugas meredam ${target.activeCrisis.title} di ${target.name}!',
+        target.name,
+        Colors.greenAccent);
     return true;
   }
 
@@ -592,9 +844,13 @@ class GameController extends StateNotifier<GameState> {
     final c = state.countries[idx];
     if (c.isBorderClosed) return 'Perbatasan tertutup (embargo)';
     if (c.hasDigitalFirewall && !_canPenetrateFirewall()) {
-      return 'Firewall digital: butuh Jaringan Fansub/VPN atau landmark Asia Timur';
+      return 'Firewall digital: butuh Komunitas Siber/VPN atau landmark Asia Timur';
     }
-    if (_adoptionRoom(c) <= 0) return 'Sudah mentok atap adopsi';
+    if (_adoptionRoom(c) <= 0) {
+      return c.officialStatus != OfficialLanguageStatus.coOfficialState
+          ? 'Mentok batas status "${c.officialStatus.shortBadge}": tingkatkan Traktat Negara!'
+          : 'Sudah mencapai batas adopsi penuh';
+    }
     return null;
   }
 
@@ -614,6 +870,9 @@ class GameController extends StateNotifier<GameState> {
       if (c.id == countryId) {
         return c.copyWith(
           passiveLearners: c.passiveLearners + seed,
+          officialStatus: c.officialStatus == OfficialLanguageStatus.unrecognized
+              ? OfficialLanguageStatus.commercialAccess
+              : c.officialStatus,
           activeCampaignName: 'Ekspedisi Media',
           activeCampaignDays: 25,
         );
@@ -625,14 +884,16 @@ class GameController extends StateNotifier<GameState> {
       countries: updated,
       globalThreat: (state.globalThreat + 0.025).clamp(0.0, 1.0),
     );
-    _pushNews('Kampanye "Ekspedisi Media" dimulai di ${target.name}!',
-        target.name, state.playerColor);
+    _pushNews(
+        'Ekspedisi Budaya & Media membuka akses siaran di ${target.name}!',
+        target.name,
+        state.playerColor);
     return true;
   }
 
   bool lobbyCountryGovernment(String countryId) {
     final target = state.countries.firstWhere((c) => c.id == countryId);
-    final cost = DoctrineBalance.of(state.doctrine).lobbyCost;
+    final cost = effectiveLobbyCost;
     if (target.isCampaignRunning || !spendPoints(cost)) return false;
 
     final prideDrop =
@@ -662,7 +923,8 @@ class GameController extends StateNotifier<GameState> {
       globalThreat: (state.globalThreat - 0.035).clamp(0.0, 1.0),
       globalPrestige: (state.globalPrestige + 1.5).clamp(0.0, 100.0),
     );
-    _pushNews('Diplomasi Parlemen membuka blokade di ${target.name}!', target.name, Colors.greenAccent);
+    _pushNews('Diplomasi Parlemen membuka blokade di ${target.name}!',
+        target.name, Colors.greenAccent);
     return true;
   }
 
@@ -691,7 +953,8 @@ class GameController extends StateNotifier<GameState> {
       globalPrestige: (state.globalPrestige + 1.2).clamp(0.0, 100.0),
       globalDriftRisk: (state.globalDriftRisk - 2.0).clamp(0.0, 100.0),
     );
-    _pushNews('Sertifikasi Baku aktif mendidik penutur fasih di ${target.name}!', target.name, Colors.amberAccent);
+    _pushNews('Sertifikasi Baku aktif mendidik komunitas fasih di ${target.name}!',
+        target.name, Colors.amberAccent);
     return true;
   }
 
@@ -703,7 +966,7 @@ class GameController extends StateNotifier<GameState> {
     final updated = state.countries.map((c) {
       if (c.id == countryId) {
         return c.copyWith(
-          activeCampaignName: 'Infiltrasi Server AI',
+          activeCampaignName: 'Audit Lisensi Korpus AI',
           activeCampaignDays: 35,
         );
       }
@@ -715,7 +978,10 @@ class GameController extends StateNotifier<GameState> {
       aiTranslationProgress: nextAi,
       globalThreat: (state.globalThreat + 0.05).clamp(0.0, 1.0),
     );
-    _pushNews('Operasi siber menghambat jaringan AI Translator di ${target.name}!', target.name, Colors.orangeAccent);
+    _pushNews(
+        'Gugatan hak cipta korpus menghambat pelatihan AI Translator di ${target.name}!',
+        target.name,
+        Colors.orangeAccent);
     return true;
   }
 
@@ -888,17 +1154,19 @@ class GameController extends StateNotifier<GameState> {
     daysElapsed++;
     final diff = DifficultyProfile.of(state.difficulty);
     final prevPhase = state.globalizationPhase;
-    // Setiap tick memajukan kalender sebesar 15 hari (~24 tick = 1 tahun sejarah)
     final nextDate = state.currentDate.add(const Duration(days: 15));
 
     final unlockedTechs =
     _ref.read(techTreeProvider).where((n) => n.isUnlocked).toList();
     final unlockedIds = unlockedTechs.map((t) => t.id).toSet();
 
-    // Status pembukaan 3 gerbang transit di Pohon Teknologi (Tab Institusi)
-    final hasLandTransitTech = unlockedIds.contains('inst_diaspora_hubs');
-    final hasSeaTransitTech = unlockedIds.contains('inst_trade_contracts');
-    final hasAirTransitTech = unlockedIds.contains('inst_aviation_protocol');
+    final hasLandTransitTech = unlockedIds.contains('vec_rail_telegraph');
+    final hasSeaTransitTech = unlockedIds.contains('vec_maritime_shipping');
+    final hasAirTransitTech = unlockedIds.contains('vec_commercial_aviation');
+    final hasLoanwordMatrix = unlockedIds.contains('ling_loanword_matrix');
+    final hasMaritimeLaw = unlockedIds.contains('inst_maritime_law');
+    final hasCentralBank = unlockedIds.contains('inst_central_bank');
+    final hasSchoolMandate = unlockedIds.contains('inst_school_mandate');
 
     double opennessBuff = 0.0;
     double prideReductionBuff = 0.0;
@@ -931,14 +1199,17 @@ class GameController extends StateNotifier<GameState> {
 
     final viralityNorm = (state.globalVirality / 100.0).clamp(0.05, 1.0);
     final prestigeNorm = (state.globalPrestige / 100.0).clamp(0.02, 1.0);
+    final commercialNorm = (state.globalCommercial / 100.0).clamp(0.02, 1.0);
+    final pedagogyNorm = (state.globalPedagogy / 100.0).clamp(0.02, 1.0);
+    final dominanceNorm = (state.globalDominance / 100.0).clamp(0.0, 1.0);
+    final driftNorm = (state.globalDriftRisk / 100.0).clamp(0.0, 1.0);
+
     final doc = DoctrineBalance.of(state.doctrine);
     final scriptTier1Bonus =
     state.writingScript == WritingScript.logographic ? -8.0 : 0.0;
     final tier1Gate =
     max(8.0, diff.tier1PrestigeGate + doc.tier1GateBonus + scriptTier1Bonus);
     final hasUnTreaty = unlockedIds.contains('inst_un_treaty');
-    final dominanceNorm = (state.globalDominance / 100.0).clamp(0.0, 1.0);
-    final driftNorm = (state.globalDriftRisk / 100.0).clamp(0.0, 1.0);
 
     final Map<String, int> incomingLearners = {};
     final List<TransmissionArc> newArcs = [];
@@ -956,7 +1227,7 @@ class GameController extends StateNotifier<GameState> {
     }
     _lastTickAt = now;
 
-    // ── BAHASA PESAING YANG HIDUP (MENYEBAR SESUAI FASE GLOBALISASI) ──────
+    // ── BAHASA PESAING YANG HIDUP ──────────────────────────────────────────
     int counterAttacksToday = state.rivalCounterAttacksFaced;
     final RivalWorld rivalWorld0 =
         state.rivals ?? RivalWorld.initial(state.countries);
@@ -1031,7 +1302,7 @@ class GameController extends StateNotifier<GameState> {
         final rivalName =
             rivalRes.world.languages[ex.bloc]?.name ?? ex.bloc.label;
         _pushNews(
-          '$rivalName merambah ${to.name} - pesaing langsung ${state.languageName}!',
+          '$rivalName memperluas jaringan ke ${to.name}!',
           to.name,
           _blocNewsColor(ex.bloc),
         );
@@ -1060,15 +1331,16 @@ class GameController extends StateNotifier<GameState> {
             ? 1.18
             : 1.0;
 
-        double spreadChance =
-            (0.008 + viralityNorm * 0.038 + crossBorderBuff * 0.02) *
-                (0.15 + source.adoptionRatio) *
-                eurasiaLandBoost *
-                phonoLandBoost *
-                diff.spreadMult *
-                _playerBaseSpreadMult(source.id);
+        double spreadChance = (0.008 +
+            viralityNorm * 0.025 +
+            commercialNorm * 0.020 +
+            crossBorderBuff * 0.02) *
+            (0.15 + source.adoptionRatio) *
+            eurasiaLandBoost *
+            phonoLandBoost *
+            diff.spreadMult *
+            _playerBaseSpreadMult(source.id);
 
-        // 1. JALUR KERETA/DARAT: Wajib sudah membuka `inst_diaspora_hubs`
         if (hasLandTransitTech &&
             source.activeCrisis != RegionalCrisis.eurasianCorridorBlockade) {
           for (final neighborId in source.neighbors) {
@@ -1096,7 +1368,8 @@ class GameController extends StateNotifier<GameState> {
             (isPhonemic && target.digitalIndex >= 0.75) ? 1.25 : 1.0;
 
             if (_rng.nextDouble() < spreadChance * digitalScriptBoost) {
-              final transfer = max(120, (source.totalSpeakers * 0.0004).round());
+              final transfer =
+              max(120, (source.totalSpeakers * 0.0004).round());
               incomingLearners[target.id] =
                   (incomingLearners[target.id] ?? 0) + transfer;
 
@@ -1115,7 +1388,7 @@ class GameController extends StateNotifier<GameState> {
                   ),
                 );
                 _pushNews(
-                  'Jalur kereta/darat membawa penutur ${state.languageName} masuk ke ${target.name}!',
+                  'Pertukaran kereta & niaga darat membuka komunitas simpatisan ${state.languageName} di ${target.name}!',
                   target.name,
                   state.playerColor,
                 );
@@ -1124,13 +1397,12 @@ class GameController extends StateNotifier<GameState> {
           }
         }
 
-        // 2. JALUR PELABUHAN/LAUT: Wajib sudah membuka `inst_trade_contracts`
         if (hasSeaTransitTech &&
             source.hasMajorSeaport &&
             source.activeCrisis != RegionalCrisis.archipelagoPidginSplit &&
             source.adoptionRatio > 0.08 &&
             _rng.nextDouble() <
-                (0.008 + viralityNorm * 0.024) *
+                (0.008 + commercialNorm * 0.026) *
                     _playerBaseSpreadMult(source.id) *
                     doc.seaSpreadMult) {
           final seaports = state.countries
@@ -1147,7 +1419,8 @@ class GameController extends StateNotifier<GameState> {
                     dest.macroRegion == 'Eropa Barat & Utara');
             if ((!dest.hasDigitalFirewall || canPenetrateFirewall) &&
                 (!dest.isTier1Economy || destTier1Access)) {
-              incomingLearners[dest.id] = (incomingLearners[dest.id] ?? 0) + 250;
+              incomingLearners[dest.id] =
+                  (incomingLearners[dest.id] ?? 0) + 250;
               if (dest.totalSpeakers == 0) {
                 newArcs.add(
                   TransmissionArc(
@@ -1162,7 +1435,7 @@ class GameController extends StateNotifier<GameState> {
                   ),
                 );
                 _pushNews(
-                  'Armada niaga laut melabuhkan penutur ${state.languageName} di ${dest.name}!',
+                  'Kontrak pelabuhan & ekspedisi maritim memperkenalkan ${state.languageName} di ${dest.name}!',
                   dest.name,
                   state.playerColor,
                 );
@@ -1171,13 +1444,12 @@ class GameController extends StateNotifier<GameState> {
           }
         }
 
-        // 3. JALUR BANDARA/UDARA: Wajib sudah membuka `inst_aviation_protocol`
         final airScriptBoost = isPhonemic ? 1.20 : 1.0;
         if (hasAirTransitTech &&
             source.hasMajorAirport &&
             source.adoptionRatio > 0.12 &&
             _rng.nextDouble() <
-                (0.008 + viralityNorm * 0.025) *
+                (0.008 + viralityNorm * 0.015 + prestigeNorm * 0.015) *
                     airScriptBoost *
                     _playerBaseSpreadMult(source.id)) {
           final airports = state.countries
@@ -1191,7 +1463,8 @@ class GameController extends StateNotifier<GameState> {
                     dest.macroRegion == 'Eropa Barat & Utara');
             if ((!dest.hasDigitalFirewall || canPenetrateFirewall) &&
                 (!dest.isTier1Economy || destTier1Access)) {
-              incomingLearners[dest.id] = (incomingLearners[dest.id] ?? 0) + 320;
+              incomingLearners[dest.id] =
+                  (incomingLearners[dest.id] ?? 0) + 320;
               if (dest.totalSpeakers == 0) {
                 newArcs.add(
                   TransmissionArc(
@@ -1206,7 +1479,7 @@ class GameController extends StateNotifier<GameState> {
                   ),
                 );
                 _pushNews(
-                  'Penerbangan internasional membawa penutur ${state.languageName} ke ${dest.name}!',
+                  'Delegasi akademik & penerbangan internasional membuka komunitas ${state.languageName} di ${dest.name}!',
                   dest.name,
                   Colors.amberAccent,
                 );
@@ -1242,6 +1515,14 @@ class GameController extends StateNotifier<GameState> {
         ? 1.20
         : (state.writingScript == WritingScript.logographic ? 0.55 : 1.0);
 
+    // KETEGANGAN LINTAS-PILAR: Jika Daya Tarik + Niaga jauh melampaui Pedagogi,
+    // maka tekanan fragmentasi dialek meningkat!
+    final pedagDeficit = max(
+      0.0,
+      ((viralityNorm + commercialNorm) * 0.55) - pedagogyNorm,
+    );
+    final crossPillarDriftMult = 1.0 + pedagDeficit * 1.4;
+
     final Set<String> fatwaSpilloverIds = {};
     for (final c in state.countries) {
       if (c.activeCrisis == RegionalCrisis.classicalPurismFatwa) {
@@ -1262,11 +1543,26 @@ class GameController extends StateNotifier<GameState> {
       bool isCoerced = country.isCoerced;
       bool borderClosed = country.isBorderClosed;
       int stage = country.resistanceStage;
+      OfficialLanguageStatus officialStatus = country.officialStatus;
       RegionalCrisis crisis = country.activeCrisis;
       int crisisDays = country.crisisDaysRemaining;
       int campaignDays = country.activeCampaignDays;
       String? campaignName = country.activeCampaignName;
       int coerceCd = max(0, country.coercionCooldown - 1);
+
+      // Kemajuan organik status politik negara jika pilar pemain sangat kuat
+      if (!borderClosed && !country.hasCrisis) {
+        if (officialStatus == OfficialLanguageStatus.unrecognized &&
+            country.adoptionRatio >= 0.12 &&
+            state.globalCommercial >= 28.0) {
+          officialStatus = OfficialLanguageStatus.commercialAccess;
+        } else if (officialStatus == OfficialLanguageStatus.commercialAccess &&
+            country.deepFluencyRatio >= 0.22 &&
+            hasSchoolMandate &&
+            state.globalPedagogy >= 45.0) {
+          officialStatus = OfficialLanguageStatus.electiveCurriculum;
+        }
+      }
 
       if (fatwaSpilloverIds.contains(country.id) &&
           country.macroRegion == 'Timur Tengah & Afrika Utara') {
@@ -1462,17 +1758,21 @@ class GameController extends StateNotifier<GameState> {
           }
         }
 
-        final distance = LinguisticMatrix.calculateDistance(
+        final rawDistance = LinguisticMatrix.calculateDistance(
           state.playerFamily,
           country.nativeFamily,
         );
+        final distance = hasLoanwordMatrix && rawDistance > 1.0
+            ? max(1.0, rawDistance * 0.80)
+            : rawDistance;
 
         final effOpenness =
         (country.culturalOpenness + opennessBuff).clamp(0.05, 2.0);
         final effPride =
         (currentPride - prideReductionBuff).clamp(0.08, 0.98);
 
-        final rawCeiling = country.calculateAdoptionCeiling(
+        final updatedForCap = country.copyWith(officialStatus: officialStatus);
+        final rawCeiling = updatedForCap.calculateAdoptionCeiling(
           state.globalPrestige,
           hasTier1Tech,
           difficulty: state.difficulty,
@@ -1503,7 +1803,11 @@ class GameController extends StateNotifier<GameState> {
             ? 2.0
             : 1.0;
 
-        final viralityFactor = 0.4 + (viralityNorm * 1.6);
+        // Sinergi Daya Tarik Budaya + Utilitas Niaga (di negara ekonomi kuat)
+        final appealAndTradeFactor = 0.4 +
+            (viralityNorm * 1.25) +
+            (commercialNorm * country.economicPower * 0.65);
+
         double doctrineGrowth = phonoPassiveMult;
         if (country.adoptionRatio < doc.earlyGrowthBelow) {
           doctrineGrowth *= doc.earlyGrowthMult;
@@ -1515,7 +1819,12 @@ class GameController extends StateNotifier<GameState> {
           doctrineGrowth *= 1.15;
         }
         final growthRate =
-            ((effOpenness * 0.0065 * viralityFactor * growthDifficultyMult * subSaharaWonderBoost * doctrineGrowth) /
+            ((effOpenness *
+                0.0065 *
+                appealAndTradeFactor *
+                growthDifficultyMult *
+                subSaharaWonderBoost *
+                doctrineGrowth) /
                 (distance * (1.0 + effPride * 1.5))) *
                 ceilingRoom *
                 crisisGrowthPenalty *
@@ -1530,8 +1839,11 @@ class GameController extends StateNotifier<GameState> {
             decayDifficultyMult *
             phonoDecayMult *
             effPride *
-            (1.0 - (prestigeNorm * 0.45) - (retentionBuff * 0.45))
-                .clamp(0.12, 1.0);
+            (1.0 -
+                (prestigeNorm * 0.35) -
+                (pedagogyNorm * 0.20) -
+                (retentionBuff * 0.40))
+                .clamp(0.10, 1.0);
         if (country.hasCulturalWonder &&
             country.macroRegion == 'Asia Tenggara & Oseania') {
           decayRate *= 0.15;
@@ -1570,17 +1882,26 @@ class GameController extends StateNotifier<GameState> {
             ? 1.75
             : 1.0;
 
+        // Pengali konversi Fasih berdasarkan Status Politik Resmi Negara & Kapasitas Pedagogis
+        final statusFluencyMult = switch (officialStatus) {
+          OfficialLanguageStatus.unrecognized => 0.55,
+          OfficialLanguageStatus.commercialAccess => 1.0,
+          OfficialLanguageStatus.electiveCurriculum => 1.85,
+          OfficialLanguageStatus.coOfficialState => 2.50,
+        };
+
         final strikeFreeze =
         crisis == RegionalCrisis.bureaucraticStrike ? 0.0 : 1.0;
         final coercionBoost = isCoerced ? 2.4 : 1.0;
-        final toFluentRate = ((0.0007 + fluencyBuff * 0.003) *
+        final toFluentRate = ((0.0007 + fluencyBuff * 0.0028) *
             effOpenness *
             coercionBoost *
+            statusFluencyMult *
             southAsiaFluencyBoost *
             phonoFluentMult *
             scriptFluentMult *
             strikeFreeze *
-            (0.3 + prestigeNorm * 1.2)) /
+            (0.3 + prestigeNorm * 0.8 + pedagogyNorm * 0.9)) /
             (distance * (0.9 + effPride));
         final promotedFluent = min(
           currentPassive,
@@ -1592,8 +1913,16 @@ class GameController extends StateNotifier<GameState> {
             ? 1.85
             : 1.0;
 
+        // Kelahiran Penutur Asli (L1) membutuhkan Status Kurikulum/Ko-Resmi atau Koersi/Mandat
+        final statusNativeMult = switch (officialStatus) {
+          OfficialLanguageStatus.unrecognized => 0.15,
+          OfficialLanguageStatus.commercialAccess => 0.45,
+          OfficialLanguageStatus.electiveCurriculum => 1.35,
+          OfficialLanguageStatus.coOfficialState => 2.60,
+        };
+
         final toNativeRate = (0.0001 + (dominanceNorm * 0.0038)) *
-            (isCoerced ? 4.2 : 1.0) *
+            (isCoerced ? 4.2 : statusNativeMult) *
             americasNativeBoost *
             phonoNativeMult *
             (1.05 - effPride * 0.6);
@@ -1628,8 +1957,9 @@ class GameController extends StateNotifier<GameState> {
           final driftStep = 0.0008 *
               subSaharaDriftDamp *
               scriptDriftMult *
+              crossPillarDriftMult *
               (distance / 2.0) *
-              (0.4 + driftNorm * 2.2) *
+              (0.4 + driftNorm * 2.0) *
               (2.0 - country.socialCohesion) *
               (isCreoleCrisis ? 3.2 : 1.0);
           currentDrift = (currentDrift + driftStep).clamp(0.0, 1.0);
@@ -1640,13 +1970,14 @@ class GameController extends StateNotifier<GameState> {
             currentDrift = 0.35;
             prestigeDeltaToday -= 2.0;
             _pushNews(
-              'MUTASI KREOL: Bahasa di ${country.name} pecah menjadi dialek kreol terpisah!',
+              'FRAGMENTASI DIALEK: Bahasa di ${country.name} pecah menjadi dialek lokal terpisah!',
               country.name,
               Colors.purpleAccent,
             );
           }
         } else {
-          currentDrift = (currentDrift - 0.0008).clamp(0.0, 1.0);
+          currentDrift =
+              (currentDrift - 0.0008 * (1.0 + pedagogyNorm)).clamp(0.0, 1.0);
         }
       }
 
@@ -1663,6 +1994,7 @@ class GameController extends StateNotifier<GameState> {
           dialectDrift: currentDrift,
           isBorderClosed: borderClosed,
           resistanceStage: stage,
+          officialStatus: officialStatus,
           isCoerced: isCoerced,
           undergroundResistance: currentUnderground,
           activeCrisis: crisis,
@@ -1681,6 +2013,24 @@ class GameController extends StateNotifier<GameState> {
       ..clear()
       ..addAll(syncedCountries);
 
+    // Dividen Ekonomi & Niaga setiap 24 tick (~1 tahun sejarah)
+    if (daysElapsed % 24 == 0) {
+      final treatyCount = updatedCountries
+          .where((c) => c.officialStatus != OfficialLanguageStatus.unrecognized)
+          .length;
+      final tier1TreatyCount = updatedCountries
+          .where((c) =>
+      c.isTier1Economy &&
+          c.officialStatus != OfficialLanguageStatus.unrecognized)
+          .length;
+      int tradeDividend = (treatyCount ~/ 4);
+      if (hasMaritimeLaw && treatyCount >= 2) tradeDividend += 1;
+      if (hasCentralBank && tier1TreatyCount >= 2) tradeDividend += 2;
+      if (tradeDividend > 0) {
+        milestoneCIP += min(6, tradeDividend);
+      }
+    }
+
     final totalPop =
     updatedCountries.fold(0, (sum, c) => sum + c.totalPopulation);
     final totalDeep = updatedCountries.fold(
@@ -1698,7 +2048,6 @@ class GameController extends StateNotifier<GameState> {
     final highFluencyCountries =
         updatedCountries.where((c) => c.deepFluencyRatio >= 0.25).length;
 
-    // Dewan PBB terbuka saat memasuki Era Maritim (1945+) atau mencapai syarat paparan
     if (!councilUnlocked &&
         (nextDate.year >= 1945 ||
             expRatio >= 0.12 ||
@@ -1716,7 +2065,8 @@ class GameController extends StateNotifier<GameState> {
     double aiDeltaFromCouncil = 0.0;
 
     if (councilUnlocked) {
-      if (currentResolution == null && daysElapsed % diff.councilInterval == 0) {
+      if (currentResolution == null &&
+          daysElapsed % diff.councilInterval == 0) {
         currentResolution = _generateCouncilResolution();
       } else if (currentResolution != null) {
         final nextDays = currentResolution.daysUntilVote - 1;
@@ -1751,7 +2101,8 @@ class GameController extends StateNotifier<GameState> {
               if (c.getCouncilStance(state.globalThreat) ==
                   CouncilStance.hostile) {
                 updatedCountries[i] = c.copyWith(
-                  passiveLearners: (c.passiveLearners * (1.0 - diff.sanctionLoss)).round(),
+                  passiveLearners:
+                  (c.passiveLearners * (1.0 - diff.sanctionLoss)).round(),
                 );
               }
             }
@@ -1817,7 +2168,6 @@ class GameController extends StateNotifier<GameState> {
         doc.threatRiseMult;
     final updatedThreat = (state.globalThreat + threatRise).clamp(0.0, 1.0);
 
-    // Riset AI Translator baru mulai berjalan saat mendekati Era Globalisasi Akhir / Silikon
     final phonoAiMult =
     state.phonologyStyle == PhonologyStyle.harmonicAgglutinative
         ? 0.88
@@ -1907,8 +2257,7 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(
       countries: updatedCountries,
       rivals: rivalRes.world,
-      culturalPoints:
-      state.culturalPoints +
+      culturalPoints: state.culturalPoints +
           milestoneCIP +
           bonusCIPFromCouncil +
           ((diff.grantEveryDays > 0 && daysElapsed % diff.grantEveryDays == 0)
@@ -1931,7 +2280,6 @@ class GameController extends StateNotifier<GameState> {
       status: nextStatus,
     );
 
-    // Pengumuman pergantian Fase Sejarah Globalisasi
     final newPhase = state.globalizationPhase;
     if (newPhase != prevPhase) {
       final yearStr = nextDate.year.toString();
@@ -2014,20 +2362,21 @@ class GameController extends StateNotifier<GameState> {
                     label:
                     'Gunakan Jaringan Maritim Serumpun (Kunci Setup Awal)',
                     effectSummary:
-                    'GRATIS • +18% Keterbukaan, -25% Kreol & +3 Prestise di ${c.name}',
+                    'GRATIS • +18% Keterbukaan, -25% Dialek Liar & +3 Akademik di ${c.name}',
                     cipCost: 0,
                     opennessDelta: 0.18,
                     driftDelta: -0.25,
                     prestigeDelta: 3.0,
                     isTraitOption: true,
-                    traitBadge: state.playerFamily == LanguageFamily.austronesian
+                    traitBadge:
+                    state.playerFamily == LanguageFamily.austronesian
                         ? 'Kunci Rumpun Austronesia'
                         : 'Kunci Doktrin Pidgin Niaga',
                   ),
                 DilemmaOption(
                   label: 'Biayai Kamus Pelabuhan & Navigasi Baku (7 CIP)',
                   effectSummary:
-                  'Meredam perpecahan logat di ${c.name} (-20% Kreol, +20% Konversi Fasih)',
+                  'Meredam perpecahan logat di ${c.name} (-20% Dialek Liar, +20% Konversi Fasih)',
                   cipCost: 7,
                   opennessDelta: 0.12,
                   driftDelta: -0.20,
@@ -2118,7 +2467,8 @@ class GameController extends StateNotifier<GameState> {
               id: 'reg_south_asia_${c.id}',
               macroRegion: region,
               targetCountryId: c.id,
-              title: 'PETISI SERIKAT BIROKRASI & UJIAN NEGARA DI ${c.name.toUpperCase()}',
+              title:
+              'PETISI SERIKAT BIROKRASI & UJIAN NEGARA DI ${c.name.toUpperCase()}',
               description:
               'Jutaan pelamar pegawai negeri dan akademisi daerah di ${c.name} memprotes penggunaan ${state.languageName} sebagai syarat karier kerah putih. Serikat birokrasi mengancam mogok nasional!',
               options: [
@@ -2172,7 +2522,8 @@ class GameController extends StateNotifier<GameState> {
               id: 'reg_mena_${c.id}',
               macroRegion: region,
               targetCountryId: c.id,
-              title: 'SIDANG MAJELIS SASTRA & KEMURNIAN KLASIK DI ${c.name.toUpperCase()}',
+              title:
+              'SIDANG MAJELIS SASTRA & KEMURNIAN KLASIK DI ${c.name.toUpperCase()}',
               description:
               'Para penjaga sastra dan cendekiawan di ${c.name} menilai penyebaran ${state.languageName} merusak kefasihan bahasa klasik yang sakral. Mereka menyiapkan maklumat boikot lintas perbatasan!',
               options: [
@@ -2181,7 +2532,7 @@ class GameController extends StateNotifier<GameState> {
                     label:
                     'Tunjukkan Kanon Sastra & Tata Bahasa Luhur (Kunci Setup Awal)',
                     effectSummary:
-                    'GRATIS • Dihormati majelis klasik (-22% Purisme, +4 Prestise Global)',
+                    'GRATIS • Dihormati majelis klasik (-22% Purisme, +4 Akademik)',
                     cipCost: 0,
                     opennessDelta: 0.14,
                     prideDelta: -0.22,
@@ -2193,9 +2544,10 @@ class GameController extends StateNotifier<GameState> {
                         : 'Kunci Rumpun Afroasiatik',
                   ),
                 DilemmaOption(
-                  label: 'Danai Proyek Terjemahan Hikayat & Sains Klasik (8 CIP)',
+                  label:
+                  'Danai Proyek Terjemahan Hikayat & Sains Klasik (8 CIP)',
                   effectSummary:
-                  'Mencegah maklumat boikot di ${c.name} (-16% Purisme, -5% Ancaman)',
+                  'Mencegah maklumat boikot di ${c.name} (-16% Purisme, -5% Gesekan)',
                   cipCost: 8,
                   opennessDelta: 0.10,
                   prideDelta: -0.16,
@@ -2288,7 +2640,8 @@ class GameController extends StateNotifier<GameState> {
               id: 'reg_west_eu_${c.id}',
               macroRegion: region,
               targetCountryId: c.id,
-              title: 'SIDANG AKADEMI KERAJAAN & PROTEKSI BAHASA DI ${c.name.toUpperCase()}',
+              title:
+              'SIDANG AKADEMI KERAJAAN & PROTEKSI BAHASA DI ${c.name.toUpperCase()}',
               description:
               'Lembaga bahasa resmi di ${c.name} mencap ${state.languageName} sebagai jargon populer yang belum memenuhi standar akademik tinggi. Mereka mengusulkan kuota ketat dan denda penyiaran!',
               options: [
@@ -2297,7 +2650,7 @@ class GameController extends StateNotifier<GameState> {
                     label:
                     'Paparkan Presisi Morfologi & Sains (Kunci Setup Awal)',
                     effectSummary:
-                    'GRATIS • Diakui akademisi Eropa (+5 Prestise Global, +15% Keterbukaan)',
+                    'GRATIS • Diakui akademisi Eropa (+5 Akademik, +15% Keterbukaan)',
                     cipCost: 0,
                     opennessDelta: 0.15,
                     prideDelta: -0.15,
@@ -2308,9 +2661,10 @@ class GameController extends StateNotifier<GameState> {
                         : 'Kunci Struktur Akademik',
                   ),
                 DilemmaOption(
-                  label: 'Sponsori Konsorsium Riset & Kamus Universitas (8 CIP)',
+                  label:
+                  'Sponsori Konsorsium Riset & Kamus Universitas (8 CIP)',
                   effectSummary:
-                  'Membatalkan kuota di ${c.name} (+3 Prestise, -12% Purisme)',
+                  'Membatalkan kuota di ${c.name} (+3 Akademik, -12% Purisme)',
                   cipCost: 8,
                   opennessDelta: 0.12,
                   prideDelta: -0.12,
@@ -2344,7 +2698,8 @@ class GameController extends StateNotifier<GameState> {
               id: 'reg_eurasia_${c.id}',
               macroRegion: region,
               targetCountryId: c.id,
-              title: 'SENGKETA KORIDOR KERETA & PERBATASAN DI ${c.name.toUpperCase()}',
+              title:
+              'SENGKETA KORIDOR KERETA & PERBATASAN DI ${c.name.toUpperCase()}',
               description:
               'Otoritas keamanan lintas batas di ${c.name} mencurigai jaringan komunitas ${state.languageName} di sepanjang stasiun kereta Eurasia sebagai instrumen infiltrasi geopolitik asing.',
               options: [
@@ -2396,7 +2751,8 @@ class GameController extends StateNotifier<GameState> {
               id: 'reg_americas_${c.id}',
               macroRegion: region,
               targetCountryId: c.id,
-              title: 'SERANGAN BALIK KARTEL STREAMING & SILIKON DI ${c.name.toUpperCase()}',
+              title:
+              'SERANGAN BALIK KARTEL STREAMING & SILIKON DI ${c.name.toUpperCase()}',
               description:
               'Konglomerat hiburan dan raksasa teknologi di ${c.name} khawatir dominasi ${state.languageName} meruntuhkan monopoli sindikasi global mereka. Mereka siap merilis mesin sulih suara AI gratis untuk membuat penonton tak perlu lagi belajar bahasa Anda!',
               options: [
@@ -2555,10 +2911,12 @@ class GameController extends StateNotifier<GameState> {
       }
     }
     if (_rng.nextDouble() < 0.05 * diff.bubbleChanceMult) {
-      final drifting =
-      after.where((c) => c.totalSpeakers > 0 && c.dialectDrift > 0.35).toList();
+      final drifting = after
+          .where((c) => c.totalSpeakers > 0 && c.dialectDrift > 0.35)
+          .toList();
       if (drifting.isNotEmpty) {
-        add(drifting[_rng.nextInt(drifting.length)], BubbleType.dialectWarning, 3);
+        add(drifting[_rng.nextInt(drifting.length)], BubbleType.dialectWarning,
+            3);
       }
     }
 
@@ -2575,9 +2933,9 @@ class GameController extends StateNotifier<GameState> {
         description:
         'Majelis memungut suara apakah ${state.languageName} layak menerima subsidi pendidikan dunia atau dikenai pembatasan kuota.',
         passEffectText:
-        '+${dp.councilRewardCIP} CIP, +6 Prestise & Memperlambat Riset AI Lawan (-6%)',
+        '+${dp.councilRewardCIP} CIP, +6 Akademik & Memperlambat Riset AI Lawan (-6%)',
         failEffectText:
-        '-${dp.councilFailPrestige.round()} Prestise Global, -$lossPct% Penutur Pemula di negara Oposisi & Riset AI Lawan +6%',
+        '-${dp.councilFailPrestige.round()} Akademik, -$lossPct% Simpatisan di negara Oposisi & Riset AI Lawan +6%',
         daysUntilVote: 35,
       ),
       CouncilResolution(
@@ -2586,9 +2944,9 @@ class GameController extends StateNotifier<GameState> {
         description:
         'Kaukus adidaya mengajukan audit terhadap penyebaran konten ${state.languageName} di jaringan global.',
         passEffectText:
-        '+${dp.councilRewardCIP} CIP, +6 Prestise & Membuka Blokade Perbatasan',
+        '+${dp.councilRewardCIP} CIP, +6 Akademik & Membuka Blokade Perbatasan',
         failEffectText:
-        '-${dp.councilFailPrestige.round()} Prestise Global, Riset AI +6% & -$lossPct% Penutur Pemula di negara Oposisi',
+        '-${dp.councilFailPrestige.round()} Akademik, Riset AI +6% & -$lossPct% Simpatisan di negara Oposisi',
         daysUntilVote: 35,
       ),
     ];
@@ -2596,6 +2954,8 @@ class GameController extends StateNotifier<GameState> {
   }
 
   DilemmaEvent _generateRandomDilemma() {
+    final hasUnicodeTech =
+    _unlockedTechIds().contains('ling_typewriter_unicode');
     final dilemmas = [
       DilemmaEvent(
         id: 'dilemma_script_reform',
@@ -2604,27 +2964,32 @@ class GameController extends StateNotifier<GameState> {
         'Konsorsium telekomunikasi dunia menolak mendukung karakter khusus ${state.languageName} kecuali Anda menyederhanakan ortografi.',
         targetCountryId: 'GLOBAL',
         options: [
-          if (state.writingScript == WritingScript.phonemicAlphabet)
-            const DilemmaOption(
-              label: 'Kompatibilitas ASCII/UTF-8 Bawaan (Kunci Setup Awal)',
+          if (state.writingScript == WritingScript.phonemicAlphabet ||
+              hasUnicodeTech)
+            DilemmaOption(
+              label: hasUnicodeTech
+                  ? 'Gunakan Standar Unicode Terdaftar (Kunci Kebijakan)'
+                  : 'Kompatibilitas ASCII/UTF-8 Bawaan (Kunci Setup Awal)',
               effectSummary:
-              'GRATIS • Standar aksara Anda langsung disahkan (+8% Keterbukaan, +3 Prestise)',
+              'GRATIS • Standar aksara Anda langsung disahkan (+8% Keterbukaan, +3 Akademik)',
               cipCost: 0,
               opennessDelta: 0.08,
               prestigeDelta: 3.0,
               isTraitOption: true,
-              traitBadge: 'Kunci Alfabet Fonemis [Aa]',
+              traitBadge: hasUnicodeTech
+                  ? 'Kunci Standar Unicode'
+                  : 'Kunci Alfabet Fonemis [Aa]',
             ),
           const DilemmaOption(
             label: 'Sederhanakan Ortografi (Biaya 6 CIP)',
-            effectSummary: '+Keterbukaan Global, -Ancaman Dunia',
+            effectSummary: '+Keterbukaan Global, -Gesekan Dunia',
             cipCost: 6,
             opennessDelta: 0.08,
             threatDelta: -0.08,
           ),
           const DilemmaOption(
             label: 'Pertahankan Kemurnian Aksara Klasik',
-            effectSummary: '-Risiko Kreol secara drastis, namun +Ancaman Dunia',
+            effectSummary: '-Fragmentasi Dialek secara drastis, namun +Gesekan',
             driftDelta: -0.20,
             threatDelta: 0.08,
           ),
@@ -2740,7 +3105,7 @@ class GameController extends StateNotifier<GameState> {
     return 'TAHAN tombol lalu SERET ke negara sasaran. Biaya sayap ke-${n + 1}: '
         '${_nextWingCost()} CIP. Syarat: adopsi >= '
         '${(wingMinAdoption * 100).round()}%, fasih+asli >= '
-        '${(wingMinDeepFluency * 100).round()}%, Prestise >= '
+        '${(wingMinDeepFluency * 100).round()}%, Akademik >= '
         '${wingMinPrestige.round()}.';
   }
 
@@ -2759,7 +3124,7 @@ class GameController extends StateNotifier<GameState> {
 
     if (state.globalPrestige < wingMinPrestige) {
       return WingCheck(
-          false, 'Butuh Prestise Global >= ${wingMinPrestige.round()}', cost);
+          false, 'Butuh Wibawa Akademik >= ${wingMinPrestige.round()}', cost);
     }
     if (c.id == state.playerHubId ||
         state.playerWings.any((w) => w.countryId == c.id)) {
@@ -2780,10 +3145,12 @@ class GameController extends StateNotifier<GameState> {
     }
     final cd = state.wingRegionCooldown[c.macroRegion] ?? 0;
     if (cd > 0) {
-      return WingCheck(false, 'Kawasan ini baru kehilangan sayap ($cd hari)', cost);
+      return WingCheck(
+          false, 'Kawasan ini baru kehilangan sayap ($cd hari)', cost);
     }
     if (c.isBorderClosed || c.hasCrisis) {
-      return WingCheck(false, 'Negara sedang krisis / perbatasan tertutup', cost);
+      return WingCheck(
+          false, 'Negara sedang krisis / perbatasan tertutup', cost);
     }
     if (c.adoptionRatio < wingMinAdoption) {
       return WingCheck(
@@ -2818,7 +3185,8 @@ class GameController extends StateNotifier<GameState> {
       if (c.id != countryId) return c;
       return c.copyWith(
         linguisticPride: (c.linguisticPride + 0.08).clamp(0.05, 1.0),
-        undergroundResistance: (c.undergroundResistance + 0.05).clamp(0.0, 1.0),
+        undergroundResistance:
+        (c.undergroundResistance + 0.05).clamp(0.0, 1.0),
       );
     }).toList();
 
@@ -2881,11 +3249,12 @@ class GameController extends StateNotifier<GameState> {
         final nm = c?.name ?? w.countryId;
         _pushNews(
           'SAYAP RUNTUH: pangkalan ${state.languageName} di $nm hilang '
-              'karena penutur anjlok (-4 Prestise).',
+              'karena penutur anjlok (-4 Akademik).',
           nm,
           Colors.redAccent,
         );
-        log.add('${state.currentDate.toString().split(' ')[0]}: Sayap di $nm runtuh.');
+        log.add(
+            '${state.currentDate.toString().split(' ')[0]}: Sayap di $nm runtuh.');
         continue;
       }
       var dormant = w.dormant;

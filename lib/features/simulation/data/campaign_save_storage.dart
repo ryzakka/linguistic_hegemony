@@ -55,6 +55,8 @@ class CampaignSaveStorage {
         'globalThreat': state.globalThreat,
         'globalVirality': state.globalVirality,
         'globalPrestige': state.globalPrestige,
+        'globalCommercial': state.globalCommercial,
+        'globalPedagogy': state.globalPedagogy,
         'globalDominance': state.globalDominance,
         'globalDriftRisk': state.globalDriftRisk,
         'isCouncilUnlocked': state.isCouncilUnlocked,
@@ -104,6 +106,7 @@ class CampaignSaveStorage {
           'isBorderClosed': c.isBorderClosed,
           'hasCulturalWonder': c.hasCulturalWonder,
           'resistanceStage': c.resistanceStage,
+          'officialStatus': c.officialStatus.name,
           'isCoerced': c.isCoerced,
           'undergroundResistance': c.undergroundResistance,
           'isLobbiedInCouncil': c.isLobbiedInCouncil,
@@ -168,6 +171,11 @@ class CampaignSaveStorage {
             (e) => e.name == crisisName,
         orElse: () => RegionalCrisis.none,
       );
+      final statusName = saved['officialStatus'] as String? ?? 'unrecognized';
+      final officialStatus = OfficialLanguageStatus.values.firstWhere(
+            (e) => e.name == statusName,
+        orElse: () => OfficialLanguageStatus.unrecognized,
+      );
       return c.copyWith(
         passiveLearners: (saved['passiveLearners'] as num?)?.toInt() ?? 0,
         fluentSpeakers: (saved['fluentSpeakers'] as num?)?.toInt() ?? 0,
@@ -183,6 +191,7 @@ class CampaignSaveStorage {
         isBorderClosed: saved['isBorderClosed'] as bool? ?? false,
         hasCulturalWonder: saved['hasCulturalWonder'] as bool? ?? false,
         resistanceStage: (saved['resistanceStage'] as num?)?.toInt() ?? 0,
+        officialStatus: officialStatus,
         isCoerced: saved['isCoerced'] as bool? ?? false,
         undergroundResistance:
         (saved['undergroundResistance'] as num?)?.toDouble() ?? 0.0,
@@ -273,8 +282,9 @@ class CampaignSaveStorage {
     (map['techApplied'] as Map<String, dynamic>? ?? {}).forEach((k, v) {
       final list =
       (v as List<dynamic>).map((e) => (e as num).toDouble()).toList();
-      if (list.length == 5) restoredTechApplied[k] = list;
+      if (list.length >= 5) restoredTechApplied[k] = list;
     });
+
     return GameState(
       languageName: map['languageName'] as String? ?? 'Neo-Nusantara',
       playerFamily: family,
@@ -296,7 +306,9 @@ class CampaignSaveStorage {
       globalThreat: (map['globalThreat'] as num?)?.toDouble() ?? 0.05,
       globalVirality: (map['globalVirality'] as num?)?.toDouble() ?? 12.0,
       globalPrestige: (map['globalPrestige'] as num?)?.toDouble() ?? 6.0,
-      globalDominance: (map['globalDominance'] as num?)?.toDouble() ?? 2.0,
+      globalCommercial: (map['globalCommercial'] as num?)?.toDouble() ?? 8.0,
+      globalPedagogy: (map['globalPedagogy'] as num?)?.toDouble() ?? 8.0,
+      globalDominance: (map['globalDominance'] as num?)?.toDouble() ?? 4.0,
       globalDriftRisk: (map['globalDriftRisk'] as num?)?.toDouble() ?? 10.0,
       isCouncilUnlocked: map['isCouncilUnlocked'] as bool? ?? false,
       macroWonders: restoredWonders,
@@ -316,7 +328,8 @@ class CampaignSaveStorage {
       status: GameStatus.playing,
       newsFeed: [
         NewsItem(
-          title: 'Kampanye dilanjutkan dari simpanan. Tekan Play untuk melanjutkan.',
+          title:
+          'Kampanye dilanjutkan dari simpanan. Tekan Play untuk melanjutkan.',
           countryName: 'Dewan Strategi',
           timestamp: DateTime.now(),
         ),

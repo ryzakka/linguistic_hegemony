@@ -20,7 +20,6 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
     state = defaultTechTree;
   }
 
-  /// Memulihkan simpanan (termasuk memetakan ID simpul versi lama agar aman).
   void restoreTechTree(List<String> unlockedIds) {
     final normalized = <String>{...unlockedIds};
     if (normalized.contains('ling_phonetic_script')) {
@@ -59,7 +58,6 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
     }).toList();
   }
 
-  /// Apakah simpul ini mendapat diskon -25% karena sinergi dengan Setup Awal?
   String? getDoctrineSynergyReason(TechNode node) {
     final s = _ref.read(gameControllerProvider);
     switch (s.doctrine) {
@@ -117,7 +115,6 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
     return null;
   }
 
-  /// Apakah simpul ini dibuka mendahului tahun eranya (Riset Pelopor)?
   bool isAheadOfEra(TechNode node) {
     final year = _ref.read(gameControllerProvider).currentDate.year;
     return year < node.requiredYear;
@@ -130,10 +127,10 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
 
     double raw = (node.cost + (unlockedCount * 2.5)) * profile.techCostMult;
     if (getDoctrineSynergyReason(node) != null) {
-      raw *= 0.75; // Diskon 25% sinergi Setup Awal
+      raw *= 0.75;
     }
     if (gameState.currentDate.year < node.requiredYear) {
-      raw *= 1.40; // Biaya Riset Pelopor (+40% jika mendahului zaman)
+      raw *= 1.40;
     }
     return raw.round().clamp(1, 999);
   }
@@ -142,12 +139,15 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
     return (node.cost * 0.5).round();
   }
 
+  /// Memeriksa seluruh syarat pembukaan simpul (termasuk syarat lintas-pilar).
   bool canUnlockNode(TechNode node, double currentPrestige) {
-    if (_ref.read(gameControllerProvider).status != GameStatus.playing) {
-      return false;
-    }
+    final s = _ref.read(gameControllerProvider);
+    if (s.status != GameStatus.playing) return false;
     if (node.isUnlocked) return false;
     if (currentPrestige < node.requiredPrestige) return false;
+    if (s.globalCommercial < node.minCommercial) return false;
+    if (s.globalPedagogy < node.minPedagogy) return false;
+    if (s.globalDominance < node.minDiplomacy) return false;
     return node.prerequisites.every(
           (reqId) => state.firstWhere((n) => n.id == reqId).isUnlocked,
     );
@@ -186,9 +186,8 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
       state = updated;
 
       gameCtrl.applyTechNode(node);
-      final tagInfo =
-      node.unlockTag != null ? ' [${node.unlockTag}]' : '';
-      gameCtrl.addCustomNews('Inovasi Diaktifkan: "${node.title}"$tagInfo');
+      final tagInfo = node.unlockTag != null ? ' [${node.unlockTag}]' : '';
+      gameCtrl.addCustomNews('Kebijakan Disahkan: "${node.title}"$tagInfo');
       _triggerAutoSave();
       return true;
     }
@@ -210,8 +209,8 @@ class TechTreeController extends StateNotifier<List<TechNode>> {
     final gameCtrl = _ref.read(gameControllerProvider.notifier);
     gameCtrl.refundPoints(refund);
     gameCtrl.revertTechNode(node);
-    gameCtrl
-        .addCustomNews('Sifat Dicabut (Revert): "${node.title}" (+$refund CIP)');
+    gameCtrl.addCustomNews(
+        'Kebijakan Dicabut (Revert): "${node.title}" (+$refund CIP)');
     _triggerAutoSave();
     return true;
   }

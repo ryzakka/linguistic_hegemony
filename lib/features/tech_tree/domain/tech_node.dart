@@ -1,8 +1,8 @@
 enum TechCategory {
-  linguistics,   // Tab 1: Kodifikasi & Rekayasa Bahasa
-  vectors,       // Tab 2: Transit & Media Massa (Stasiun, Pelabuhan, Bandara, Media)
-  institutional, // Tab 3: Supremasi Institusi Global
-  sociocultural, // Tab 4: Diplomasi & Harmoni Sosial
+  linguistics,   // Pilar 1: Standarisasi & Pedagogi
+  vectors,       // Pilar 2: Jaringan Niaga & Ekspor Media
+  institutional, // Pilar 3: Ekonomi, Sains & Regulasi Global
+  sociocultural, // Pilar 4: Diplomasi & Koeksistensi Budaya
 }
 
 class TechNode {
@@ -10,14 +10,14 @@ class TechNode {
   final String title;
   final String description;
   final int cost;
-  final double requiredPrestige;
 
-  /// Tahun sejarah saat teknologi ini menjadi standar zaman.
-  /// Sebelum tahun ini tercapai, pemain tetap bisa membukanya sebagai
-  /// "Riset Pelopor" dengan biaya +40% CIP.
+  // Syarat Lintas-Pilar (Cross-Pillar Prerequisites)
+  final double requiredPrestige; // Wibawa Akademik minimum
+  final double minCommercial;    // Utilitas Niaga minimum
+  final double minPedagogy;      // Kapasitas Pedagogis minimum
+  final double minDiplomacy;     // Pengaruh Diplomatik minimum
+
   final int requiredYear;
-
-  /// Label singkat kemampuan khusus yang dibuka (mis. "MEMBUKA STASIUN & DARAT").
   final String? unlockTag;
 
   final TechCategory category;
@@ -25,11 +25,17 @@ class TechNode {
   final bool isUnlocked;
   final bool canRevert;
 
-  // 4 Poros Kekuatan Bahasa (Skala -50 s/d +50)
-  final double viralityPoints;
-  final double prestigeBoost;
-  final double dominancePoints;
-  final double driftDelta;
+  // 5 Pilar Kekuatan Bahasa (Skala -50 s/d +50)
+  final double viralityPoints;   // 1. Daya Tarik Budaya (Cultural Appeal)
+  final double prestigeBoost;    // 2. Wibawa Akademik & Sains (Academic Prestige)
+  final double commercialPoints; // 3. Utilitas Ekonomi & Niaga (Commercial Utility)
+  final double pedagogyPoints;   // 4. Kapasitas Pedagogis & Literasi (Pedagogical Capacity)
+  final double dominancePoints;  // 5. Pengaruh Diplomatik & Hukum (Diplomatic Clout)
+
+  // 3 Indeks Keseimbangan & Gesekan
+  final double driftDelta;       // 6. Fragmentasi Dialek (+ buruk, - baik/kohesif)
+  final double threatDelta;      // 7. Gesekan Hegemoni (+ buruk, - baik/damai)
+  final double aiSlowdownRate;   // 8. Ketahanan Komputasi Anti-AI (+ baik)
 
   // Modifier Simulasi Tambahan
   final double opennessBoost;
@@ -37,8 +43,6 @@ class TechNode {
   final double crossBorderBoost;
   final double fluencyBoost;
   final double retentionBoost;
-  final double threatDelta;
-  final double aiSlowdownRate;
 
   const TechNode({
     required this.id,
@@ -46,6 +50,9 @@ class TechNode {
     required this.description,
     required this.cost,
     this.requiredPrestige = 0.0,
+    this.minCommercial = 0.0,
+    this.minPedagogy = 0.0,
+    this.minDiplomacy = 0.0,
     this.requiredYear = 1900,
     this.unlockTag,
     required this.category,
@@ -54,6 +61,8 @@ class TechNode {
     this.canRevert = true,
     this.viralityPoints = 0.0,
     this.prestigeBoost = 0.0,
+    this.commercialPoints = 0.0,
+    this.pedagogyPoints = 0.0,
     this.dominancePoints = 0.0,
     this.driftDelta = 0.0,
     this.opennessBoost = 0.0,
@@ -79,6 +88,9 @@ class TechNode {
       description: description,
       cost: cost,
       requiredPrestige: requiredPrestige,
+      minCommercial: minCommercial,
+      minPedagogy: minPedagogy,
+      minDiplomacy: minDiplomacy,
       requiredYear: requiredYear,
       unlockTag: unlockTag,
       category: category,
@@ -87,6 +99,8 @@ class TechNode {
       canRevert: canRevert,
       viralityPoints: viralityPoints,
       prestigeBoost: prestigeBoost,
+      commercialPoints: commercialPoints,
+      pedagogyPoints: pedagogyPoints,
       dominancePoints: dominancePoints,
       driftDelta: driftDelta,
       opennessBoost: opennessBoost,

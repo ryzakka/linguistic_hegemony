@@ -112,9 +112,9 @@ class MainGameScreen extends ConsumerWidget {
 
     final unlockedIds =
     techNodes.where((t) => t.isUnlocked).map((t) => t.id).toSet();
-    final landUnlocked = unlockedIds.contains('inst_diaspora_hubs');
-    final seaUnlocked = unlockedIds.contains('inst_trade_contracts');
-    final airUnlocked = unlockedIds.contains('inst_aviation_protocol');
+    final landUnlocked = unlockedIds.contains('vec_rail_telegraph');
+    final seaUnlocked = unlockedIds.contains('vec_maritime_shipping');
+    final airUnlocked = unlockedIds.contains('vec_commercial_aviation');
 
     final selectedCountry = gameState.selectedCountry;
     final prestigeRatio =
@@ -739,7 +739,7 @@ void _showTransitAndEraDialog(
               ),
               const SizedBox(height: 12),
               const Text(
-                'JARINGAN TRANSIT BAHASA ANDA (TAB INSTITUSI GLOBAL)',
+                'JARINGAN TRANSIT BAHASA ANDA (TAB TRANSIT & MEDIA)',
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: FontWeight.w900,
@@ -751,7 +751,7 @@ void _showTransitAndEraDialog(
               _GateStatusRow(
                 icon: Icons.train_rounded,
                 title: 'Stasiun & Koridor Kereta Darat',
-                req: 'Simpul: Konsesi Stasiun & Koridor Kereta (8 CIP)',
+                req: 'Simpul: Jaringan Stasiun Kereta & Telegraf (8 CIP)',
                 unlocked: landUnlocked,
                 color: const Color(0xFFF59E0B),
               ),
@@ -759,15 +759,15 @@ void _showTransitAndEraDialog(
               _GateStatusRow(
                 icon: Icons.directions_boat_rounded,
                 title: 'Pelabuhan & Jalur Kapal Laut',
-                req: 'Simpul: Otoritas Pelabuhan & Kontrak Maritim (14 CIP)',
+                req: 'Simpul: Jalur Kapal Uap & Pelabuhan Niaga (13 CIP)',
                 unlocked: seaUnlocked,
                 color: const Color(0xFF26A69A),
               ),
               const SizedBox(height: 6),
               _GateStatusRow(
                 icon: Icons.flight_rounded,
-                title: 'Bandara & Penerbangan ICAO',
-                req: 'Simpul: Protokol Bandara & Penerbangan ICAO (24 CIP)',
+                title: 'Bandara & Penerbangan Sipil',
+                req: 'Simpul: Koridor Bandara & Penerbangan Sipil (22 CIP)',
                 unlocked: airUnlocked,
                 color: const Color(0xFF38BDF8),
               ),
@@ -786,7 +786,7 @@ void _showTransitAndEraDialog(
                 },
                 icon: const Icon(Icons.account_tree_rounded, size: 16),
                 label: const Text(
-                  'Buka Pohon Teknologi (Tab Institusi)',
+                  'Buka Pohon Teknologi (Tab Transit & Media)',
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
                 ),
               ),

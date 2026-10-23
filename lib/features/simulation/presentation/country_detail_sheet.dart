@@ -38,6 +38,19 @@ final NumberFormat _compactFmt = NumberFormat.compact();
 String _pct(double v, [int digits = 1]) =>
     '${(v * 100).toStringAsFixed(digits)}%';
 
+Color _statusBadgeColor(OfficialLanguageStatus s) {
+  switch (s) {
+    case OfficialLanguageStatus.unrecognized:
+      return const Color(0xFF64748B);
+    case OfficialLanguageStatus.commercialAccess:
+      return const Color(0xFF00897B);
+    case OfficialLanguageStatus.electiveCurriculum:
+      return const Color(0xFF1E88E5);
+    case OfficialLanguageStatus.coOfficialState:
+      return const Color(0xFF2E7D32);
+  }
+}
+
 class _FitTop extends StatelessWidget {
   final Widget child;
 
@@ -75,8 +88,7 @@ class _CountryDashboardDialogState
 
   @override
   Widget build(BuildContext context) {
-    final gameState = ref.watch(
-        techTreeProvider.select((_) => ref.watch(gameControllerProvider)));
+    final gameState = ref.watch(gameControllerProvider);
     final techNodes = ref.watch(techTreeProvider);
     final controller = ref.read(gameControllerProvider.notifier);
 
@@ -104,26 +116,34 @@ class _CountryDashboardDialogState
     (hasUnTreaty && !country.isBorderClosed) ? 1.0 : rawCeiling;
 
     final balance = DoctrineBalance.of(gameState.doctrine);
-    final lobbyCost = balance.lobbyCost;
+    final hasCoexistenceCharter = techNodes
+        .any((t) => t.isUnlocked && t.id == 'soc_heritage_coexistence');
+    final hasLoanwordMatrix =
+    techNodes.any((t) => t.isUnlocked && t.id == 'ling_loanword_matrix');
+
+    final lobbyCost =
+    hasCoexistenceCharter ? max(3, balance.lobbyCost - 2) : balance.lobbyCost;
+    final crisisCost = hasCoexistenceCharter ? 4 : 6;
     final coerceCost = balance.coerceCost;
     final mediaCost = gameState.mediaExpeditionCost;
     final standardizeCost = gameState.standardizeDialectCost;
     final playerColor = gameState.playerColor;
 
-    final distance = LinguisticMatrix.calculateDistance(
+    final rawDistance = LinguisticMatrix.calculateDistance(
       gameState.playerFamily,
       country.nativeFamily,
     );
+    final distance = hasLoanwordMatrix && rawDistance > 1.0
+        ? max(1.0, rawDistance * 0.80)
+        : rawDistance;
+
     final diagnostic = country.getStatusDiagnostic(
       gameState.globalPrestige,
       hasTier1Tech,
       difficulty: gameState.difficulty,
     );
     final languageName = gameState.languageName;
-    final actors = country.evaluateSocietalActors(
-      gameState.globalPrestige,
-      hasTier1Tech,
-    );
+    final treatyCheck = controller.checkTreatyUpgrade(country.id);
 
     final size = MediaQuery.sizeOf(context);
     const inset = 12.0;
@@ -156,17 +176,19 @@ class _CountryDashboardDialogState
       distance: distance,
       rivals: gameState.rivals,
       history: gameState.history,
-      actors: actors,
       tabIndex: dataTab,
       onTab: (i) => setState(() => _dataTab = i),
     );
     final opsPanel = _OperationsPanel(
       country: country,
       culturalPoints: gameState.culturalPoints,
+      crisisCost: crisisCost,
       mediaCost: mediaCost,
       standardizeCost: standardizeCost,
       coerceCost: coerceCost,
       lobbyCost: lobbyCost,
+      treatyCheck: treatyCheck,
+      onAdvanceTreaty: () => controller.advanceOfficialStatus(country.id),
       onResolveCrisis: () => controller.resolveCountryCrisis(country.id),
       onToggleCoerce: () => controller.toggleCoerciveDecree(country.id),
       onBoostMedia: () => controller.boostCountryMedia(country.id),
@@ -226,9 +248,9 @@ class _CountryDashboardDialogState
               index: _mainTab,
               onChanged: (i) => setState(() => _mainTab = i),
               items: const [
-                (Icons.map_rounded, 'Wilayah'),
-                (Icons.insights_rounded, 'Masyarakat'),
-                (Icons.policy_rounded, 'Kebijakan'),
+                (Icons.map_rounded, 'Peta'),
+                (Icons.insights_rounded, 'Data'),
+                (Icons.gavel_rounded, 'Diplomasi & Aksi'),
               ],
             ),
           ),
@@ -441,6 +463,8 @@ class _HudHeader extends StatelessWidget {
       icon = Icons.insights_rounded;
     }
 
+    final stColor = _statusBadgeColor(country.officialStatus);
+
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
       decoration: const BoxDecoration(
@@ -478,17 +502,42 @@ class _HudHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  country.name.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: compact ? 15 : 17,
-                    fontWeight: FontWeight.w900,
-                    color: _Palette.ink,
-                    letterSpacing: 0.3,
-                    height: 1.1,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        country.name.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: compact ? 14.5 : 16.5,
+                          fontWeight: FontWeight.w900,
+                          color: _Palette.ink,
+                          letterSpacing: 0.3,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 7, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: stColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                            color: stColor.withValues(alpha: 0.55)),
+                      ),
+                      child: Text(
+                        country.officialStatus.label.toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w900,
+                          color: stColor,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 3),
                 Row(
@@ -559,6 +608,7 @@ class _MapPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final resistanceHot = country.isCoerced || country.resistanceStage >= 2;
     final lightTint = Color.lerp(Colors.white, playerColor, 0.25)!;
+    final stColor = _statusBadgeColor(country.officialStatus);
 
     return Container(
       decoration: BoxDecoration(
@@ -593,6 +643,11 @@ class _MapPanel extends StatelessWidget {
               runSpacing: 4,
               children: [
                 _onMap(_TagChip(
+                  label: country.officialStatus.label,
+                  color: stColor,
+                  icon: Icons.verified_user_rounded,
+                )),
+                _onMap(_TagChip(
                   label: country.regionalBloc.label,
                   color: const Color(0xFF0288D1),
                   icon: Icons.groups_rounded,
@@ -606,13 +661,13 @@ class _MapPanel extends StatelessWidget {
                 )),
                 if (country.hasCulturalWonder)
                   _onMap(const _TagChip(
-                    label: 'Lembaga Kawasan',
+                    label: 'Landmark',
                     color: Color(0xFFF57C00),
                     icon: Icons.account_balance_rounded,
                   )),
                 if (country.isBorderClosed)
                   _onMap(const _TagChip(
-                    label: 'Batas Tertutup',
+                    label: 'Embargo',
                     color: _Palette.negative,
                     icon: Icons.block_rounded,
                   )),
@@ -645,7 +700,7 @@ class _MapPanel extends StatelessWidget {
                         ),
                         const SizedBox(width: 5),
                         Text(
-                          'Penggunaan ${_pct(country.adoptionRatio)}',
+                          'Adopsi ${_pct(country.adoptionRatio)}',
                           style: const TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
@@ -731,7 +786,7 @@ class _KpiGrid extends StatelessWidget {
                   child: _KpiTile(
                     icon: Icons.public_rounded,
                     value: _compactFmt.format(country.totalPopulation),
-                    caption: 'Populasi Warga',
+                    caption: 'Populasi',
                     color: _Palette.unaware,
                   ),
                 ),
@@ -740,7 +795,7 @@ class _KpiGrid extends StatelessWidget {
                   child: _KpiTile(
                     icon: Icons.record_voice_over_rounded,
                     value: _compactFmt.format(country.totalSpeakers),
-                    caption: 'Semua Penutur · ${_pct(country.adoptionRatio)}',
+                    caption: 'Simpatisan+ · ${_pct(country.adoptionRatio)}',
                     color: _Palette.passive,
                   ),
                 ),
@@ -755,7 +810,7 @@ class _KpiGrid extends StatelessWidget {
                   child: _KpiTile(
                     icon: Icons.school_rounded,
                     value: _compactFmt.format(country.deepSpeakers),
-                    caption: 'Fasih + L1 · ${_pct(country.deepFluencyRatio)}',
+                    caption: 'Fasih & L1 · ${_pct(country.deepFluencyRatio)}',
                     color: playerColor,
                   ),
                 ),
@@ -766,7 +821,7 @@ class _KpiGrid extends StatelessWidget {
                         ? Icons.trending_down_rounded
                         : Icons.trending_up_rounded,
                     value: '$sign${_compactFmt.format(delta)}',
-                    caption: 'Perubahan / hari',
+                    caption: 'Pertumbuhan / tick',
                     color: deltaColor,
                   ),
                 ),
@@ -858,7 +913,6 @@ class _DataPanel extends StatelessWidget {
   final num distance;
   final RivalWorld? rivals;
   final List<HistoricalSnapshot> history;
-  final List<SocietalActorStatus> actors;
   final int tabIndex;
   final ValueChanged<int> onTab;
 
@@ -870,7 +924,6 @@ class _DataPanel extends StatelessWidget {
     required this.distance,
     required this.rivals,
     required this.history,
-    required this.actors,
     required this.tabIndex,
     required this.onTab,
   });
@@ -878,11 +931,11 @@ class _DataPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = <(IconData, String)>[
-      (Icons.donut_large_rounded, 'Penutur'),
-      (Icons.account_balance_rounded, 'Aktor & Iklim'),
-      (Icons.radar_rounded, 'Profil'),
-      (Icons.show_chart_rounded, 'Riwayat'),
-      if (rivals != null) (Icons.swap_horiz_rounded, 'Ekosistem'),
+      (Icons.donut_large_rounded, 'Komunitas'),
+      (Icons.bolt_rounded, 'Dinamika'),
+      (Icons.radar_rounded, 'Struktur'),
+      (Icons.show_chart_rounded, 'Sejarah'),
+      if (rivals != null) (Icons.swap_horiz_rounded, 'Lawan'),
     ];
 
     Widget content;
@@ -894,7 +947,6 @@ class _DataPanel extends StatelessWidget {
           languageName: languageName,
           playerColor: playerColor,
           rivals: rivals,
-          actors: actors,
         );
         break;
       case 2:
@@ -1030,25 +1082,25 @@ class _SpeakersView extends StatelessWidget {
       children: [
         _StatRow(
           color: _Palette.unaware,
-          label: 'Belum Mengenal Bahasa Ini',
+          label: 'Belum Terjangkau',
           value: _compactFmt.format(country.unawarePopulation),
           share: share(country.unawarePopulation),
         ),
         _StatRow(
           color: _Palette.passive,
-          label: 'Penutur Fungsional (Pemelajar L2)',
+          label: 'Simpatisan & Konsumen Budaya',
           value: _compactFmt.format(country.passiveLearners),
           share: share(country.passiveLearners),
         ),
         _StatRow(
           color: _Palette.fluent,
-          label: 'Dwibahasa Aktif (Fasih L2)',
+          label: 'Komunitas Fasih & Profesional',
           value: _compactFmt.format(country.fluentSpeakers),
           share: share(country.fluentSpeakers),
         ),
         _StatRow(
           color: playerColor,
-          label: 'Penutur Ibu / Utama (L1)',
+          label: 'Penutur Konstitusional (L1)',
           value: _compactFmt.format(country.nativeSpeakers),
           share: share(country.nativeSpeakers),
         ),
@@ -1083,12 +1135,12 @@ class _SpeakersView extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Text(
-                    'KEMAHIRAN (FASIH+L1)',
+                    'FASIH + L1',
                     style: TextStyle(
                       fontSize: 9,
                       color: _Palette.muted,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
+                      letterSpacing: 0.8,
                     ),
                   ),
                   Text(
@@ -1209,7 +1261,6 @@ class _DynamicsView extends StatelessWidget {
   final String languageName;
   final Color playerColor;
   final RivalWorld? rivals;
-  final List<SocietalActorStatus> actors;
 
   const _DynamicsView({
     required this.country,
@@ -1217,7 +1268,6 @@ class _DynamicsView extends StatelessWidget {
     required this.languageName,
     required this.playerColor,
     required this.rivals,
-    required this.actors,
   });
 
   @override
@@ -1227,124 +1277,48 @@ class _DynamicsView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _MarkerBar(
-            title: 'Penerimaan masyarakat ($languageName)',
+            title:
+            '$languageName (${country.officialStatus.shortBadge} • Atap ${(ceiling * 100).round()}%)',
             ratio: country.adoptionRatio,
             color: _Palette.passive,
-            markers: [(ceiling, 'Batas ${(ceiling * 100).round()}%')],
+            markers: [(ceiling, 'Atap ${(ceiling * 100).round()}%')],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           _MarkerBar(
-            title: 'Kemahiran aktif (Fasih + L1)',
+            title: 'Kefasihan mendalam (Fasih + L1)',
             ratio: country.deepFluencyRatio,
             color: playerColor,
             markers: const [
               (0.38, 'Sekutu 38%'),
-              (0.50, 'Utama 50%'),
+              (0.50, 'Dominan 50%'),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           const Divider(height: 1, color: _Palette.line),
-          const SizedBox(height: 6),
-          const Text(
-            'SIKAP AKTOR SOSIAL & INSTITUSI DOMESTIK',
-            style: TextStyle(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w900,
-              color: _Palette.muted,
-              letterSpacing: 0.5,
+          const SizedBox(height: 12),
+          if (rivals != null)
+            _MiniMetricBar(
+              label: 'Tekanan Bahasa Pesaing',
+              ratio: rivals!.pressureOn(country.id),
+              color: const Color(0xFF5C6BC0),
             ),
-          ),
-          const SizedBox(height: 5),
-          for (final a in actors) _ActorStatusRow(actor: a),
-          const SizedBox(height: 6),
-          const Divider(height: 1, color: _Palette.line),
-          const SizedBox(height: 6),
           _MiniMetricBar(
-            label: 'Ketegangan Pemaksaan (Penolakan massal @100%)',
+            label: 'Gejolak Bawah Tanah (revolt @100%)',
             ratio: country.undergroundResistance,
             color: const Color(0xFFD32F2F),
           ),
           _MiniMetricBar(
-            label: 'Variasi Dialek & Ragam Lokal (Kreolisasi)',
+            label: 'Ketahanan Nasionalisme / Purisme',
+            ratio: country.linguisticPride,
+            color: const Color(0xFFE65100),
+          ),
+          _MiniMetricBar(
+            label: 'Fragmentasi Dialek Lokal',
             ratio: country.dialectDrift,
             color: const Color(0xFF8E24AA),
             isLast: true,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ActorStatusRow extends StatelessWidget {
-  final SocietalActorStatus actor;
-
-  const _ActorStatusRow({required this.actor});
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = (actor.support * 100).round();
-    final Color c = actor.support >= 0.62
-        ? _Palette.positive
-        : (actor.support >= 0.38 ? _Palette.warning : _Palette.negative);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: _Palette.surfaceDim,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: c.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 7,
-              height: 22,
-              decoration: BoxDecoration(
-                color: c,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    actor.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: _Palette.ink,
-                    ),
-                  ),
-                  Text(
-                    actor.statusNote,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 9,
-                      color: _Palette.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              '$pct%',
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w900,
-                color: c,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -1397,7 +1371,7 @@ class _MarkerBar extends StatelessWidget {
         LayoutBuilder(builder: (context, c) {
           final w = c.maxWidth;
           return SizedBox(
-            height: 30,
+            height: 32,
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -1406,7 +1380,7 @@ class _MarkerBar extends StatelessWidget {
                   right: 0,
                   top: 0,
                   child: Container(
-                    height: 9,
+                    height: 10,
                     decoration: BoxDecoration(
                       color: _Palette.line,
                       borderRadius: BorderRadius.circular(5),
@@ -1437,7 +1411,7 @@ class _MarkerBar extends StatelessWidget {
                     top: -2,
                     child: Container(
                       width: 2,
-                      height: 13,
+                      height: 14,
                       color: _Palette.inkDeep,
                     ),
                   ),
@@ -1445,14 +1419,14 @@ class _MarkerBar extends StatelessWidget {
                     left: (v.clamp(0.0, 1.0).toDouble() * w - 45)
                         .clamp(0.0, max(0.0, w - 90))
                         .toDouble(),
-                    top: 13,
+                    top: 15,
                     width: 90,
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       style: const TextStyle(
-                        fontSize: 9,
+                        fontSize: 9.5,
                         fontWeight: FontWeight.w800,
                         color: _Palette.muted,
                       ),
@@ -1486,7 +1460,7 @@ class _MiniMetricBar extends StatelessWidget {
     final double target = ratio.clamp(0.0, 1.0).toDouble();
 
     return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 7),
+      padding: EdgeInsets.only(bottom: isLast ? 0 : 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1499,7 +1473,7 @@ class _MiniMetricBar extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: _Palette.slate,
                   ),
@@ -1509,16 +1483,16 @@ class _MiniMetricBar extends StatelessWidget {
               Text(
                 '${(ratio * 100).round()}%',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w900,
                   color: color,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Container(
-            height: 6,
+            height: 7,
             decoration: BoxDecoration(
               color: _Palette.line,
               borderRadius: BorderRadius.circular(4),
@@ -1569,7 +1543,7 @@ class _StructureView extends StatelessWidget {
       ('Kohesi', country.socialCohesion),
       ('Keterbukaan', country.culturalOpenness),
       ('Purisme', country.linguisticPride),
-      ('Blok Lain', country.rivalDominance),
+      ('Rival', country.rivalDominance),
     ];
 
     final radar = TweenAnimationBuilder<double>(
@@ -1589,22 +1563,21 @@ class _StructureView extends StatelessWidget {
     final facts = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _FactRow(
+          label: 'Status',
+          value: country.officialStatus.label,
+          valueColor: _statusBadgeColor(country.officialStatus),
+        ),
         _FactRow(label: 'Kawasan', value: country.macroRegion),
         _FactRow(
-          label: 'Rumpun Ibu',
+          label: 'Rumpun',
           value:
-          '${country.nativeFamily.displayName} (Jarak ${distance.toStringAsFixed(1)}x)',
+          '${country.nativeFamily.displayName} (${distance.toStringAsFixed(1)}x)',
         ),
         _FactRow(
-          label: 'Akses Batas',
-          value: country.isBorderClosed ? 'Dibatasi' : 'Terbuka',
-          valueColor:
-          country.isBorderClosed ? _Palette.negative : _Palette.positive,
-        ),
-        _FactRow(
-          label: 'Tetangga Darat',
+          label: 'Tetangga',
           value: country.neighbors.isEmpty
-              ? 'Wilayah Kepulauan / Laut'
+              ? 'Tidak ada'
               : country.neighbors.join(' · '),
           isLast: true,
         ),
@@ -1649,7 +1622,7 @@ class _FactRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 82,
+            width: 72,
             child: Text(
               label,
               style: const TextStyle(
@@ -1687,9 +1660,9 @@ class _SeriesDef {
 }
 
 List<_SeriesDef> _buildTimelineSeries(Color playerColor) => [
-  _SeriesDef('Jangkauan', const Color(0xFFF59E0B), (s) => s.exposureRatio),
+  _SeriesDef('Simpatisan+', const Color(0xFFF59E0B), (s) => s.exposureRatio),
   _SeriesDef('Fasih + L1', playerColor, (s) => s.deepFluencyRatio),
-  _SeriesDef('Otomatisasi AI', const Color(0xFFE53935), (s) => s.aiProgress),
+  _SeriesDef('Riset AI', const Color(0xFFE53935), (s) => s.aiProgress),
 ];
 
 class _TimelineView extends StatefulWidget {
@@ -1782,7 +1755,7 @@ class _TimelineViewState extends State<_TimelineView> {
         ),
         const SizedBox(height: 4),
         const Text(
-          'Tren global · sentuh grafik untuk detail, ketuk legenda untuk menyaring',
+          'Seluruh dunia · sentuh grafik untuk nilai, ketuk legenda untuk sembunyikan',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 9.5, color: _Palette.faint),
@@ -1853,11 +1826,14 @@ class _LegendToggle extends StatelessWidget {
 class _OperationsPanel extends StatelessWidget {
   final Country country;
   final num culturalPoints;
+  final int crisisCost;
   final int mediaCost;
   final int standardizeCost;
   final int coerceCost;
   final int lobbyCost;
+  final ({bool ok, int cost, String reason}) treatyCheck;
   final String? mediaBlockReason;
+  final VoidCallback onAdvanceTreaty;
   final VoidCallback onResolveCrisis;
   final VoidCallback onToggleCoerce;
   final VoidCallback onBoostMedia;
@@ -1868,11 +1844,14 @@ class _OperationsPanel extends StatelessWidget {
   const _OperationsPanel({
     required this.country,
     required this.culturalPoints,
+    this.crisisCost = 6,
     required this.mediaCost,
     required this.standardizeCost,
     required this.coerceCost,
     required this.lobbyCost,
+    required this.treatyCheck,
     required this.mediaBlockReason,
+    required this.onAdvanceTreaty,
     required this.onResolveCrisis,
     required this.onToggleCoerce,
     required this.onBoostMedia,
@@ -1905,40 +1884,51 @@ class _OperationsPanel extends StatelessWidget {
         );
 
     final busy = country.isCampaignRunning;
+    final st = country.officialStatus;
 
     final rows = <List<_OpTile>>[
       if (country.hasCrisis)
         [
           tile(
-            icon: Icons.handshake_rounded,
-            title: 'Mediasi: ${country.activeCrisis.title}',
-            subtitle:
-            'Dialog darurat meredakan krisis & menurunkan ketegangan sosial',
-            cost: 6,
+            icon: Icons.crisis_alert_rounded,
+            title: country.activeCrisis.title,
+            subtitle: 'Padamkan krisis & turunkan gejolak bawah tanah',
+            cost: crisisCost,
             color: const Color(0xFFE53935),
-            enabled: culturalPoints >= 6,
+            enabled: culturalPoints >= crisisCost,
             onTap: onResolveCrisis,
+            wide: true,
+          ),
+        ]
+      else
+        [
+          tile(
+            icon: Icons.verified_user_rounded,
+            title: st.nextTreatyTitle,
+            subtitle: treatyCheck.reason,
+            cost: treatyCheck.cost,
+            color: const Color(0xFF00897B),
+            enabled: treatyCheck.ok,
+            onTap: onAdvanceTreaty,
             wide: true,
           ),
         ],
       [
         tile(
           icon: Icons.campaign_rounded,
-          title: 'Promosi Media & Budaya',
-          subtitle: mediaBlockReason ??
-              '+Pemelajar cepat (25 hr) · Trade-off: +Ragam pasar & +Kewaspadaan',
+          title: 'Ekspedisi Media',
+          subtitle:
+          mediaBlockReason ?? '25 tick · perluas simpatisan & buka izin niaga',
           cost: mediaCost,
           color: const Color(0xFF0288D1),
-          enabled: culturalPoints >= mediaCost &&
-              !busy &&
-              mediaBlockReason == null,
+          enabled:
+          culturalPoints >= mediaCost && !busy && mediaBlockReason == null,
           onTap: onBoostMedia,
         ),
         tile(
           icon: Icons.account_balance_rounded,
-          title: 'Kemitraan Parlemen',
-          subtitle:
-          'Buka batas & redam purisme (30 hr) · Didukung birokrasi & sekolah',
+          title: 'Diplomasi Parlemen',
+          subtitle: '30 tick · redakan purisme, gejolak & embargo',
           cost: lobbyCost,
           color: const Color(0xFF43A047),
           enabled: culturalPoints >= lobbyCost && !busy,
@@ -1948,9 +1938,8 @@ class _OperationsPanel extends StatelessWidget {
       [
         tile(
           icon: Icons.verified_rounded,
-          title: 'Kodifikasi & Standarisasi',
-          subtitle:
-          '+Konversi Fasih & tekan kreol (25 hr) · Trade-off: sedikit kurangi keluwesan lokal',
+          title: 'Sertifikasi Baku',
+          subtitle: '25 tick · cetak komunitas fasih & redam dialek liar',
           cost: standardizeCost,
           color: const Color(0xFFF59E0B),
           enabled: culturalPoints >= standardizeCost &&
@@ -1960,9 +1949,8 @@ class _OperationsPanel extends StatelessWidget {
         ),
         tile(
           icon: Icons.memory_rounded,
-          title: 'Lisensi Korpus & Etika AI',
-          subtitle:
-          'Lindungi data penutur & tekan AI instan -7% (35 hr) · Trade-off: +Kewaspadaan',
+          title: 'Gugatan Korpus AI',
+          subtitle: '35 tick · hambat riset AI Translator global -7%',
           cost: 15,
           color: const Color(0xFF5C6BC0),
           enabled: culturalPoints >= 15 && !busy,
@@ -1973,13 +1961,13 @@ class _OperationsPanel extends StatelessWidget {
         tile(
           icon: country.isCoerced ? Icons.undo_rounded : Icons.gavel_rounded,
           title: country.isCoerced
-              ? 'Cabut Mandat Bahasa Tunggal'
-              : 'Mandat Bahasa Tunggal (Koersi)',
+              ? 'Cabut Dekrit Pemaksaan'
+              : 'Dekrit Asimilasi Paksa',
           subtitle: country.isCoerced
-              ? 'Pulihkan hak dwibahasa lokal agar terhindar dari penolakan massal'
+              ? 'Hentikan paksaan agar tidak meletus pemberontakan'
               : (country.coercionCooldown > 0
-              ? 'Masa tenang ${country.coercionCooldown} hari sebelum mandat dapat diberlakukan lagi'
-              : 'L1 naik 4x & tembus batas, tetapi ditentang komunitas lokal & Dewan PBB!'),
+              ? 'Jeda ${country.coercionCooldown} tick sebelum dekrit bisa dipasang lagi'
+              : 'L1 melonjak 4x & jebol atap, tapi memicu gejolak & sanksi!'),
           cost: country.isCoerced ? 0 : coerceCost,
           color: const Color(0xFFB71C1C),
           enabled: country.isCoerced ||
@@ -1998,11 +1986,11 @@ class _OperationsPanel extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.policy_rounded, size: 15, color: _Palette.faint),
+              const Icon(Icons.gavel_rounded, size: 15, color: _Palette.faint),
               const SizedBox(width: 5),
               const Expanded(
                 child: Text(
-                  'KEBIJAKAN BAHASA',
+                  'TRAKTAT & OPERASI',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
@@ -2058,7 +2046,7 @@ class _OperationsPanel extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      '${country.activeCampaignName} · ${country.activeCampaignDays} hari tersisa',
+                      '${country.activeCampaignName} · ${country.activeCampaignDays} tick',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -2138,7 +2126,7 @@ class _OpTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
-        cost == 0 ? 'CABUT' : '$cost CIP',
+        cost == 0 ? 'PENUH' : '$cost CIP',
         style: const TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w900,
@@ -2671,7 +2659,7 @@ class _TimelinePainter extends CustomPainter {
       );
     }
 
-    xLabel('Awal', chart.left);
+    xLabel('1900', chart.left);
     xLabel('Terkini', chart.right, alignRight: true);
 
     if (history.length < 2) return;

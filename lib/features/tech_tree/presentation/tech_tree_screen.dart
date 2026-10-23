@@ -9,7 +9,7 @@ class _Layout {
   const _Layout._();
 
   static const double tabBarHeight = 46;
-  static const double bottomBarHeight = 54;
+  static const double bottomBarHeight = 58;
   static const double specimenReserve = 42;
   static const double graphRightFactor = 0.36;
   static const double specimenRightFactor = 0.37;
@@ -48,25 +48,25 @@ class _CategoryStyle {
   });
 
   static const linguistics = _CategoryStyle(
-    title: 'Kodifikasi Bahasa',
-    icon: Icons.translate_rounded,
+    title: 'Standar & Pedagogi',
+    icon: Icons.menu_book_rounded,
     color: Color(0xFF43A047),
     background: [Color(0xFF81D4FA), Color(0xFFE1F5FE)],
   );
   static const vectors = _CategoryStyle(
-    title: 'Transit & Media',
+    title: 'Jaringan & Media',
     icon: Icons.hub_rounded,
     color: Color(0xFF0288D1),
     background: [Color(0xFF4FC3F7), Color(0xFF0288D1)],
   );
   static const institutional = _CategoryStyle(
-    title: 'Institusi Global',
+    title: 'Regulasi & Sains',
     icon: Icons.account_balance_rounded,
     color: Color(0xFF5C6BC0),
     background: [Color(0xFF9FA8DA), Color(0xFFE8EAF6)],
   );
   static const sociocultural = _CategoryStyle(
-    title: 'Harmoni Sosial',
+    title: 'Diplomasi & Koeksistensi',
     icon: Icons.diversity_3_rounded,
     color: Color(0xFF00897B),
     background: [Color(0xFF80CBC4), Color(0xFFE0F2F1)],
@@ -123,9 +123,7 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
   TechCategory _selectedTab = TechCategory.vectors;
   String? _selectedNodeId;
 
-  // Tata letak 8 heksagon per tab dari kiri (Era I: 1900) ke kanan (Era IV: 2015)
   static const Map<String, Offset> _hexPositions = {
-    // Tab 1: Kodifikasi & Rekayasa Bahasa (8)
     'ling_lexicon_codex': Offset(0.14, 0.50),
     'ling_slang_flexibility': Offset(0.30, 0.25),
     'ling_pedagogical_grammar': Offset(0.30, 0.75),
@@ -134,8 +132,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
     'ling_typewriter_unicode': Offset(0.66, 0.34),
     'ling_braille_sign': Offset(0.66, 0.70),
     'ling_universal_grammar': Offset(0.84, 0.50),
-
-    // Tab 2: Transit & Media Massa (8)
     'vec_rail_telegraph': Offset(0.14, 0.50),
     'vec_maritime_shipping': Offset(0.30, 0.25),
     'vec_radio_gramophone': Offset(0.30, 0.75),
@@ -144,8 +140,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
     'vec_fansub_network': Offset(0.66, 0.34),
     'vec_literary_nobel': Offset(0.66, 0.70),
     'vec_dubbing_monopoly': Offset(0.84, 0.50),
-
-    // Tab 3: Supremasi Institusi (8)
     'inst_consular_schools': Offset(0.14, 0.50),
     'inst_maritime_law': Offset(0.30, 0.26),
     'inst_academic_journals': Offset(0.30, 0.74),
@@ -154,8 +148,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
     'inst_school_mandate': Offset(0.66, 0.32),
     'inst_code_llm_corpus': Offset(0.66, 0.76),
     'inst_un_treaty': Offset(0.85, 0.50),
-
-    // Tab 4: Harmoni Sosial (8)
     'soc_polite_neutrality': Offset(0.14, 0.50),
     'soc_folklore_translation': Offset(0.30, 0.26),
     'soc_culinary_tourism': Offset(0.30, 0.74),
@@ -171,7 +163,7 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
     'ling_slang_flexibility': Icons.forum_rounded,
     'ling_pedagogical_grammar': Icons.school_rounded,
     'ling_loanword_matrix': Icons.compare_arrows_rounded,
-    'ling_technical_neologism': Icons.precision_manufacturing_rounded,
+    'ling_technical_neologism': Icons.verified_rounded,
     'ling_typewriter_unicode': Icons.keyboard_alt_rounded,
     'ling_braille_sign': Icons.pan_tool_rounded,
     'ling_universal_grammar': Icons.psychology_rounded,
@@ -239,9 +231,14 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
         (selectedNode.viralityPoints * sign) / 100.0;
     final double previewPrestigeDelta =
         (selectedNode.prestigeBoost * sign) / 100.0;
+    final double previewCommercialDelta =
+        (selectedNode.commercialPoints * sign) / 100.0;
+    final double previewPedagogyDelta =
+        (selectedNode.pedagogyPoints * sign) / 100.0;
     final double previewDominanceDelta =
         (selectedNode.dominancePoints * sign) / 100.0;
     final double previewDriftDelta = (selectedNode.driftDelta * sign) / 100.0;
+    final double previewThreatDelta = selectedNode.threatDelta * sign;
 
     final style = _CategoryStyle.of(_selectedTab);
     final Color themeColor = style.color;
@@ -272,8 +269,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                       ),
                     ),
                   ),
-
-                  // Penanda Kolom 4 Era Sejarah di bagian atas kanvas heksagon
                   Positioned(
                     left: 12,
                     top: 6,
@@ -283,8 +278,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                       themeColor: themeColor,
                     ),
                   ),
-
-                  // Jaringan 8 Simpul Heksagon di Kiri
                   Positioned(
                     left: 0,
                     top: 0,
@@ -331,8 +324,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                       },
                     ),
                   ),
-
-                  // Kotak "Spesimen Kalimat Hidup" di Kiri Bawah
                   Positioned(
                     left: 12,
                     bottom: 8,
@@ -344,8 +335,6 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                       themeColor: themeColor,
                     ),
                   ),
-
-                  // Kartu Detail Putih di Sisi Kanan
                   Positioned(
                     top: 10,
                     bottom: 8,
@@ -378,6 +367,9 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                         themeColor: themeColor,
                         categoryLabel: style.title,
                         currentPrestige: gameState.globalPrestige,
+                        currentCommercial: gameState.globalCommercial,
+                        currentPedagogy: gameState.globalPedagogy,
+                        currentDiplomacy: gameState.globalDominance,
                         currentYear: gameState.currentDate.year,
                         synergyReason: synergyReason,
                         aheadOfEra: aheadOfEra,
@@ -396,16 +388,23 @@ class _TechTreeScreenState extends ConsumerState<TechTreeScreen> {
                 ],
               ),
             ),
+            // BILAH BAWAH MATRIKS 7 DIMENSI EKOSISTEM BAHASA
             _StatsBar(
               culturalPoints: gameState.culturalPoints,
               virality: gameState.globalVirality / 100.0,
               viralityDelta: previewViralityDelta,
               prestige: gameState.globalPrestige / 100.0,
               prestigeDelta: previewPrestigeDelta,
+              commercial: gameState.globalCommercial / 100.0,
+              commercialDelta: previewCommercialDelta,
+              pedagogy: gameState.globalPedagogy / 100.0,
+              pedagogyDelta: previewPedagogyDelta,
               dominance: gameState.globalDominance / 100.0,
               dominanceDelta: previewDominanceDelta,
               drift: gameState.globalDriftRisk / 100.0,
               driftDelta: previewDriftDelta,
+              threat: gameState.globalThreat,
+              threatDelta: previewThreatDelta,
             ),
           ],
         ),
@@ -689,6 +688,9 @@ class _NodeDetailCard extends StatelessWidget {
   final Color themeColor;
   final String categoryLabel;
   final num currentPrestige;
+  final num currentCommercial;
+  final num currentPedagogy;
+  final num currentDiplomacy;
   final int currentYear;
   final String? synergyReason;
   final bool aheadOfEra;
@@ -707,6 +709,9 @@ class _NodeDetailCard extends StatelessWidget {
     required this.themeColor,
     required this.categoryLabel,
     required this.currentPrestige,
+    required this.currentCommercial,
+    required this.currentPedagogy,
+    required this.currentDiplomacy,
     required this.currentYear,
     this.synergyReason,
     this.aheadOfEra = false,
@@ -775,10 +780,10 @@ class _NodeDetailCard extends StatelessWidget {
     final String statusText;
     final Color statusColor;
     if (node.isUnlocked) {
-      statusText = 'AKTIF';
+      statusText = 'DISAHKAN';
       statusColor = _Palette.success;
     } else if (canUnlock) {
-      statusText = 'TERSEDIA';
+      statusText = 'SIAP';
       statusColor = themeColor;
     } else {
       statusText = 'TERKUNCI';
@@ -928,37 +933,59 @@ class _NodeDetailCard extends StatelessWidget {
           Text(
             node.description,
             style: const TextStyle(
-              fontSize: 10.8,
-              height: 1.38,
+              fontSize: 10.5,
+              height: 1.35,
               color: _Palette.slate,
             ),
           ),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 5,
-            runSpacing: 5,
+            spacing: 4,
+            runSpacing: 4,
             children: [
               if (node.viralityPoints != 0)
                 _DeltaBadge(
-                  label: 'Daya Tular ${_signed(node.viralityPoints)}',
+                  label: 'Daya Tarik ${_signed(node.viralityPoints)}',
                   color: const Color(0xFFE91E63),
                 ),
               if (node.prestigeBoost != 0)
                 _DeltaBadge(
-                  label: 'Prestise ${_signed(node.prestigeBoost)}',
+                  label: 'Akademik ${_signed(node.prestigeBoost)}',
                   color: const Color(0xFF0288D1),
+                ),
+              if (node.commercialPoints != 0)
+                _DeltaBadge(
+                  label: 'Niaga ${_signed(node.commercialPoints)}',
+                  color: const Color(0xFF00897B),
+                ),
+              if (node.pedagogyPoints != 0)
+                _DeltaBadge(
+                  label: 'Pedagogis ${_signed(node.pedagogyPoints)}',
+                  color: const Color(0xFF43A047),
                 ),
               if (node.dominancePoints != 0)
                 _DeltaBadge(
-                  label: 'Dominasi ${_signed(node.dominancePoints)}',
+                  label: 'Diplomasi ${_signed(node.dominancePoints)}',
                   color: const Color(0xFFF57C00),
                 ),
               if (node.driftDelta != 0)
                 _DeltaBadge(
-                  label: 'Risiko Kreol ${_signed(node.driftDelta)}',
+                  label: 'Dialek ${_signed(node.driftDelta)}',
                   color: node.driftDelta > 0
                       ? const Color(0xFF8E24AA)
-                      : const Color(0xFF43A047),
+                      : const Color(0xFF2E7D32),
+                ),
+              if (node.threatDelta != 0)
+                _DeltaBadge(
+                  label: 'Gesekan ${_signed(node.threatDelta * 100)}%',
+                  color: node.threatDelta > 0
+                      ? const Color(0xFFD32F2F)
+                      : const Color(0xFF2E7D32),
+                ),
+              if (node.aiSlowdownRate > 0)
+                _DeltaBadge(
+                  label: 'Perisai AI -${(node.aiSlowdownRate * 100).round()}%',
+                  color: const Color(0xFF3949AB),
                 ),
             ],
           ),
@@ -967,63 +994,68 @@ class _NodeDetailCard extends StatelessWidget {
     );
   }
 
+  Widget _reqChip(String label, num cur, num req) {
+    final met = cur >= req;
+    final color = met ? _Palette.success : _Palette.danger;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+      ),
+      child: Text(
+        '$label ${cur.round()}/${req.round()}',
+        style: TextStyle(
+          fontSize: 8.5,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+
   List<Widget> _buildRequirement() {
     final widgets = <Widget>[];
+
+    if (!node.isUnlocked) {
+      final reqChips = <Widget>[
+        if (node.requiredPrestige > 0)
+          _reqChip('Akademik', currentPrestige, node.requiredPrestige),
+        if (node.minCommercial > 0)
+          _reqChip('Niaga', currentCommercial, node.minCommercial),
+        if (node.minPedagogy > 0)
+          _reqChip('Pedagogis', currentPedagogy, node.minPedagogy),
+        if (node.minDiplomacy > 0)
+          _reqChip('Diplomasi', currentDiplomacy, node.minDiplomacy),
+      ];
+      if (reqChips.isNotEmpty) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 5),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
+              children: reqChips,
+            ),
+          ),
+        );
+      }
+    }
 
     if (aheadOfEra && !node.isUnlocked) {
       widgets.add(
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.schedule_rounded,
-                  size: 12, color: Color(0xFFF57C00)),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  'Riset Pelopor (+40% CIP sebelum thn ${node.requiredYear})',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFF57C00),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (node.requiredPrestige > 0 && !node.isUnlocked) {
-      final met = currentPrestige >= node.requiredPrestige;
-      final color = met ? _Palette.success : _Palette.danger;
-      widgets.add(
-        Padding(
-          padding: const EdgeInsets.only(bottom: 5),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                met ? Icons.check_circle_rounded : Icons.lock_clock_rounded,
-                size: 12,
-                color: color,
-              ),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  'Syarat Prestise: ${node.requiredPrestige.round()} (Saat ini: ${currentPrestige.toStringAsFixed(0)})',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ),
-              ),
-            ],
+          child: Text(
+            'Riset Pelopor: +40% CIP sebelum tahun ${node.requiredYear}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFFF57C00),
+            ),
           ),
         ),
       );
@@ -1032,7 +1064,7 @@ class _NodeDetailCard extends StatelessWidget {
     if (!node.isUnlocked && canUnlock && !canAfford) {
       widgets.add(
         const Padding(
-          padding: EdgeInsets.only(bottom: 5),
+          padding: EdgeInsets.only(bottom: 4),
           child: Text(
             'CIP belum cukup',
             textAlign: TextAlign.center,
@@ -1073,12 +1105,12 @@ class _NodeDetailCard extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  canUnlock ? 'KEMBANGKAN ($cost CIP)' : 'TERKUNCI',
+                  canUnlock ? 'SAHKAN KEBIJAKAN ($cost CIP)' : 'SYARAT BELUM TERPENUHI',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
-                    fontSize: 11,
+                    fontSize: 10.5,
                   ),
                 ),
               ),
@@ -1115,7 +1147,7 @@ class _NodeDetailCard extends StatelessWidget {
                 ),
                 SizedBox(width: 5),
                 Text(
-                  'AKTIF',
+                  'BERLAKU',
                   style: TextStyle(
                     color: _Palette.success,
                     fontWeight: FontWeight.w900,
@@ -1168,16 +1200,16 @@ class _DeltaBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 9,
+          fontSize: 8.5,
           fontWeight: FontWeight.w800,
           color: color,
         ),
@@ -1192,10 +1224,16 @@ class _StatsBar extends StatelessWidget {
   final double viralityDelta;
   final double prestige;
   final double prestigeDelta;
+  final double commercial;
+  final double commercialDelta;
+  final double pedagogy;
+  final double pedagogyDelta;
   final double dominance;
   final double dominanceDelta;
   final double drift;
   final double driftDelta;
+  final double threat;
+  final double threatDelta;
 
   const _StatsBar({
     required this.culturalPoints,
@@ -1203,17 +1241,23 @@ class _StatsBar extends StatelessWidget {
     required this.viralityDelta,
     required this.prestige,
     required this.prestigeDelta,
+    required this.commercial,
+    required this.commercialDelta,
+    required this.pedagogy,
+    required this.pedagogyDelta,
     required this.dominance,
     required this.dominanceDelta,
     required this.drift,
     required this.driftDelta,
+    required this.threat,
+    required this.threatDelta,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       height: _Layout.bottomBarHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
@@ -1225,7 +1269,7 @@ class _StatsBar extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [_Palette.navyLight, Color(0xFF16293D)],
@@ -1239,67 +1283,88 @@ class _StatsBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.auto_awesome,
-                    color: Color(0xFFFFCA28), size: 15),
-                const SizedBox(width: 6),
-                const Text(
-                  'CIP',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-                const SizedBox(width: 8),
+                    color: Color(0xFFFFCA28), size: 14),
+                const SizedBox(width: 5),
                 Text(
-                  '$culturalPoints',
+                  '$culturalPoints CIP',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 14,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 10),
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Daya Tular',
-              icon: Icons.local_fire_department_rounded,
+              label: 'Daya Tarik',
+              icon: Icons.movie_filter_rounded,
               currentValue: virality,
               deltaValue: viralityDelta,
               baseColor: const Color(0xFFEC407A),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 8),
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Prestise & Baku',
-              icon: Icons.workspace_premium_rounded,
+              label: 'Akademik',
+              icon: Icons.science_rounded,
               currentValue: prestige,
               deltaValue: prestigeDelta,
               baseColor: const Color(0xFF29B6F6),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 8),
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Dominasi L1',
-              icon: Icons.flag_rounded,
+              label: 'Niaga',
+              icon: Icons.anchor_rounded,
+              currentValue: commercial,
+              deltaValue: commercialDelta,
+              baseColor: const Color(0xFF26A69A),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _TraitPreviewMeterBar(
+              label: 'Pedagogis',
+              icon: Icons.school_rounded,
+              currentValue: pedagogy,
+              deltaValue: pedagogyDelta,
+              baseColor: const Color(0xFF66BB6A),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _TraitPreviewMeterBar(
+              label: 'Diplomasi',
+              icon: Icons.gavel_rounded,
               currentValue: dominance,
               deltaValue: dominanceDelta,
               baseColor: const Color(0xFFFFB300),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 8),
           Expanded(
             child: _TraitPreviewMeterBar(
-              label: 'Risiko Kreol',
-              icon: Icons.warning_amber_rounded,
+              label: 'Dialek Liar',
+              icon: Icons.call_split_rounded,
               currentValue: drift,
               deltaValue: driftDelta,
               baseColor: const Color(0xFFAB47BC),
+              invertGoodBad: true,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _TraitPreviewMeterBar(
+              label: 'Gesekan',
+              icon: Icons.public_off_rounded,
+              currentValue: threat,
+              deltaValue: threatDelta,
+              baseColor: const Color(0xFFEF5350),
               invertGoodBad: true,
             ),
           ),
@@ -1352,8 +1417,8 @@ class _TraitPreviewMeterBar extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 11, color: baseColor),
-                  const SizedBox(width: 3),
+                  Icon(icon, size: 10.5, color: baseColor),
+                  const SizedBox(width: 2.5),
                   Flexible(
                     child: Text(
                       label,
@@ -1361,7 +1426,7 @@ class _TraitPreviewMeterBar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 9.5,
+                        fontSize: 8.8,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1376,17 +1441,17 @@ class _TraitPreviewMeterBar extends StatelessWidget {
                   '${(cur * 100).round()}',
                   style: TextStyle(
                     color: baseColor,
-                    fontSize: 10,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
                 if (deltaLabel.isNotEmpty) ...[
-                  const SizedBox(width: 3),
+                  const SizedBox(width: 2),
                   Text(
                     '($deltaLabel)',
                     style: TextStyle(
                       color: deltaColor,
-                      fontSize: 9.5,
+                      fontSize: 8.5,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -1395,9 +1460,9 @@ class _TraitPreviewMeterBar extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
         SizedBox(
-          height: 8,
+          height: 7,
           width: double.infinity,
           child: CustomPaint(
             painter: _PreviewBarPainter(
@@ -1584,7 +1649,6 @@ class _HexagonNodeWidgetState extends State<_HexagonNodeWidget>
                 ),
               ),
             ),
-            // Lencana bintang diskon sinergi doktrin di sudut kiri atas
             if (widget.hasSynergy && !widget.node.isUnlocked)
               Positioned(
                 left: -2,
