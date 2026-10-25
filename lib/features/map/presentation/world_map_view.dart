@@ -150,6 +150,7 @@ class _WorldMapViewState extends State<WorldMapView>
         (c.adoptionRatio * 100).round(),
         (c.deepFluencyRatio * 100).round(),
         (c.linguisticPride * 100).round(),
+        c.officialStatus,
         c.totalSpeakers > 0,
         c.hasCrisis,
         c.isBorderClosed,
@@ -1233,16 +1234,23 @@ class _StaticLandPainter extends CustomPainter {
   void _drawLabel(Canvas canvas, Offset anchor, Country country) {
     final ratioPct = (country.adoptionRatio * 100);
     final displayTitle = isZoomedIn ? country.name : country.id;
-    final glyphPrefix = country.deepFluencyRatio >= 0.25
-        ? '${writingScript.badgeGlyph} '
-        : '';
+    final statusTag = switch (country.officialStatus) {
+      OfficialLanguageStatus.unrecognized => '',
+      OfficialLanguageStatus.commercialAccess => '[N] ',
+      OfficialLanguageStatus.electiveCurriculum =>
+      '[${writingScript.badgeGlyph}·K] ',
+      OfficialLanguageStatus.coOfficialState =>
+      '[★${writingScript.badgeGlyph}] ',
+    };
     final labelText = ratioPct >= 0.5
-        ? '$glyphPrefix$displayTitle (${ratioPct.toStringAsFixed(0)}%)'
-        : displayTitle;
+        ? '$statusTag$displayTitle (${ratioPct.toStringAsFixed(0)}%)'
+        : '$statusTag$displayTitle';
 
     final fontSize = isZoomedIn ? 9.5 : 8.5;
     final active = country.totalSpeakers > 0;
-    final key = '$labelText|$fontSize|$active';
+    final isCoOfficial =
+        country.officialStatus == OfficialLanguageStatus.coOfficialState;
+    final key = '$labelText|$fontSize|$active|$isCoOfficial';
 
     var pair = _labelCache[key];
     if (pair == null) {
@@ -1266,7 +1274,9 @@ class _StaticLandPainter extends CustomPainter {
         text: TextSpan(
           text: labelText,
           style: TextStyle(
-            color: active ? _MapPalette.labelActive : Colors.white,
+            color: isCoOfficial
+                ? const Color(0xFF69F0AE)
+                : (active ? _MapPalette.labelActive : Colors.white),
             fontSize: fontSize,
             fontWeight: FontWeight.w800,
           ),
@@ -2164,9 +2174,9 @@ class _CleanMapPinBubble extends StatefulWidget {
 
 class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
     with SingleTickerProviderStateMixin {
-  static const double box = 88;
-  static const double _core = 48;
-  static const double _hit = 68;
+  static const double box = 112;
+  static const double _core = 46;
+  static const double _hit = 84;
 
   late final AnimationController _spawn = AnimationController(
     vsync: this,
@@ -2184,107 +2194,26 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
     super.dispose();
   }
 
-  Widget _spark(double size, Color color) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white,
-      boxShadow: [BoxShadow(color: color, blurRadius: 5, spreadRadius: 1)],
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final (Color color, IconData icon) = switch (widget.bubble.type) {
       BubbleType.purism => (const Color(0xFFE53935), Icons.gavel_rounded),
       BubbleType.dialectWarning => (
       const Color(0xFF8E24AA),
-      Icons.call_split_rounded
+      Icons.menu_book_rounded
       ),
       BubbleType.rivalBacklash => (
       const Color(0xFFFF6D00),
-      Icons.warning_rounded
+      Icons.shield_rounded
       ),
       BubbleType.origin => (widget.playerColor, Icons.flag_rounded),
       BubbleType.trend => (
-      const Color(0xFFFFB300),
+      const Color(0xFF00897B),
       widget.phonologyStyle == PhonologyStyle.tonalMelodic
           ? Icons.music_note_rounded
-          : Icons.auto_awesome_rounded
+          : Icons.handshake_rounded
       ),
     };
-    final type = widget.bubble.type;
-
-    final aura = IgnorePointer(
-      child: Container(
-        width: _core + 22,
-        height: _core + 22,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(colors: [
-            color.withValues(alpha: 0.38),
-            color.withValues(alpha: 0.0),
-          ]),
-        ),
-      ),
-    );
-    final ring = IgnorePointer(
-      child: Container(
-        width: _core,
-        height: _core,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: color, width: 2.5),
-        ),
-      ),
-    );
-    final sparks = IgnorePointer(
-      child: SizedBox(
-        width: 76,
-        height: 76,
-        child: Stack(
-          children: [
-            Positioned(top: 0, left: 35, child: _spark(5, color)),
-            Positioned(bottom: 5, right: 9, child: _spark(3.5, color)),
-          ],
-        ),
-      ),
-    );
-
-    final iconBase = Icon(icon, size: 25, color: Colors.white);
-    final animatedIcon = AnimatedBuilder(
-      animation: widget.clock,
-      child: iconBase,
-      builder: (_, ic) {
-        final a = ((widget.clock.value + _phase) % 1.0) * 2 * pi;
-        return switch (type) {
-          BubbleType.purism => Transform.rotate(
-            angle: 0.45 * sin(2 * a),
-            alignment: Alignment.bottomRight,
-            child: ic,
-          ),
-          BubbleType.dialectWarning =>
-              Transform.rotate(angle: 0.25 * sin(a), child: ic),
-          BubbleType.rivalBacklash => Transform.translate(
-            offset: Offset(
-              1.8 * sin(a * 6) * (sin(a) > 0.2 ? 1.0 : 0.0),
-              0,
-            ),
-            child: ic,
-          ),
-          BubbleType.origin => Transform.rotate(
-            angle: 0.28 * sin(a),
-            alignment: Alignment.bottomLeft,
-            child: ic,
-          ),
-          BubbleType.trend => Transform.scale(
-            scale: 0.88 + 0.22 * (0.5 + 0.5 * sin(a * 2)),
-            child: Transform.rotate(angle: 0.4 * sin(a), child: ic),
-          ),
-        };
-      },
-    );
 
     final core = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -2293,55 +2222,61 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
       onTapUp: (_) => setState(() => _down = false),
       onTap: widget.onTap,
       child: SizedBox(
-        width: _hit,
+        width: box,
         height: _hit,
-        child: Center(
-          child: AnimatedScale(
-            scale: _down ? 0.84 : 1.0,
-            duration: const Duration(milliseconds: 90),
-            child: Container(
-              width: _core,
-              height: _core,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  center: const Alignment(-0.3, -0.45),
-                  colors: [Color.lerp(color, Colors.white, 0.32)!, color],
-                ),
-                border: Border.all(color: Colors.white, width: 3),
-                boxShadow: [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.5),
-                    blurRadius: 14,
-                    spreadRadius: 1,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedScale(
+              scale: _down ? 0.86 : 1.0,
+              duration: const Duration(milliseconds: 90),
+              child: Container(
+                width: _core,
+                height: _core,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: const Alignment(-0.3, -0.45),
+                    colors: [Color.lerp(color, Colors.white, 0.28)!, color],
                   ),
-                  const BoxShadow(
-                    color: Colors.black38,
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  animatedIcon,
-                  Positioned(
-                    top: 6,
-                    left: 9,
-                    child: Container(
-                      width: 11,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(6),
-                        color: Colors.white.withValues(alpha: 0.38),
-                      ),
+                  border: Border.all(color: Colors.white, width: 2.8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.55),
+                      blurRadius: 12,
+                      spreadRadius: 1,
                     ),
-                  ),
-                ],
+                    const BoxShadow(
+                      color: Colors.black38,
+                      blurRadius: 5,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, size: 22, color: Colors.white),
               ),
             ),
-          ),
+            const SizedBox(height: 3),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+                borderRadius: BorderRadius.circular(7),
+                border: Border.all(color: color.withValues(alpha: 0.8), width: 1.2),
+              ),
+              child: Text(
+                '${widget.bubble.headline} +${widget.bubble.rewardCIP}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -2354,30 +2289,9 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
         builder: (context, coreChild) {
           final t = (widget.clock.value + _phase) % 1.0;
           final a = t * 2 * pi;
-          final t2 = (t + 0.5) % 1.0;
           return Transform.translate(
-            offset: Offset(0, -4.0 * sin(a)),
-            child: SizedBox(
-              width: box,
-              height: box,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  Transform.scale(scale: 0.92 + 0.14 * sin(a), child: aura),
-                  Opacity(
-                    opacity: ((1 - t) * 0.5).clamp(0.0, 1.0),
-                    child: Transform.scale(scale: 1 + 0.85 * t, child: ring),
-                  ),
-                  Opacity(
-                    opacity: ((1 - t2) * 0.5).clamp(0.0, 1.0),
-                    child: Transform.scale(scale: 1 + 0.85 * t2, child: ring),
-                  ),
-                  Transform.rotate(angle: a, child: sparks),
-                  coreChild!,
-                ],
-              ),
-            ),
+            offset: Offset(0, -3.5 * sin(a)),
+            child: Center(child: coreChild),
           );
         },
       ),

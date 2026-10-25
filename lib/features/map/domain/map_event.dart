@@ -16,6 +16,8 @@ class MapBubble {
   final BubbleType type;
   final int rewardCIP;
   final DateTime expiresAt;
+  final String headline;
+  final String detail;
 
   /// Salinan dengan waktu kedaluwarsa digeser (dipakai saat gim habis dijeda).
   MapBubble shifted(Duration d) => MapBubble(
@@ -26,6 +28,8 @@ class MapBubble {
     type: type,
     rewardCIP: rewardCIP,
     expiresAt: expiresAt.add(d),
+    headline: headline,
+    detail: detail,
   );
 
   const MapBubble({
@@ -36,6 +40,8 @@ class MapBubble {
     required this.type,
     this.rewardCIP = 3,
     required this.expiresAt,
+    this.headline = 'Misi Kebudayaan',
+    this.detail = 'Dukungan jaringan komunitas lokal',
   });
 }
 
@@ -50,7 +56,7 @@ class BaseMarker {
   final BaseMarkerKind kind;
   final Color color;
   final String label;
-  final bool dimmed; // sayap dorman / pusat yang sedang melemah
+  final bool dimmed;
 
   const BaseMarker({
     required this.id,
@@ -74,11 +80,7 @@ class TransmissionArc {
   final double toLat;
   final double toLon;
   final RouteType routeType;
-  final bool isRivalCounter; // Menandai serangan balasan blok lawan
-
-  /// Warna blok bahasa pesaing pelaku. Bila terisi, panah digambar dengan
-  /// warna ini: dipakai untuk serangan balasan (isRivalCounter = true)
-  /// maupun ekspansi biasa pesaing (isRivalCounter = false).
+  final bool isRivalCounter;
   final Color? rivalColor;
   final DateTime createdAt;
 
@@ -140,7 +142,6 @@ class HistoricalSnapshot {
   }
 }
 
-/// Model Landmark Eksklusif 1 Per Kawasan Makro (Hanya bisa dibangun lewat Dewan Politik)
 class MacroRegionalWonder {
   final String macroRegion;
   final String title;
@@ -167,7 +168,6 @@ class MacroRegionalWonder {
   }
 }
 
-/// Model Resolusi Genting di Dewan Politik Bangsa-Bangsa
 class CouncilResolution {
   final String id;
   final String title;
@@ -207,12 +207,8 @@ class DilemmaOption {
   final double aiDelta;
   final double threatDelta;
   final double prestigeDelta;
-
-  /// Nama enum `RegionalCrisis` yang akan meletus bila opsi ini dipilih.
   final String? triggeredCrisisId;
   final int triggeredCrisisDays;
-
-  /// Penanda bahwa opsi ini adalah "Kunci Penjinak" dari Setup Awal pemain.
   final bool isTraitOption;
   final String? traitBadge;
 

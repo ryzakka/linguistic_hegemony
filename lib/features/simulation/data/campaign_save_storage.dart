@@ -77,6 +77,8 @@ class CampaignSaveStorage {
             .map((w) => w.macroRegion)
             .toList(),
         'chronicleLog': state.chronicleLog,
+        'completedMandates': state.completedMandates,
+        'culturalArtifacts': state.culturalArtifacts,
         'totalCoercionsUsed': state.totalCoercionsUsed,
         'rivalCounterAttacksFaced': state.rivalCounterAttacksFaced,
         'autoCollectYellow': state.autoCollectYellow,
@@ -314,6 +316,10 @@ class CampaignSaveStorage {
       macroWonders: restoredWonders,
       chronicleLog:
       ((map['chronicleLog'] as List<dynamic>?) ?? []).cast<String>(),
+      completedMandates:
+      ((map['completedMandates'] as List<dynamic>?) ?? []).cast<String>(),
+      culturalArtifacts:
+      ((map['culturalArtifacts'] as List<dynamic>?) ?? []).cast<String>(),
       totalCoercionsUsed: (map['totalCoercionsUsed'] as num?)?.toInt() ?? 0,
       rivalCounterAttacksFaced:
       (map['rivalCounterAttacksFaced'] as num?)?.toInt() ?? 0,

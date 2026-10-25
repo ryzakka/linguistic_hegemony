@@ -33,10 +33,10 @@ extension LinguaFrancaBlocExt on LinguaFrancaBloc {
 
 /// 4 Jenjang Status Politik & Pengakuan Resmi Bahasa di suatu Negara
 enum OfficialLanguageStatus {
-  unrecognized,       // 0: Bahasa Asing (Belum Ada Traktat Resmi)
-  commercialAccess,   // 1: Izin Niaga, Pelabuhan & Penyiaran Media
-  electiveCurriculum, // 2: Kurikulum Bahasa Pilihan di Sekolah & Kampus
-  coOfficialState,    // 3: Bahasa Ko-Resmi Negara & Parlemen
+  unrecognized,       // 0: Bahasa Asing (Belum Ada Traktat Resmi — maks 1.5% diaspora)
+  commercialAccess,   // 1: Izin Niaga, Pelabuhan & Penyiaran Media (maks 42%)
+  electiveCurriculum, // 2: Kurikulum Bahasa Pilihan di Sekolah & Kampus (maks 78%)
+  coOfficialState,    // 3: Bahasa Ko-Resmi Negara & Parlemen (maks 100% + L1)
 }
 
 extension OfficialLanguageStatusExt on OfficialLanguageStatus {
@@ -69,7 +69,7 @@ extension OfficialLanguageStatusExt on OfficialLanguageStatus {
   String get nextTreatyTitle {
     switch (this) {
       case OfficialLanguageStatus.unrecognized:
-        return 'Teken Konvensi Izin Niaga & Media';
+        return 'Buka Perwakilan & Izin Niaga';
       case OfficialLanguageStatus.commercialAccess:
         return 'Sahkan Kurikulum Sekolah Pilihan';
       case OfficialLanguageStatus.electiveCurriculum:
@@ -82,11 +82,11 @@ extension OfficialLanguageStatusExt on OfficialLanguageStatus {
   String get nextTreatyEffect {
     switch (this) {
       case OfficialLanguageStatus.unrecognized:
-        return 'Membuka batas adopsi hingga 38% & memberi dividen niaga berkala.';
+        return 'Membuka misi resmi, izin siaran media (atap 42%) & dividen niaga.';
       case OfficialLanguageStatus.commercialAccess:
-        return 'Membuka batas adopsi 75% & melipatgandakan konversi Komunitas Fasih.';
+        return 'Membuka pengajaran di sekolah/kampus (atap 78%) & mencetak Komunitas Fasih.';
       case OfficialLanguageStatus.electiveCurriculum:
-        return 'Membuka batas adopsi 100%, generasi Penutur Asli (L1) & kursi Sekutu PBB!';
+        return 'Membuka atap 100%, generasi Penutur Konstitusional (L1) & Sekutu PBB!';
       case OfficialLanguageStatus.coOfficialState:
         return 'Bahasa Anda telah sejajar di konstitusi, sekolah, dan parlemen negara ini.';
     }
@@ -205,7 +205,7 @@ class Country {
   // 3 Lapisan Penerimaan Masyarakat & Negara
   final int passiveLearners; // Simpatisan & Konsumen Budaya (L2 Dasar)
   final int fluentSpeakers;  // Komunitas Fasih & Profesional (L2 Aktif)
-  final int nativeSpeakers;  // Penutur Asli / Konstitusional (L1)
+  final int nativeSpeakers;  // Penutur Konstitusional / Asli (L1)
   final int netDailyChange;
 
   // Parameter Sosiolinguistik, Status Politik & Hambatan
@@ -270,7 +270,6 @@ class Country {
     required this.labelCoord,
   });
 
-  /// Pemetaan negara ke 8 Kawasan Makro
   String get macroRegion {
     if (const {'IDN', 'MYS', 'PHL', 'THA', 'VNM', 'MMR', 'PNG', 'AUS', 'NZL'}
         .contains(id)) {
@@ -310,7 +309,6 @@ class Country {
     return 'Benua Amerika';
   }
 
-  /// Sikap Negara di Dewan Politik Bangsa-Bangsa
   CouncilStance getCouncilStance(double globalThreat) {
     if (activeCrisis == RegionalCrisis.decolonizationBoycott) {
       return CouncilStance.hostile;
@@ -402,18 +400,19 @@ class Country {
   bool get _hasEuropeanTier1Wonder =>
       hasCulturalWonder && macroRegion == 'Eropa Barat & Utara';
 
-  /// Batas atas adopsi berdasarkan Status Politik Resmi Negara
+  /// Batas atas adopsi berdasarkan Status Politik Resmi Negara.
+  /// Tanpa traktat resmi (`unrecognized`), maksimal hanya 1.5% (diaspora perbatasan).
   double get _statusCap {
     if (isCoerced) return 0.90;
     switch (officialStatus) {
       case OfficialLanguageStatus.unrecognized:
-        return 0.16; // Tanpa traktat resmi, hanya simpatisan terbatas
+        return 0.015; // Maksimal 1.5% diaspora perbatasan (tidak menginfeksi liar!)
       case OfficialLanguageStatus.commercialAccess:
-        return 0.42; // Izin niaga & siaran media
+        return 0.42;  // Izin niaga & siaran media
       case OfficialLanguageStatus.electiveCurriculum:
-        return 0.78; // Sudah masuk kurikulum sekolah pilihan
+        return 0.78;  // Kurikulum sekolah pilihan
       case OfficialLanguageStatus.coOfficialState:
-        return 1.00; // Bahasa Ko-Resmi Negara
+        return 1.00;  // Bahasa Ko-Resmi Negara
     }
   }
 
@@ -427,6 +426,14 @@ class Country {
       return 'Dekrit Pemaksaan Aktif (L1 Cepat, Gejolak Bawah Tanah +)';
     }
     if (isBorderClosed) return 'Embargo Diplomatik (Perbatasan Tertutup)';
+
+    if (officialStatus == OfficialLanguageStatus.unrecognized && !isCoerced) {
+      if (totalSpeakers > 0) {
+        return 'Komunitas Perbatasan (${(adoptionRatio * 100).toStringAsFixed(1)}%) — Teken Izin Niaga untuk tumbuh!';
+      }
+      return 'Belum Ada Hubungan Resmi — Buka Perwakilan & Izin Niaga';
+    }
+
     final effectiveTier1 = hasTier1Tech || _hasEuropeanTier1Wonder;
     final ceiling = calculateAdoptionCeiling(
       globalPrestige,
@@ -441,22 +448,12 @@ class Country {
           ceiling <= _statusCap + 0.02) {
         return 'Mentok Status "${officialStatus.shortBadge}" (${(ceiling * 100).round()}%) — Tingkatkan Traktat!';
       }
-      return 'Mentok Atap Prestise (${(ceiling * 100).round()}%)';
+      return 'Mentok Atap Akademik (${(ceiling * 100).round()}%)';
     }
     if (netDailyChange < 0) {
       return 'Penurunan Minat (Tekanan Nasionalisme / Lupa Bahasa)';
     }
     if (isCampaignRunning) return 'Program Aktif: $activeCampaignName';
-    if (totalSpeakers == 0) {
-      if (isLandTransitOnly) {
-        return 'Hanya Akses Kereta/Darat dari Tetangga';
-      } else if (!hasMajorAirport && hasMajorSeaport) {
-        return 'Hanya Akses Perdagangan Pelabuhan';
-      } else if (hasMajorAirport && !hasMajorSeaport && neighbors.isEmpty) {
-        return 'Hanya Akses Penerbangan Bandara';
-      }
-      return 'Belum Ada Pertukaran Budaya/Niaga';
-    }
     return '${officialStatus.label} • $resistanceStageLabel';
   }
 
@@ -465,6 +462,10 @@ class Country {
       bool hasTier1Tech, {
         String difficulty = 'Normal',
       }) {
+    if (officialStatus == OfficialLanguageStatus.unrecognized && !isCoerced) {
+      return isBorderClosed ? 0.005 : 0.015;
+    }
+
     final prestigeNorm = (globalPrestige / 100.0).clamp(0.0, 1.0);
     final diffBonus = difficulty == 'Santai'
         ? 0.12
@@ -472,9 +473,9 @@ class Country {
 
     final statusBonus = switch (officialStatus) {
       OfficialLanguageStatus.unrecognized => 0.0,
-      OfficialLanguageStatus.commercialAccess => 0.14,
-      OfficialLanguageStatus.electiveCurriculum => 0.30,
-      OfficialLanguageStatus.coOfficialState => 0.50,
+      OfficialLanguageStatus.commercialAccess => 0.16,
+      OfficialLanguageStatus.electiveCurriculum => 0.32,
+      OfficialLanguageStatus.coOfficialState => 0.52,
     };
 
     double baseCeiling = 0.12 +
@@ -492,21 +493,14 @@ class Country {
       baseCeiling += 0.22;
     }
 
-    // Dibatasi oleh atap jenjang status politik negara
     final statusMax =
     hasCulturalWonder ? (_statusCap + 0.25).clamp(0.0, 1.0) : _statusCap;
-    baseCeiling = baseCeiling.clamp(0.04, statusMax);
+    baseCeiling = baseCeiling.clamp(0.015, statusMax);
 
     final effectiveTier1 = hasTier1Tech || _hasEuropeanTier1Wonder;
     if (isTier1Economy && !effectiveTier1 && !isCoerced) {
       final tier1Cap = difficulty == 'Puris Ekstrem' ? 0.06 : 0.10;
-      baseCeiling = baseCeiling.clamp(0.03, tier1Cap);
-    } else if (isSuperpowerHub &&
-        globalPrestige < 45.0 &&
-        !isCoerced &&
-        !_hasEuropeanTier1Wonder &&
-        officialStatus == OfficialLanguageStatus.unrecognized) {
-      baseCeiling = baseCeiling.clamp(0.05, 0.22);
+      baseCeiling = baseCeiling.clamp(0.015, tier1Cap);
     }
     if (activeCrisis == RegionalCrisis.royalAcademyQuota) {
       baseCeiling *= 0.55;
@@ -514,7 +508,7 @@ class Country {
     if (isBorderClosed) {
       baseCeiling *= 0.35;
     }
-    return baseCeiling.clamp(0.04, 1.0);
+    return baseCeiling.clamp(0.015, 1.0);
   }
 
   Country copyWith({

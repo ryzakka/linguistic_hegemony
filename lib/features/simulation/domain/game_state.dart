@@ -81,6 +81,29 @@ extension GlobalizationPhaseExt on GlobalizationPhase {
   }
 }
 
+/// Informasi Mandat / Misi Strategis Era Saat Ini
+class EraMandateStatus {
+  final String id;
+  final String title;
+  final String objectiveText;
+  final String rewardText;
+  final double progress;
+  final bool isCompleted;
+  final int rewardCIP;
+  final double rewardPrestige;
+
+  const EraMandateStatus({
+    required this.id,
+    required this.title,
+    required this.objectiveText,
+    required this.rewardText,
+    required this.progress,
+    required this.isCompleted,
+    required this.rewardCIP,
+    required this.rewardPrestige,
+  });
+}
+
 const List<MacroRegionalWonder> initialMacroWonders = [
   MacroRegionalWonder(
     macroRegion: 'Asia Tenggara & Oseania',
@@ -153,14 +176,14 @@ class GameState {
   final bool isPaused;
   final int gameSpeed;
   final double aiTranslationProgress;
-  final double globalThreat; // Indeks Gesekan Hegemoni (0.0 - 1.0)
+  final double globalThreat;
 
   // 5 Pilar Kekuatan Bahasa (0.0 - 100.0)
-  final double globalVirality;   // 1. Daya Tarik Populer (Cultural Appeal)
-  final double globalPrestige;   // 2. Wibawa Akademik & Sains (Academic Prestige)
-  final double globalCommercial; // 3. Utilitas Ekonomi & Niaga (Commercial Utility)
-  final double globalPedagogy;   // 4. Kapasitas Pedagogis & Literasi (Pedagogical Capacity)
-  final double globalDominance;  // 5. Pengaruh Diplomatik & Hukum (Diplomatic Clout)
+  final double globalVirality;
+  final double globalPrestige;
+  final double globalCommercial;
+  final double globalPedagogy;
+  final double globalDominance;
 
   // Indeks Fragmentasi Dialek (0.0 - 100.0)
   final double globalDriftRisk;
@@ -170,12 +193,13 @@ class GameState {
   final CouncilResolution? activeResolution;
   final List<MacroRegionalWonder> macroWonders;
 
-  // Kronik Sejarah & Statistik Gaya Bermain
+  // Kronik Sejarah, Mandat Era & Jejak Peradaban
   final List<String> chronicleLog;
+  final List<String> completedMandates;
+  final List<String> culturalArtifacts;
   final int totalCoercionsUsed;
   final int rivalCounterAttacksFaced;
 
-  // Bahasa-bahasa pesaing yang "hidup"
   final RivalWorld? rivals;
 
   final List<Country> countries;
@@ -194,9 +218,6 @@ class GameState {
   final List<PlayerWing> playerWings;
   final int baseDisruptDays;
   final Map<String, int> wingRegionCooldown;
-
-  // Catatan delta teknologi yang diterapkan:
-  // id -> [virality, prestige, commercial, pedagogy, dominance, drift, threat]
   final Map<String, List<double>> techApplied;
 
   const GameState({
@@ -223,6 +244,8 @@ class GameState {
     this.activeResolution,
     this.macroWonders = initialMacroWonders,
     this.chronicleLog = const [],
+    this.completedMandates = const [],
+    this.culturalArtifacts = const [],
     this.totalCoercionsUsed = 0,
     this.rivalCounterAttacksFaced = 0,
     this.rivals,
@@ -267,15 +290,100 @@ class GameState {
     ...playerWings.map((w) => w.countryId),
   };
 
-  /// Jumlah negara yang sudah meneken traktat minimal Izin Niaga & Media
   int get treatyCountriesCount => countries
       .where((c) => c.officialStatus != OfficialLanguageStatus.unrecognized)
       .length;
 
-  /// Jumlah negara yang sudah menetapkan bahasa Anda sebagai Bahasa Ko-Resmi
+  int get curriculumOrHigherCount => countries
+      .where((c) =>
+  c.officialStatus == OfficialLanguageStatus.electiveCurriculum ||
+      c.officialStatus == OfficialLanguageStatus.coOfficialState)
+      .length;
+
   int get coOfficialCountriesCount => countries
       .where((c) => c.officialStatus == OfficialLanguageStatus.coOfficialState)
       .length;
+
+  /// Evaluasi Mandat / Misi Era yang sedang aktif agar permainan selalu terarah.
+  EraMandateStatus get currentEraMandate {
+    switch (globalizationPhase) {
+      case GlobalizationPhase.regional:
+        const id = 'mandate_regional';
+        final done = completedMandates.contains(id);
+        final tCount = treatyCountriesCount;
+        final reachCount = infectedCountriesCount;
+        final prog =
+        ((tCount / 3.0) * 0.6 + (reachCount / 4.0) * 0.4).clamp(0.0, 1.0);
+        return EraMandateStatus(
+          id: id,
+          title: 'MANDAT ERA I: JARINGAN REGIONAL',
+          objectiveText:
+          'Jalin Traktat Resmi di 3 negara ($tCount/3) & jangkau 4 negara ($reachCount/4)',
+          rewardText: '+12 CIP & +5 Wibawa Akademik',
+          progress: done ? 1.0 : prog,
+          isCompleted: done,
+          rewardCIP: 12,
+          rewardPrestige: 5.0,
+        );
+
+      case GlobalizationPhase.maritime:
+        const id = 'mandate_maritime';
+        final done = completedMandates.contains(id);
+        final curCount = curriculumOrHigherCount;
+        final allies = councilAllyVotes;
+        final prog =
+        ((curCount / 4.0) * 0.5 + (allies / 6.0) * 0.5).clamp(0.0, 1.0);
+        return EraMandateStatus(
+          id: id,
+          title: 'MANDAT ERA II: POROS MARITIM & PBB',
+          objectiveText:
+          'Kurikulum Sekolah di 4 negara ($curCount/4) & 6 Sekutu PBB ($allies/6)',
+          rewardText: '+18 CIP & +7 Wibawa Akademik',
+          progress: done ? 1.0 : prog,
+          isCompleted: done,
+          rewardCIP: 18,
+          rewardPrestige: 7.0,
+        );
+
+      case GlobalizationPhase.globalization:
+        const id = 'mandate_globalization';
+        final done = completedMandates.contains(id);
+        final coCount = coOfficialCountriesCount;
+        final wings = playerWings.length;
+        final prog =
+        ((coCount / 3.0) * 0.6 + (wings / 1.0) * 0.4).clamp(0.0, 1.0);
+        return EraMandateStatus(
+          id: id,
+          title: 'MANDAT ERA III: ARUS GLOBALISASI',
+          objectiveText:
+          'Bahasa Ko-Resmi di 3 negara ($coCount/3) & dirikan 1 Sayap ($wings/1)',
+          rewardText: '+24 CIP & +9 Wibawa Akademik',
+          progress: done ? 1.0 : prog,
+          isCompleted: done,
+          rewardCIP: 24,
+          rewardPrestige: 9.0,
+        );
+
+      case GlobalizationPhase.siliconAi:
+        const id = 'mandate_silicon';
+        final done = completedMandates.contains(id);
+        final p5 = capturedSuperpowersCount;
+        final heg = globalHegemonyProgress;
+        final prog = ((p5 / 3.0) > (heg / 0.50) ? (p5 / 3.0) : (heg / 0.50))
+            .clamp(0.0, 1.0);
+        return EraMandateStatus(
+          id: id,
+          title: 'MANDAT ERA IV: SUPREMASI ABAD SILIKON',
+          objectiveText:
+          'Kuasai 3 Negara Adidaya P5 ($p5/3) atau 50% Hegemoni (${(heg * 100).toStringAsFixed(0)}%)',
+          rewardText: '+30 CIP & +12 Wibawa Akademik',
+          progress: done ? 1.0 : prog,
+          isCompleted: done,
+          rewardCIP: 30,
+          rewardPrestige: 12.0,
+        );
+    }
+  }
 
   int get totalGlobalPopulation =>
       countries.fold(0, (sum, c) => sum + c.totalPopulation);
@@ -462,6 +570,8 @@ class GameState {
     bool clearResolution = false,
     List<MacroRegionalWonder>? macroWonders,
     List<String>? chronicleLog,
+    List<String>? completedMandates,
+    List<String>? culturalArtifacts,
     int? totalCoercionsUsed,
     int? rivalCounterAttacksFaced,
     RivalWorld? rivals,
@@ -510,6 +620,8 @@ class GameState {
           : (activeResolution ?? this.activeResolution),
       macroWonders: macroWonders ?? this.macroWonders,
       chronicleLog: chronicleLog ?? this.chronicleLog,
+      completedMandates: completedMandates ?? this.completedMandates,
+      culturalArtifacts: culturalArtifacts ?? this.culturalArtifacts,
       totalCoercionsUsed: totalCoercionsUsed ?? this.totalCoercionsUsed,
       rivalCounterAttacksFaced:
       rivalCounterAttacksFaced ?? this.rivalCounterAttacksFaced,
