@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../data/campaign_save_storage.dart';
 import '../data/initial_countries.dart';
 import '../domain/language_family.dart';
@@ -3020,6 +3021,8 @@ class _MenuScreen extends StatelessWidget {
                       foreground: _C.ink,
                       onTap: onGuide,
                     ),
+                    const SizedBox(height: 14),
+                    _MoreGamesButton(width: btnW),
                   ],
                 ),
               );
@@ -3073,6 +3076,253 @@ class _MenuScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Gim lain buatan kami, ditampilkan di tombol "More Games".
+const _otherGames = <({String name, String tagline, String url, Color color})>[
+  (
+  name: 'Sampahnya',
+  tagline: 'Gim multipemain kost & sampah',
+  url: 'https://sampahnya.vercel.app',
+  color: _C.green,
+  ),
+  (
+  name: 'Embun',
+  tagline: 'Gim santai penuh ketenangan',
+  url: 'https://biarembun.vercel.app',
+  color: _C.amber,
+  ),
+];
+
+Future<void> _openExternal(BuildContext context, String url) async {
+  var ok = false;
+  try {
+    ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+  } catch (_) {}
+  if (!ok && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Tidak bisa membuka $url')),
+    );
+  }
+}
+
+/// Tombol "More Games" di bawah tombol panduan. Tanpa ikon: hanya lencana
+/// angka jumlah gim lain + teks. Ketika diketuk muncul pop up daftar gim.
+class _MoreGamesButton extends StatefulWidget {
+  final double width;
+  const _MoreGamesButton({required this.width});
+
+  @override
+  State<_MoreGamesButton> createState() => _MoreGamesButtonState();
+}
+
+class _MoreGamesButtonState extends State<_MoreGamesButton> {
+  bool _hover = false;
+  bool _down = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
+        onTap: () => _showMoreGames(context),
+        child: AnimatedScale(
+          scale: _down ? 0.97 : (_hover ? 1.02 : 1.0),
+          duration: const Duration(milliseconds: 120),
+          child: Container(
+            width: widget.width,
+            height: 46,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _inkA(0.16), width: 2),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(9),
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [_C.amber, Color(0xFFD98F1E)],
+                    ),
+                  ),
+                  child: Text(
+                    '${_otherGames.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      height: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Flexible(
+                  child: Text(
+                    'PERMAINAN LAINNYA',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.9,
+                      color: _C.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _showMoreGames(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: BorderSide(color: _inkA(0.10), width: 2),
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 400),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 14, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'PERMAINAN LAINNYA DARI KAMI',
+                      style: TextStyle(
+                        color: _C.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.9,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tutup',
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    icon: Icon(Icons.close_rounded,
+                        color: _inkA(0.55), size: 22),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (var i = 0; i < _otherGames.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _MoreGameRow(index: i + 1, game: _otherGames[i]),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _MoreGameRow extends StatelessWidget {
+  final int index;
+  final ({String name, String tagline, String url, Color color}) game;
+  const _MoreGameRow({required this.index, required this.game});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = game.color;
+    return Material(
+      color: _tint(c, 0.10),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _openExternal(context, game.url),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: c.withValues(alpha: 0.35), width: 2),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: c,
+                ),
+                child: Text(
+                  index.toString().padLeft(2, '0'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      game.name,
+                      style: const TextStyle(
+                        color: _C.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      game.tagline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _C.inkSoft,
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: _inkA(0.45)),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
