@@ -3091,7 +3091,7 @@ const _otherGames = <({String name, String tagline, String url, Color color})>[
   (
   name: 'Embun',
   tagline: 'Gim santai penuh ketenangan',
-  url: 'https://embun.pages.app',
+  url: 'https://embun.pages.dev',
   color: _C.amber,
   ),
 ];
