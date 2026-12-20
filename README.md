@@ -93,13 +93,13 @@ Setelah itu tekan **Buka peta dunia**.
 
 ### Memilih titik mula
 
-Gim dimulai dalam keadaan **belum berjalan**. Ketuk wilayah di peta atau cari namanya lewat tombol kaca pembesar. Pencarian juga mengenali sejumlah nama historis, termasuk Hindia Belanda. Konfirmasi dengan **Resmikan markas**. Itulah **Pusat** bahasamu dan pilihan ini tidak bisa diubah selama kampanye. Markas memiliki lima penutur fasih dan 120 pelajar. Simpanan sebelumnya tertimpa ketika markas diresmikan.
+Gim dimulai dalam keadaan **belum berjalan**. Ketuk wilayah di peta atau cari namanya lewat tombol kaca pembesar. Pencarian juga mengenali sejumlah nama historis, termasuk Hindia Belanda. Konfirmasi dengan **Resmikan markas**. Itulah **Pusat** bahasamu dan pilihan ini tidak bisa diubah selama kampanye. Markas memiliki lima penutur fasih dan 120 pelajar. Kongres perdana langsung menambah 4 CIP. Waktu tetap dijeda sampai kamu memilih kecepatan atau menekan tombol putar. Simpanan sebelumnya tertimpa ketika markas diresmikan.
 
 **Tips memilih negara awal:** negara yang punya **pelabuhan dan bandara**, banyak tetangga darat, dan tidak terlalu nasionalis. Pulau terpencil tanpa tetangga akan sulit menyebar.
 
 ### Tokoh & Dinasti
 
-Setelah markas berdiri, ketuk potret pemimpin di kiri peta. Simulasi dijeda selama layar ini terbuka.
+Setelah markas berdiri, ketuk potret pemimpin di bilah bawah. Simulasi dijeda selama layar ini terbuka.
 
 - **Sidang** menawarkan dua usul per periode. Agenda terpilih memengaruhi pembelajaran, penyebaran, dialek, penghasilan, atau biaya traktat. Di awal periode kamu bisa menjanjikan 4 CIP kepada pihak yang kalah. Tepati sebelum tenggat dua tahun untuk meningkatkan kepercayaan dan kohesi.
 - **Pengurus** memperlihatkan dukungan sementara. Ketuk tokoh untuk melihat riwayat dan relasinya. Mediasi sekali setahun atau dukung kandidat sebelum pemilihan. Pengurus selain ketua bisa mundur jika kepercayaannya di bawah 30 saat pergantian tahun.
@@ -112,20 +112,26 @@ Setelah markas berdiri, ketuk potret pemimpin di kiri peta. Simulasi dijeda sela
 
 | Posisi | Isinya |
 |---|---|
-| **Kiri atas** | Menu utama, Peringkat, Dewan Politik, saklar auto-collect gelembung kuning, dan pemilih mode peta |
-| **Kanan atas** | Lencana krisis (bila ada), tanggal, tombol jeda / 1x / 2x-4x |
-| **Bawah** | Tombol **Riset** dengan saldo CIP, chip negara, dua lingkaran indikator, dan berita berjalan |
+| **Kiri atas** | Menu kampanye, identitas bahasa dan mode peta |
+| **Kanan atas** | Kalender, jeda, kecepatan dan kartu arahan yang dapat diringkas |
+| **Bawah** | Sidang, Riset, Wilayah, Agenda dan Kabar |
 
-Dua lingkaran di bawah:
+Pada awal permainan, ketuk **Pilih program sidang** untuk mendengar usul pengurus. Buka **Riset** untuk mempelajari jalur kereta. Bila markas berada di pulau tanpa tetangga darat, lanjutkan ke armada niaga untuk menghubungkan dua pelabuhan besar.
 
-- **Lingkaran globe**: kemajuan menuju kemenangan (penuh = 65% dunia fasih).
-- **Lingkaran robot**: kemajuan riset AI. Kalau mendekati penuh, lingkaran berkedip. Itu tanda bahaya.
+Buka **Agenda** untuk memeriksa mandat, menanggapi krisis dan mengambil imbalan misi. Daftar diplomasi menyarankan hingga enam wilayah yang memenuhi syarat. Ketuk salah satunya untuk memeriksa tawaran. CIP baru dipotong setelah kamu mengesahkan traktat.
 
-Ketuk lingkaran mana pun untuk melihat rincian.
+Buka **Menu kampanye** untuk memeriksa pengaruh dunia, peringkat bahasa, dewan politik, panduan dan pengumpulan misi otomatis.
 
 ### Kecepatan waktu
 
-Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, atau **4** untuk mengatur kecepatan, **T** untuk membuka riset, dan **S** untuk membuka sidang. Setiap tick memajukan kalender 15 hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Jeda kapan saja untuk berpikir. Simulasi juga otomatis berhenti saat kamu membuka pohon teknologi atau muncul keputusan penting.
+Setiap langkah simulasi memajukan kalender 15 hari. Di layar kecil, ketuk angka kecepatan untuk berganti antara 1×, 2× dan 4×. Laporan, sidang, riset dan agenda menjeda waktu selama dibaca. Saat ditutup, simulasi kembali ke keadaan sebelumnya.
+
+| Tombol | Tindakan |
+|---|---|
+| Spasi | Jeda atau lanjutkan |
+| 1, 2, 4 | Jalankan waktu dengan kecepatan yang dipilih |
+| S, T | Buka sidang atau pohon teknologi |
+| A, F | Buka agenda atau cari wilayah |
 
 ### Mode peta
 
@@ -161,9 +167,8 @@ Cara mendapatkannya:
 | 🔴 **Merah** (purisme) | Gerakan penolak bahasa muncul | +CIP dan purisme negara itu turun sedikit |
 | 🟣 **Ungu** (dialek) | Dialek mulai bergeser | +CIP dan risiko pecah dialek turun |
 | 🟠 **Oranye** (serangan lawan) | Blok bahasa lain menyerang | +CIP |
-| 🟢 **Hijau** | Titik mula | +CIP |
 
-Gelembung **hilang sendiri** setelah beberapa detik, jadi ketuk cepat. Fitur **auto-collect** (ikon bintang di kiri atas) mengambil semua gelembung kuning otomatis, dengan hadiah sedikit lebih kecil. Gelembung merah, ungu, dan oranye tetap harus kamu ketuk sendiri.
+Gelembung **hilang sendiri** setelah beberapa detik, jadi ketuk cepat. Fitur **Kumpulkan misi kuning otomatis** di menu kampanye mengambil semua gelembung kuning otomatis, dengan hadiah sedikit lebih kecil. Gelembung merah, ungu, dan oranye dapat dikumpulkan di peta atau melalui **Agenda**.
 
 ---
 
@@ -185,7 +190,7 @@ Periksa ketujuh indikator ini sebelum mengambil keputusan riset.
 
 ## 7. Pohon Teknologi
 
-Ketuk **Riset** di kiri bawah peta atau tekan **T**. Pada layar kecil, cari saldo **CIP**. Setiap cabang memiliki delapan simpul.
+Ketuk **Riset** di bilah bawah atau tekan **T**. Pada layar kecil, cari saldo **CIP**. Setiap cabang memiliki delapan simpul.
 
 1. **Linguistik**: aturan bahasa itu sendiri (ejaan, tata bahasa, kosakata).
 2. **Jaringan & media** membentang dari jalur kereta hingga siaran global.
@@ -251,7 +256,7 @@ Makin banyak warga memakai bahasamu, makin keras reaksi penolakannya:
 - **Intervensi Blok Asing**: blok lawan mensubsidi kursus tandingan.
 - **Pemberontakan Sekolah Bawah Tanah**: ini akibat pemaksaan yang kelewatan.
 
-Negara berkrisis ditandai **belah ketupat merah** di peta, dan lencana krisis berdenyut di pojok kanan atas. Ketuk lencana itu untuk langsung melihat negaranya. Krisis berlangsung beberapa pekan lalu mereda sendiri, atau bisa dipadamkan dengan **6 CIP** dari dasbor negara.
+Negara berkrisis ditandai **belah ketupat merah** di peta, dan muncul di **Agenda**. Ketuk nama wilayah untuk memeriksa pilihanmu. Krisis berlangsung beberapa pekan lalu mereda sendiri, atau bisa dipadamkan dengan **6 CIP** dari dasbor negara.
 
 ### Keputusan sulit
 
@@ -261,7 +266,7 @@ Kadang gim berhenti sendiri dan menampilkan **kartu keputusan** dengan beberapa 
 
 ## 10. Dasbor Negara
 
-Ketuk negara di peta lalu ketuk chip nama negara di bawah untuk membuka dasbornya.
+Ketuk wilayah di peta, lalu ketuk lagi atau pilih **Wilayah** di bilah bawah untuk membuka laporannya.
 
 **Tab data:**
 
@@ -306,7 +311,7 @@ Kamu tidak sendirian. Ada tujuh blok bahasa yang **hidup**: Inggris, Mandarin, S
 - **Menekan penuturmu** setiap hari di negara tempat mereka kuat.
 - **Menyerang balik** bila ancaman dunia sudah tinggi (setelah masa tenang awal), dengan panah berwarna ungu atau warna blok.
 
-Kamu bisa melihat posisimu lewat ikon **piala** (Peringkat). Ingat, peringkat hanya menghitung penutur **fasih dan asli**.
+Kamu bisa melihat posisimu lewat **Peringkat bahasa** di menu kampanye. Ingat, peringkat hanya menghitung penutur **fasih dan asli**.
 
 **Cara melawan:**
 
@@ -337,7 +342,7 @@ Kamu bisa melihat posisimu lewat ikon **piala** (Peringkat). Ingat, peringkat ha
 
 ## 13. Dewan Politik Bangsa-Bangsa
 
-Pintu dewan **terbuka otomatis** saat paparan dunia mencapai 12%, atau kefasihan ≥ 25% di 3 negara. Ikon gembok di kiri atas akan berubah menjadi ikon dewan.
+Buka **Dewan politik** di menu kampanye. Dewan terbuka pada 1945 atau lebih awal bila paparan dunia mencapai 12% atau kefasihan mencapai 25% di masing-masing dari tiga wilayah.
 
 Di dalamnya ada empat tab:
 
@@ -372,7 +377,7 @@ Delapan kawasan punya satu landmark masing-masing, dengan efek besar, misalnya:
 
 ## 14. Lawan Terbesarmu: Riset AI
 
-Bar robot di bawah menunjukkan seberapa dekat AI penerjemah mengancam. Bar ini selalu naik, dan makin cepat bila **ancaman dunia** tinggi.
+Mulai 1985, buka **Riset penerjemah AI** di menu kampanye untuk meninjau kemajuan riset. Riset makin cepat saat ancaman dunia tinggi.
 
 **Cara memperlambat atau memundurkannya:**
 
@@ -419,7 +424,7 @@ Bar robot di bawah menunjukkan seberapa dekat AI penerjemah mengancam. Bar ini s
 - **Kefasihan lebih penting daripada paparan.** Pemula mudah lupa, jadi ubah mereka menjadi fasih lewat Sertifikasi Baku dan teknologi kefasihan.
 - **Jangan menumpuk CIP.** CIP yang menganggur tidak menghasilkan apa-apa.
 - **Lihat diagnosis di header dasbor negara.** Teks seperti "Mentok Atap Prestise" memberi tahu persis apa yang menahan negara itu.
-- **Pantau berita berjalan di bawah.** Ketuk untuk membaca daftar lengkapnya.
+- Buka **Kabar** untuk membaca berita terbaru beserta tanggalnya.
 - **Satu masalah, satu solusi.** Boikot butuh Diplomasi Parlemen, dialek liar butuh Sertifikasi Baku, firewall butuh teknologi Komunitas daring.
 - **Hati-hati dengan solusi "gratis".** Dekrit paksa dan pilihan keputusan tanpa CIP biasanya mahal dalam bentuk lain.
 
@@ -428,7 +433,7 @@ Bar robot di bawah menunjukkan seberapa dekat AI penerjemah mengancam. Bar ini s
 ## 17. Menyimpan dan Melanjutkan
 
 - Gim **menyimpan otomatis tiap 5 tick**.
-- Tombol **Menu utama** (ikon rumah) menjeda gim dan menyimpannya sebelum keluar.
+- Tombol **Simpan dan kembali ke menu** di menu kampanye menjeda gim dan menyimpannya sebelum keluar.
 - Dari menu, tombol **LANJUTKAN** akan memuat simpanan terakhir. Gim mulai dalam keadaan jeda, tekan Play untuk melanjutkan.
 - Gim meminta konfirmasi untuk kampanye baru. Simpanan lama tertimpa saat markas baru diresmikan. Di web, simpanan berada di penyimpanan lokal browser untuk alamat situs tersebut. Simpanan lama tanpa data keluarga memperoleh riwayat keluarga bawaan.
 - Setelah menang atau kalah, simpanan dihapus.

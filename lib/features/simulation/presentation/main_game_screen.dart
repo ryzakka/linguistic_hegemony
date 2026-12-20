@@ -1,8 +1,6 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/audio/sound_fx.dart';
@@ -28,6 +26,10 @@ import 'language_contest_card.dart';
 import 'language_leaderboard_dialog.dart';
 import 'political_council_dialog.dart';
 import 'wing_drag_button.dart';
+import 'guide_encyclopedia_screen.dart';
+import '../../map/presentation/political_map.dart';
+
+part 'campaign_controls.dart';
 
 /// Penanda pusat, sayap, dan landmark untuk digambar di peta.
 List<BaseMarker> _buildBaseMarkers(GameState s) {
@@ -121,26 +123,6 @@ List<BaseMarker> _buildBaseMarkers(GameState s) {
 class MainGameScreen extends ConsumerWidget {
   const MainGameScreen({super.key});
 
-  void _openCountryDashboard(BuildContext context, Country country) {
-    showDialog(
-      context: context,
-      builder: (_) => CountryDashboardDialog(countryId: country.id),
-    );
-  }
-
-  Future<void> _openTechTree(
-    BuildContext context,
-    GameState gameState,
-    GameController controller,
-  ) async {
-    final wasRunning = !gameState.isPaused;
-    if (wasRunning) controller.setPaused(true);
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const TechTreeScreen()));
-    if (wasRunning) controller.setPaused(false);
-  }
-
   Future<void> _confirmOrigin(
     BuildContext context,
     GameState game,
@@ -178,27 +160,55 @@ class MainGameScreen extends ConsumerWidget {
                     jurisdictions1900[country.id] ?? historicNames[country.id]!,
                     style: const TextStyle(color: brass),
                   ),
-                Text('Rumpun setempat   ·   ${country.nativeFamily.displayName}'),
+                Text(
+                  'Rumpun setempat   ·   ${country.nativeFamily.displayName}',
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  [
+                    if (country.neighbors.isEmpty)
+                      'Tanpa tetangga darat'
+                    else
+                      '${country.neighbors.length} tetangga darat',
+                    country.hasMajorSeaport
+                        ? 'Pelabuhan besar'
+                        : 'Tanpa pelabuhan besar',
+                  ].join('   ·   '),
+                ),
+                if (game.world.of(country.id).conflict(game.currentDate.year))
+                  const Text(
+                    'Konflik berlangsung di wilayah ini.',
+                    style: TextStyle(color: coral),
+                  ),
                 const Divider(height: 26),
                 Text(
                   '${game.commonwealth?.title ?? game.languageName} akan membuka sekolah pertama di sini. Bahasa ${game.languageName} masuk kurikulum pilihan.',
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  '5 penutur fasih   •   120 pelajar',
+                  '5 penutur fasih   •   120 pelajar   •   +4 CIP',
                   style: TextStyle(color: jade, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Kembali')),
-            OrderButton('Resmikan markas', Icons.flag, () => Navigator.pop(ctx, true)),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Kembali'),
+            ),
+            OrderButton(
+              'Resmikan markas',
+              Icons.flag,
+              () => Navigator.pop(ctx, true),
+            ),
           ],
         ),
       ),
     );
-    if (ok == true && context.mounted) controller.selectOriginCountry(country.id);
+    if (ok == true && context.mounted) {
+      controller.selectOriginCountry(country.id);
+    }
   }
 
   Future<void> _findRegion(
@@ -206,9 +216,13 @@ class MainGameScreen extends ConsumerWidget {
     GameState game,
     GameController controller,
   ) async {
-    final map = ProviderScope.containerOf(context,listen:false).read(worldMapControllerProvider);
+    final map = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(worldMapControllerProvider);
     var search = '';
-    final countries = game.countries.toList()..sort((a, b) => a.name.compareTo(b.name));
+    final countries = game.countries.toList()
+      ..sort((a, b) => a.name.compareTo(b.name));
     final choice = await showDialog<Country>(
       context: context,
       builder: (ctx) => Theme(
@@ -222,7 +236,7 @@ class MainGameScreen extends ConsumerWidget {
               builder: (context, refresh) {
                 final matches = countries.where(
                   (country) =>
-                      '${country.name} ${country.id} ${atlas1900[country.id]?.freeName} ${atlas1900[country.id]?.name} ${game.world.jurisdiction(country,game.currentDate.year)} ${atlas1900[game.world.sovereign(country.id)]?.name}'
+                      '${country.name} ${country.id} ${atlas1900[country.id]?.freeName} ${atlas1900[country.id]?.name} ${game.world.jurisdiction(country, game.currentDate.year)} ${atlas1900[game.world.sovereign(country.id)]?.name}'
                           .toLowerCase()
                           .contains(search),
                 );
@@ -238,8 +252,9 @@ class MainGameScreen extends ConsumerWidget {
                                 hintText: 'Cari wilayah atau nama historis',
                                 prefixIcon: Icon(Icons.search),
                               ),
-                              onChanged: (v) =>
-                                  refresh(() => search = v.trim().toLowerCase()),
+                              onChanged: (v) => refresh(
+                                () => search = v.trim().toLowerCase(),
+                              ),
                             ),
                           ),
                           IconButton(
@@ -254,12 +269,17 @@ class MainGameScreen extends ConsumerWidget {
                           key: ValueKey(search),
                           children: [
                             if (matches.isEmpty)
-                              const ListTile(title: Text('Wilayah tidak ditemukan')),
+                              const ListTile(
+                                title: Text('Wilayah tidak ditemukan'),
+                              ),
                             for (final country in matches)
                               ListTile(
                                 title: Text(country.name),
                                 subtitle: Text(
-                                  game.world.jurisdiction(country,game.currentDate.year),
+                                  game.world.jurisdiction(
+                                    country,
+                                    game.currentDate.year,
+                                  ),
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () => Navigator.pop(context, country),
@@ -278,7 +298,7 @@ class MainGameScreen extends ConsumerWidget {
     );
     if (choice != null && context.mounted) {
       map.focus(choice);
-      if(game.status==GameStatus.selectingOrigin) {
+      if (game.status == GameStatus.selectingOrigin) {
         await _confirmOrigin(context, game, controller, choice);
       } else {
         controller.selectCountryForInspection(choice.id);
@@ -291,44 +311,130 @@ class MainGameScreen extends ConsumerWidget {
     final gameState = ref.watch(gameControllerProvider);
     final techNodes = ref.watch(techTreeProvider);
     final controller = ref.read(gameControllerProvider.notifier);
-    final dateFormat = DateFormat('MMM yyyy');
-    final width = MediaQuery.sizeOf(context).width;
-    final stacked = width < 620;
-    final top = stacked ? 94.0 : 52.0;
-    final council = gameState.commonwealth;
     final choosing = gameState.status == GameStatus.selectingOrigin;
+    final council = gameState.commonwealth;
 
-    final unlockedIds = techNodes.where((t) => t.isUnlocked).map((t) => t.id).toSet();
+    final unlockedIds = techNodes
+        .where((t) => t.isUnlocked)
+        .map((t) => t.id)
+        .toSet();
     final landUnlocked = unlockedIds.contains('vec_rail_telegraph');
     final seaUnlocked = unlockedIds.contains('vec_maritime_shipping');
     final airUnlocked = unlockedIds.contains('vec_commercial_aviation');
 
-    final selectedCountry = gameState.selectedCountry;
-    final prestigeRatio = (gameState.globalHegemonyProgress / 0.65).clamp(0.0, 1.0);
-    final prestigeHigh = prestigeRatio >= 0.75;
-    final aiProgress = gameState.aiTranslationProgress.clamp(0.0, 1.0);
-    final phase = gameState.globalizationPhase;
-    final mandate = gameState.currentEraMandate;
+    final step = _nextStep(gameState, landUnlocked, seaUnlocked);
 
-    Future<void> openCouncil() async {
-      final resume = !gameState.isPaused;
+    Future<void> open(_Panel panel, [Country? target]) async {
+      final resume = !ref.read(gameControllerProvider).isPaused;
       controller.setPaused(true);
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const CommonwealthScreen()));
-      if (context.mounted && resume) controller.setPaused(false);
+      final nav = Navigator.of(context);
+      try {
+        switch (panel) {
+          case _Panel.menu:
+          case _Panel.agenda:
+            final choice = await _orders(context, ref, gameState, panel);
+            if (choice != null && context.mounted) {
+              await open(choice.panel, choice.country);
+            }
+          case _Panel.home:
+            controller.pauseAndSave();
+            nav.pushReplacement(
+              MaterialPageRoute(builder: (_) => const GameSetupScreen()),
+            );
+          case _Panel.founders:
+            await nav.push(
+              MaterialPageRoute(builder: (_) => const CommonwealthScreen()),
+            );
+          case _Panel.research:
+            await nav.push(
+              MaterialPageRoute(builder: (_) => const TechTreeScreen()),
+            );
+          case _Panel.search:
+            await _findRegion(context, gameState, controller);
+          case _Panel.report:
+          case _Panel.diplomacy:
+            final country = target ?? gameState.selectedCountry;
+            if (country == null) {
+              await open(_Panel.search);
+              return;
+            }
+            if (target != null && panel == _Panel.diplomacy) {
+              controller.selectCountryForInspection(country.id);
+              ref.read(worldMapControllerProvider).focus(country);
+            }
+            await showDialog<void>(
+              context: context,
+              builder: (_) => CountryDashboardDialog(
+                countryId: country.id,
+                operations: panel == _Panel.diplomacy,
+              ),
+            );
+          case _Panel.key:
+            await showPoliticalKey(context, gameState.world);
+          case _Panel.news:
+            await _showNewsList(context, [
+              for (final n in gameState.newsFeed)
+                ('${_date(n.timestamp)}   ·   ${n.countryName}', n.title),
+            ]);
+          case _Panel.routes:
+            final research = await _showTransitAndEraDialog(
+              context,
+              gameState,
+              landUnlocked: landUnlocked,
+              seaUnlocked: seaUnlocked,
+              airUnlocked: airUnlocked,
+            );
+            if (research == true && context.mounted) {
+              await open(_Panel.research);
+            }
+          case _Panel.identity:
+            await _showIdentityOverview(context, gameState);
+          case _Panel.victory:
+          case _Panel.ai:
+            await _showGaugeInfo(context, prestige: panel == _Panel.victory);
+          case _Panel.ranking:
+            await showDialog<void>(
+              context: context,
+              builder: (_) => LanguageLeaderboardDialog(gameState: gameState),
+            );
+          case _Panel.council:
+            await showDialog<void>(
+              context: context,
+              builder: (_) => const PoliticalCouncilDialog(),
+            );
+          case _Panel.guide:
+            await GuideEncyclopediaScreen.open(context);
+        }
+      } finally {
+        if (context.mounted &&
+            resume &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          controller.setPaused(false);
+        }
+      }
     }
 
     return CallbackShortcuts(
       bindings: {
-        if (gameState.status == GameStatus.playing && gameState.activeDilemma == null) ...{
-          const SingleActivator(LogicalKeyboardKey.space): controller.togglePause,
+        if (gameState.status == GameStatus.playing &&
+            gameState.activeDilemma == null) ...{
+          const SingleActivator(LogicalKeyboardKey.space):
+              controller.togglePause,
           const SingleActivator(LogicalKeyboardKey.keyT): () =>
-              _openTechTree(context, gameState, controller),
-          const SingleActivator(LogicalKeyboardKey.digit1): () => controller.setSpeed(1),
-          const SingleActivator(LogicalKeyboardKey.digit2): () => controller.setSpeed(2),
-          const SingleActivator(LogicalKeyboardKey.digit4): () => controller.setSpeed(4),
-          if (council != null) const SingleActivator(LogicalKeyboardKey.keyS): openCouncil,
+              open(_Panel.research),
+          const SingleActivator(LogicalKeyboardKey.digit1): () =>
+              controller.setSpeed(1),
+          const SingleActivator(LogicalKeyboardKey.digit2): () =>
+              controller.setSpeed(2),
+          const SingleActivator(LogicalKeyboardKey.digit4): () =>
+              controller.setSpeed(4),
+          if (council != null)
+            const SingleActivator(LogicalKeyboardKey.keyS): () =>
+                open(_Panel.founders),
+          const SingleActivator(LogicalKeyboardKey.keyA): () =>
+              open(_Panel.agenda),
+          const SingleActivator(LogicalKeyboardKey.keyF): () =>
+              open(_Panel.search),
         },
       },
       child: Focus(
@@ -342,10 +448,12 @@ class MainGameScreen extends ConsumerWidget {
                 Positioned.fill(
                   child: WorldMapView(
                     countries: gameState.countries,
-                    world: gameState.world, year: gameState.currentDate.year,
-                    onSearch: choosing ? null : () => _findRegion(context,gameState,controller),
+                    world: gameState.world,
+                    year: gameState.currentDate.year,
+                    onSearch: choosing ? null : () => open(_Panel.search),
+                    onLegend: () => open(_Panel.key),
                     onClear: () => controller.selectCountryForInspection(null),
-                    onInspect: (country) => _openCountryDashboard(context,country),
+                    onInspect: (country) => open(_Panel.report, country),
                     playerFamily: gameState.playerFamily,
                     playerColor: gameState.playerColor,
                     writingScript: gameState.writingScript,
@@ -360,399 +468,60 @@ class MainGameScreen extends ConsumerWidget {
                     arcs: gameState.activeArcs,
                     colorMode: gameState.colorMode,
                     selectedCountryId: gameState.selectedCountryId,
-                    isSelectingOrigin: gameState.status == GameStatus.selectingOrigin,
+                    isSelectingOrigin:
+                        gameState.status == GameStatus.selectingOrigin,
                     onBubbleTap: (id) {
-                      final idx = gameState.activeBubbles.indexWhere((b) => b.id == id);
+                      final idx = gameState.activeBubbles.indexWhere(
+                        (b) => b.id == id,
+                      );
                       if (idx != -1) {
-                        SoundFX.playBubblePop(gameState.activeBubbles[idx].type);
+                        SoundFX.playBubblePop(
+                          gameState.activeBubbles[idx].type,
+                        );
                       }
                       controller.popBubble(id);
+                      controller.saveNow();
                     },
                     onCountryTap: (country) async {
                       SoundFX.playSelectCountry();
                       if (gameState.status == GameStatus.selectingOrigin) {
-                        await _confirmOrigin(context, gameState, controller, country);
+                        await _confirmOrigin(
+                          context,
+                          gameState,
+                          controller,
+                          country,
+                        );
                       } else {
-                        controller.selectCountryForInspection(country.id);
+                        if (gameState.selectedCountryId == country.id) {
+                          await open(_Panel.report, country);
+                        } else {
+                          controller.selectCountryForInspection(country.id);
+                        }
                       }
                     },
                   ),
                 ),
 
-                // 2. TOOLBAR KIRI ATAS
                 Positioned(
-                  top: 6,
-                  left: 8,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: width * (stacked ? 1 : .54) - 16),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: _GlassPanel(
-                        padding: const EdgeInsets.all(3),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _HudIcon(
-                              icon: Icons.home_rounded,
-                              tooltip: 'Menu utama',
-                              onTap: () {
-                                controller.pauseAndSave();
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(builder: (_) => const GameSetupScreen()),
-                                );
-                              },
-                            ),
-                            _IdentityBadge(
-                              state: gameState,
-                              onTap: () => _showIdentityOverview(context, gameState),
-                            ),
-                            _TransitGatesMini(
-                              landUnlocked: landUnlocked,
-                              seaUnlocked: seaUnlocked,
-                              airUnlocked: airUnlocked,
-                              onTap: () => _showTransitAndEraDialog(
-                                context,
-                                gameState,
-                                landUnlocked: landUnlocked,
-                                seaUnlocked: seaUnlocked,
-                                airUnlocked: airUnlocked,
-                                onOpenTechTree: () =>
-                                    _openTechTree(context, gameState, controller),
-                              ),
-                            ),
-                            _HudIcon(
-                              icon: Icons.emoji_events_rounded,
-                              tooltip: 'Peringkat',
-                              tint: const Color(0xFFE6BD78),
-                              onTap: () => showDialog(
-                                context: context,
-                                builder: (_) =>
-                                    LanguageLeaderboardDialog(gameState: gameState),
-                              ),
-                            ),
-                            _HudIcon(
-                              icon: gameState.isCouncilUnlocked
-                                  ? Icons.account_balance_rounded
-                                  : Icons.lock_outline_rounded,
-                              tooltip: gameState.activeResolution != null
-                                  ? 'Sidang ${gameState.activeResolution!.daysUntilVote} tick'
-                                  : 'Dewan politik',
-                              tint: gameState.activeResolution != null
-                                  ? const Color(0xFFF87171)
-                                  : (gameState.isCouncilUnlocked
-                                        ? const Color(0xFFFFF0CE)
-                                        : const Color(0xFF90A69F)),
-                              active: gameState.activeResolution != null,
-                              onTap: () {
-                                if (!gameState.isCouncilUnlocked) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Kursi Dewan Politik terbuka saat memasuki Era Maritim (1945) atau mencapai 12% paparan dunia!',
-                                      ),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                showDialog(
-                                  context: context,
-                                  builder: (_) => const PoliticalCouncilDialog(),
-                                );
-                              },
-                            ),
-                            _HudIcon(
-                              icon: Icons.auto_awesome_rounded,
-                              tooltip: gameState.autoCollectYellow
-                                  ? 'Otomatis selesaikan Misi Atase/Niaga: HIDUP'
-                                  : 'Otomatis selesaikan Misi Atase/Niaga: MATI',
-                              tint: gameState.autoCollectYellow
-                                  ? const Color(0xFFE6BD78)
-                                  : const Color(0xFF90A69F),
-                              active: gameState.autoCollectYellow,
-                              onTap: controller.toggleAutoCollectYellow,
-                            ),
-                            const _HudDivider(),
-                            _LayerMenu(
-                              mode: gameState.colorMode,
-                              accentColor: gameState.playerColor,
-                              onSelected: controller.setMapColorMode,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 3. KANAN ATAS: Krisis, Era, Tanggal & Kecepatan
-                Positioned(
-                  top: stacked ? 49 : 6,
-                  right: 8,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: width * (stacked ? 1 : .46) - 16),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (gameState.activeCrisesCount > 0) ...[
-                            _CrisisBadge(
-                              count: gameState.activeCrisesCount,
-                              onTap: () {
-                                final crisisCountry = gameState.countries.firstWhere(
-                                  (c) => c.hasCrisis,
-                                );
-                                controller.selectCountryForInspection(crisisCountry.id);
-                                _openCountryDashboard(context, crisisCountry);
-                              },
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          _GlassPanel(
-                            padding: const EdgeInsets.fromLTRB(6, 3, 3, 3),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _EraPhaseChip(
-                                  phase: phase,
-                                  onTap: () => _showTransitAndEraDialog(
-                                    context,
-                                    gameState,
-                                    landUnlocked: landUnlocked,
-                                    seaUnlocked: seaUnlocked,
-                                    airUnlocked: airUnlocked,
-                                    onOpenTechTree: () =>
-                                        _openTechTree(context, gameState, controller),
-                                  ),
-                                ),
-                                const SizedBox(width: 7),
-                                const Icon(
-                                  Icons.calendar_today_rounded,
-                                  size: 11,
-                                  color: Color(0xFFB9CDC6),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  dateFormat.format(gameState.currentDate).toUpperCase(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 10.5,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                _SpeedBtn(
-                                  icon: Icons.pause_rounded,
-                                  active: gameState.isPaused,
-                                  accent: gameState.playerColor,
-                                  onTap: () => controller.togglePause(),
-                                ),
-                                _SpeedBtn(
-                                  icon: Icons.play_arrow_rounded,
-                                  active: !gameState.isPaused && gameState.gameSpeed == 1,
-                                  accent: gameState.playerColor,
-                                  onTap: () => controller.setSpeed(1),
-                                ),
-                                _SpeedBtn(
-                                  icon: Icons.fast_forward_rounded,
-                                  badge: !gameState.isPaused && gameState.gameSpeed >= 2
-                                      ? '${gameState.gameSpeed}x'
-                                      : null,
-                                  active: !gameState.isPaused && gameState.gameSpeed >= 2,
-                                  accent: gameState.playerColor,
-                                  onTap: () =>
-                                      controller.setSpeed(gameState.gameSpeed == 2 ? 4 : 2),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 3b. TOMBOL SAYAP
-                if (gameState.status == GameStatus.playing)
-                  Positioned(left: 8, top: top, child: const WingDragButton()),
-
-                if (gameState.status == GameStatus.playing && council != null)
-                  Positioned(
-                    left: 8,
-                    top: top + 48,
-                    child: Tooltip(
-                      message: 'Pengurus, dinasti & politik  [S]',
-                      child: Frame(
-                        padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-                        onTap: openCouncil,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Portrait(council.leader, council.year, size: 48),
-                            const SizedBox(width: 9),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  council.agendaOpen
-                                      ? 'Buka sidang'
-                                      : council.due != null
-                                      ? 'Janji ${council.due}'
-                                      : 'Tokoh & dinasti',
-                                  style: display(13, brass),
-                                ),
-                                Text(
-                                  'Kohesi ${council.cohesion}%',
-                                  style: const TextStyle(color: muted, fontSize: 12),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-
-                // 3c. KARTU TARGET MANDAT ERA (Mengarahkan fokus pemain)
-                if (gameState.status == GameStatus.playing)
-                  Positioned(
-                    top: stacked ? top + 116 : top,
-                    right: 8,
-                    child: _EraMandateBanner(
-                      mandate: mandate,
-                      accentColor: phase.badgeColor,
-                      onTap: () => _showTransitAndEraDialog(
-                        context,
-                        gameState,
-                        landUnlocked: landUnlocked,
-                        seaUnlocked: seaUnlocked,
-                        airUnlocked: airUnlocked,
-                        onOpenTechTree: () => _openTechTree(context, gameState, controller),
-                      ),
-                    ),
-                  ),
-
-                if (choosing)
-                  Positioned(
-                    top: top,
-                    left: 8,
-                    right: 8,
-                    child: Center(
-                      child: Frame(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                        onTap: () => _findRegion(context, gameState, controller),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.travel_explore, color: brass),
-                            const SizedBox(width: 12),
-                            Flexible(
-                              child: Text(
-                                'Ketuk peta atau cari markas',
-                                style: display(stacked ? 13 : 16),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Icon(Icons.search, color: brass),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                Positioned(
+                  top: 0,
                   left: 0,
                   right: 0,
-                  bottom: 0,
-                  child: Container(
-                    height: 54,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: const BoxDecoration(
-                      color: night,
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
-                      border: Border(top: BorderSide(color: rim)),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black38,
-                          blurRadius: 12,
-                          offset: Offset(0, -3),
-                        ),
-                      ],
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: SizedBox(
-                        width: math.max(width - 20, 416),
-                        child: Row(
-                          children: [
-                            _CipChip(
-                              points: gameState.culturalPoints,
-                              onTap: () => _openTechTree(context, gameState, controller),
-                            ),
-                            const SizedBox(width: 8),
-                            _CountryChip(
-                              name: selectedCountry?.name ?? 'Pilih wilayah',
-                              statusBadge: selectedCountry?.officialStatus.shortBadge,
-                              accentColor: gameState.playerColor,
-                              onTap: () {
-                                if (selectedCountry == null) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Ketuk sebuah negara di peta dahulu.'),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
-                                  return;
-                                }
-                                _openCountryDashboard(context, selectedCountry);
-                              },
-                            ),
-                            const SizedBox(width: 12),
-                            _RingGauge(
-                              value: prestigeRatio,
-                              color: prestigeHigh
-                                  ? const Color(0xFFE6BD78)
-                                  : gameState.playerColor,
-                              icon: Icons.language_rounded,
-                              mode: prestigeHigh ? _GaugeMode.glow : _GaugeMode.calm,
-                              onTap: () => _showGaugeInfo(context, prestige: true),
-                            ),
-                            const SizedBox(width: 8),
-                            _RingGauge(
-                              value: aiProgress,
-                              color: aiProgress >= 0.75
-                                  ? const Color(0xFFFA8A71)
-                                  : (aiProgress >= 0.5
-                                        ? const Color(0xFFF97316)
-                                        : const Color(0xFFE6BD78)),
-                              icon: Icons.smart_toy_rounded,
-                              mode: aiProgress >= 0.9
-                                  ? _GaugeMode.critical
-                                  : (aiProgress >= 0.75
-                                        ? _GaugeMode.warning
-                                        : _GaugeMode.calm),
-                              onTap: () => _showGaugeInfo(context, prestige: false),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _NewsTicker(
-                                items: [
-                                  for (final n in gameState.newsFeed.take(12))
-                                    (n.countryName, n.title),
-                                ],
-                                onTap: () => _showNewsList(context, [
-                                  for (final n in gameState.newsFeed.take(12))
-                                    (n.countryName, n.title),
-                                ]),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                  child: _CampaignHeader(gameState, controller, open),
                 ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: _CampaignDock(gameState, open),
+                ),
+                if (!choosing) ...[
+                  Positioned(
+                    top: 62,
+                    right: 9,
+                    child: _Briefing(gameState, step, open),
+                  ),
+                  const Positioned(left: 8, top: 62, child: WingDragButton()),
+                ],
 
                 // 6. MODAL DILEMA KEBIJAKAN / EVENT REGIONAL
                 if (gameState.activeDilemma != null)
@@ -782,7 +551,9 @@ class MainGameScreen extends ConsumerWidget {
                           state: gameState,
                           onRestart: () {
                             Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (_) => const GameSetupScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => const GameSetupScreen(),
+                              ),
                             );
                           },
                         ),
@@ -802,192 +573,17 @@ class MainGameScreen extends ConsumerWidget {
 //  KARTU PELACAK MANDAT ERA & DIALOG STATUS JARINGAN
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _EraMandateBanner extends StatelessWidget {
-  final EraMandateStatus mandate;
-  final Color accentColor;
-  final VoidCallback onTap;
-
-  const _EraMandateBanner({
-    required this.mandate,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final done = mandate.isCompleted;
-    final barColor = done ? const Color(0xFF85DBB6) : accentColor;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 245,
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 7),
-        decoration: BoxDecoration(
-          color: night,
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: barColor.withValues(alpha: 0.55), width: 1.2),
-          boxShadow: const [
-            BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 2)),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  done ? Icons.verified_rounded : Icons.flag_circle_rounded,
-                  size: 13,
-                  color: barColor,
-                ),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    mandate.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 8.8,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.4,
-                      color: Color.lerp(barColor, Colors.white, 0.35),
-                    ),
-                  ),
-                ),
-                Text(
-                  done ? 'TUNTAS' : '${(mandate.progress * 100).round()}%',
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: barColor),
-                ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            Text(
-              done ? 'Hadiah diterima (${mandate.rewardText})' : mandate.objectiveText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w700,
-                color: ivory,
-              ),
-            ),
-            const SizedBox(height: 4),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(3),
-              child: LinearProgressIndicator(
-                value: mandate.progress.clamp(0.0, 1.0),
-                minHeight: 4,
-                backgroundColor: rim.withValues(alpha: 0.8),
-                valueColor: AlwaysStoppedAnimation<Color>(barColor),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EraPhaseChip extends StatelessWidget {
-  final GlobalizationPhase phase;
-  final VoidCallback onTap;
-
-  const _EraPhaseChip({required this.phase, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = phase.badgeColor;
-    return Tooltip(
-      message: '${phase.title}\nKetuk untuk melihat Mandat Era & Jaringan Transit',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-          decoration: BoxDecoration(
-            color: c.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: c.withValues(alpha: 0.65)),
-          ),
-          child: Text(
-            phase.shortLabel,
-            style: TextStyle(
-              fontSize: 8.5,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.5,
-              color: Color.lerp(c, Colors.white, 0.35),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TransitGatesMini extends StatelessWidget {
-  final bool landUnlocked;
-  final bool seaUnlocked;
-  final bool airUnlocked;
-  final VoidCallback onTap;
-
-  const _TransitGatesMini({
-    required this.landUnlocked,
-    required this.seaUnlocked,
-    required this.airUnlocked,
-    required this.onTap,
-  });
-
-  Widget _dot(IconData icon, bool unlocked, Color activeColor) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: Icon(icon, size: 13, color: unlocked ? activeColor : const Color(0xFF90A69F)),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Status Jaringan Transit (Stasiun • Pelabuhan • Bandara)',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          height: 30,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 5),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: rim.withValues(alpha: 0.8)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _dot(Icons.train_rounded, landUnlocked, const Color(0xFFDEAD65)),
-              _dot(Icons.directions_boat_rounded, seaUnlocked, const Color(0xFF26A69A)),
-              _dot(Icons.flight_rounded, airUnlocked, const Color(0xFF82C9CA)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-void _showTransitAndEraDialog(
+Future<bool?> _showTransitAndEraDialog(
   BuildContext context,
   GameState s, {
   required bool landUnlocked,
   required bool seaUnlocked,
   required bool airUnlocked,
-  required VoidCallback onOpenTechTree,
 }) {
   final phase = s.globalizationPhase;
   final mandate = s.currentEraMandate;
 
-  showDialog<void>(
+  return showDialog<bool>(
     context: context,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
@@ -1043,7 +639,11 @@ void _showTransitAndEraDialog(
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: Color.lerp(phase.badgeColor, Colors.white, 0.35),
+                              color: Color.lerp(
+                                phase.badgeColor,
+                                Colors.white,
+                                0.35,
+                              ),
                             ),
                           ),
                         ],
@@ -1074,7 +674,9 @@ void _showTransitAndEraDialog(
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: phase.badgeColor.withValues(alpha: 0.45)),
+                    border: Border.all(
+                      color: phase.badgeColor.withValues(alpha: 0.45),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1091,7 +693,9 @@ void _showTransitAndEraDialog(
                             ),
                           ),
                           Text(
-                            mandate.isCompleted ? 'SELESAI' : 'Hadiah: ${mandate.rewardText}',
+                            mandate.isCompleted
+                                ? 'SELESAI'
+                                : 'Hadiah: ${mandate.rewardText}',
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w800,
@@ -1122,7 +726,8 @@ void _showTransitAndEraDialog(
                 _GateStatusRow(
                   icon: Icons.train_rounded,
                   title: 'Stasiun & Koridor Kereta Darat',
-                  req: 'Riset   ·   Traktat Kereta Lintas Batas & Kantor Berita',
+                  req:
+                      'Riset   ·   Traktat Kereta Lintas Batas & Kantor Berita',
                   unlocked: landUnlocked,
                   color: const Color(0xFFDEAD65),
                 ),
@@ -1147,11 +752,12 @@ void _showTransitAndEraDialog(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFDEAD65),
                     foregroundColor: const Color(0xFF422006),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(5),
+                    ),
                   ),
                   onPressed: () {
-                    Navigator.of(ctx).pop();
-                    onOpenTechTree();
+                    Navigator.of(ctx).pop(true);
                   },
                   icon: const Icon(Icons.account_tree_rounded, size: 16),
                   label: const Text(
@@ -1200,7 +806,11 @@ class _GateStatusRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: unlocked ? color : const Color(0xFF90A69F)),
+          Icon(
+            icon,
+            size: 18,
+            color: unlocked ? color : const Color(0xFF90A69F),
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Column(
@@ -1214,7 +824,13 @@ class _GateStatusRow extends StatelessWidget {
                     color: ivory,
                   ),
                 ),
-                Text(req, style: const TextStyle(fontSize: 13, color: Color(0xFFB9CDC6))),
+                Text(
+                  req,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFFB9CDC6),
+                  ),
+                ),
               ],
             ),
           ),
@@ -1243,53 +859,9 @@ class _GateStatusRow extends StatelessWidget {
 //  LENCANA IDENTITAS & GALERI JEJAK PERADABAN BAHASA PEMAIN
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _IdentityBadge extends StatelessWidget {
-  final GameState state;
-  final VoidCallback onTap;
-
-  const _IdentityBadge({required this.state, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = state.playerColor;
-    return Tooltip(
-      message: 'Profil & Jejak Peradaban ${state.languageName} (${state.identityBadge})',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Container(
-          height: 30,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: c.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: c.withValues(alpha: 0.65), width: 1.2),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(state.doctrine.icon, size: 13, color: c),
-              const SizedBox(width: 4),
-              Text(
-                state.identityBadge,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  color: ivory,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-void _showIdentityOverview(BuildContext context, GameState s) {
+Future<void> _showIdentityOverview(BuildContext context, GameState s) {
   final c = s.playerColor;
-  showDialog<void>(
+  return showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
@@ -1374,7 +946,8 @@ void _showIdentityOverview(BuildContext context, GameState s) {
                 const SizedBox(height: 6),
                 _TraitRow(
                   icon: Icons.edit_rounded,
-                  title: 'Aksara: ${s.writingScript.title} [${s.writingScript.badgeGlyph}]',
+                  title:
+                      'Aksara: ${s.writingScript.title} [${s.writingScript.badgeGlyph}]',
                   desc: s.writingScript.effectText,
                   color: c,
                 ),
@@ -1493,83 +1066,15 @@ class _TraitRow extends StatelessWidget {
 //  KOMPONEN HUD
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _GlassPanel extends StatelessWidget {
-  final Widget child;
-  final EdgeInsetsGeometry padding;
-  const _GlassPanel({required this.child, required this.padding});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: night,
-        borderRadius: BorderRadius.circular(5),
-        border: Border.all(color: rim),
-        boxShadow: const [
-          BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 3)),
-        ],
-      ),
-      child: child,
-    );
-  }
-}
-
-class _HudDivider extends StatelessWidget {
-  const _HudDivider();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 1,
-    height: 20,
-    margin: const EdgeInsets.symmetric(horizontal: 5),
-    color: Colors.white.withValues(alpha: 0.14),
-  );
-}
-
-class _HudIcon extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final Color? tint;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _HudIcon({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-    this.tint,
-    this.active = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = tint ?? const Color(0xFFFFF0CE);
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: active ? c.withValues(alpha: 0.20) : Colors.transparent,
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: Icon(icon, size: 18, color: c),
-        ),
-      ),
-    );
-  }
-}
-
 class _LayerMenu extends StatelessWidget {
   final MapColorMode mode;
   final Color accentColor;
   final ValueChanged<MapColorMode> onSelected;
-  const _LayerMenu({required this.mode, required this.accentColor, required this.onSelected});
+  const _LayerMenu({
+    required this.mode,
+    required this.accentColor,
+    required this.onSelected,
+  });
 
   static const List<(MapColorMode, String, IconData)> _items = [
     (MapColorMode.political, 'Politik', Icons.flag_rounded),
@@ -1581,7 +1086,10 @@ class _LayerMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cur = _items.firstWhere((e) => e.$1 == mode, orElse: () => _items.first);
+    final cur = _items.firstWhere(
+      (e) => e.$1 == mode,
+      orElse: () => _items.first,
+    );
     final lightAccent = Color.lerp(accentColor, Colors.white, 0.25)!;
     return PopupMenuButton<MapColorMode>(
       tooltip: 'Mode peta',
@@ -1610,7 +1118,9 @@ class _LayerMenu extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: it.$1 == mode ? Colors.white : const Color(0xFFD3DED1),
+                    color: it.$1 == mode
+                        ? Colors.white
+                        : const Color(0xFFD3DED1),
                   ),
                 ),
               ],
@@ -1618,7 +1128,7 @@ class _LayerMenu extends StatelessWidget {
           ),
       ],
       child: Container(
-        height: 32,
+        height: 40,
         padding: const EdgeInsets.only(left: 8, right: 4),
         decoration: BoxDecoration(
           color: accentColor.withValues(alpha: 0.20),
@@ -1627,234 +1137,22 @@ class _LayerMenu extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(cur.$3, size: 14, color: lightAccent),
+            Icon(cur.$3, size: 17, color: lightAccent),
             const SizedBox(width: 5),
             Text(
               cur.$2,
               style: const TextStyle(
-                fontSize: 10.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: ivory,
               ),
             ),
-            const Icon(Icons.arrow_drop_down_rounded, size: 18, color: Color(0xFFB9CDC6)),
+            const Icon(
+              Icons.arrow_drop_down_rounded,
+              size: 18,
+              color: Color(0xFFB9CDC6),
+            ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SpeedBtn extends StatelessWidget {
-  final IconData icon;
-  final bool active;
-  final Color accent;
-  final String? badge;
-  final VoidCallback onTap;
-
-  const _SpeedBtn({
-    required this.icon,
-    required this.active,
-    required this.accent,
-    required this.onTap,
-    this.badge,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: icon == Icons.pause_rounded
-          ? "Jeda atau lanjutkan  [Spasi]"
-          : icon == Icons.play_arrow_rounded
-          ? "Kecepatan normal  [1]"
-          : "Percepat waktu  [2 / 4]",
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          margin: const EdgeInsets.only(left: 2),
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: active ? accent : Colors.white.withValues(alpha: 0.07),
-            borderRadius: BorderRadius.circular(5),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(icon, size: 17, color: active ? Colors.white : const Color(0xFFD3DED1)),
-              if (badge != null)
-                Positioned(
-                  right: 2,
-                  bottom: 1,
-                  child: Text(
-                    badge!,
-                    style: const TextStyle(
-                      fontSize: 7.5,
-                      fontWeight: FontWeight.w900,
-                      color: ivory,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CrisisBadge extends StatefulWidget {
-  final int count;
-  final VoidCallback onTap;
-  const _CrisisBadge({required this.count, required this.onTap});
-
-  @override
-  State<_CrisisBadge> createState() => _CrisisBadgeState();
-}
-
-class _CrisisBadgeState extends State<_CrisisBadge> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (_, __) => Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(colors: [Color(0xFFFA8A71), Color(0xFFB91C1C)]),
-            borderRadius: BorderRadius.circular(5),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFFFA8A71).withValues(alpha: 0.35 + 0.3 * _c.value),
-                blurRadius: 6 + 8 * _c.value,
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.warning_amber_rounded, size: 16, color: ivory),
-              const SizedBox(width: 5),
-              Text(
-                '${widget.count} Krisis',
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w900,
-                  color: ivory,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CipChip extends StatelessWidget {
-  final int points;
-  final VoidCallback onTap;
-  const _CipChip({required this.points, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'Pohon teknologi  [T]',
-    child: Material(
-      color: brass,
-      borderRadius: BorderRadius.circular(4),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.account_tree_outlined, size: 18, color: night),
-              const SizedBox(width: 6),
-              if (MediaQuery.sizeOf(context).width > 640)
-                Text('Riset   ·   ', style: display(13, night)),
-              Text(
-                '$points CIP',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: night,
-                  fontSize: 14,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _CountryChip extends StatelessWidget {
-  final String name;
-  final String? statusBadge;
-  final Color accentColor;
-  final VoidCallback onTap;
-  const _CountryChip({
-    required this.name,
-    this.statusBadge,
-    required this.accentColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5),
-        child: Ink(
-          width: 142,
-          height: 32,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.public_rounded,
-                size: 15,
-                color: Color.lerp(accentColor, Colors.white, 0.25),
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  statusBadge != null ? '$name · $statusBadge' : name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: ivory,
-                  ),
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, size: 16, color: Color(0xFFB9CDC6)),
-            ],
-          ),
         ),
       ),
     );
@@ -1903,7 +1201,11 @@ class _StatBar extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               pct,
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: from),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: from,
+              ),
             ),
           ],
         ),
@@ -1914,7 +1216,9 @@ class _StatBar extends StatelessWidget {
             height: 6,
             child: Stack(
               children: [
-                Positioned.fill(child: ColoredBox(color: rim.withValues(alpha: 0.8))),
+                Positioned.fill(
+                  child: ColoredBox(color: rim.withValues(alpha: 0.8)),
+                ),
                 TweenAnimationBuilder<double>(
                   tween: Tween<double>(end: value.clamp(0.0, 1.0)),
                   duration: const Duration(milliseconds: 500),
@@ -1923,7 +1227,9 @@ class _StatBar extends StatelessWidget {
                     alignment: Alignment.centerLeft,
                     widthFactor: v,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(gradient: LinearGradient(colors: [from, to])),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(colors: [from, to]),
+                      ),
                     ),
                   ),
                 ),
@@ -1936,186 +1242,8 @@ class _StatBar extends StatelessWidget {
   }
 }
 
-enum _GaugeMode { calm, glow, warning, critical }
-
-class _RingGauge extends StatefulWidget {
-  final double value;
-  final Color color;
-  final IconData icon;
-  final _GaugeMode mode;
-  final double size;
-  final VoidCallback? onTap;
-
-  const _RingGauge({
-    required this.value,
-    required this.color,
-    required this.icon,
-    required this.mode,
-    this.size = 40,
-    this.onTap,
-  });
-
-  @override
-  State<_RingGauge> createState() => _RingGaugeState();
-}
-
-class _RingGaugeState extends State<_RingGauge> with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(vsync: this);
-
-  @override
-  void initState() {
-    super.initState();
-    _sync();
-  }
-
-  @override
-  void didUpdateWidget(covariant _RingGauge old) {
-    super.didUpdateWidget(old);
-    if (old.mode != widget.mode) _sync();
-  }
-
-  void _sync() {
-    switch (widget.mode) {
-      case _GaugeMode.calm:
-        _pulse.stop();
-        _pulse.value = 1;
-      case _GaugeMode.glow:
-        _pulse.duration = const Duration(milliseconds: 1500);
-        _pulse.repeat(reverse: true);
-      case _GaugeMode.warning:
-        _pulse.duration = const Duration(milliseconds: 650);
-        _pulse.repeat(reverse: true);
-      case _GaugeMode.critical:
-        _pulse.duration = const Duration(milliseconds: 280);
-        _pulse.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final blink = widget.mode == _GaugeMode.warning || widget.mode == _GaugeMode.critical;
-    return GestureDetector(
-      onTap: widget.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: RepaintBoundary(
-        child: SizedBox(
-          width: widget.size,
-          height: widget.size,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween<double>(end: widget.value.clamp(0.0, 1.0)),
-            duration: const Duration(milliseconds: 600),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, __) => Stack(
-              alignment: Alignment.center,
-              children: [
-                CustomPaint(
-                  size: Size.square(widget.size),
-                  painter: _RingPainter(
-                    value: v,
-                    color: widget.color,
-                    pulse: _pulse,
-                    glow: widget.mode == _GaugeMode.glow,
-                    blink: blink,
-                  ),
-                ),
-                AnimatedBuilder(
-                  animation: _pulse,
-                  builder: (_, __) => Opacity(
-                    opacity: blink ? 0.45 + 0.55 * _pulse.value : 1.0,
-                    child: Icon(widget.icon, size: widget.size * 0.40, color: widget.color),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  final double value;
-  final Color color;
-  final Animation<double> pulse;
-  final bool glow;
-  final bool blink;
-
-  _RingPainter({
-    required this.value,
-    required this.color,
-    required this.pulse,
-    required this.glow,
-    required this.blink,
-  }) : super(repaint: pulse);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = size.center(Offset.zero);
-    const stroke = 4.5;
-    final r = size.width / 2 - 4;
-    final rect = Rect.fromCircle(center: c, radius: r);
-    final p = pulse.value;
-
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke
-        ..color = rim.withValues(alpha: 0.8),
-    );
-
-    final sweep = 2 * math.pi * value;
-    if (value <= 0.001) return;
-
-    if (glow || blink) {
-      canvas.drawArc(
-        rect,
-        -math.pi / 2,
-        sweep,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeWidth = stroke + 4
-          ..color = color.withValues(alpha: 0.20 + 0.40 * p)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-      );
-    }
-
-    canvas.drawArc(
-      rect,
-      -math.pi / 2,
-      sweep,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = stroke
-        ..shader = SweepGradient(
-          startAngle: 0,
-          endAngle: math.max(sweep, 0.01),
-          colors: [color.withValues(alpha: 0.55), color],
-          transform: const GradientRotation(-math.pi / 2),
-        ).createShader(rect)
-        ..color = color.withValues(alpha: blink ? 0.5 + 0.5 * p : 1.0),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _RingPainter old) =>
-      old.value != value || old.color != color || old.glow != glow || old.blink != blink;
-}
-
-void _showGaugeInfo(BuildContext context, {required bool prestige}) {
-  showDialog(
+Future<void> _showGaugeInfo(BuildContext context, {required bool prestige}) {
+  return showDialog<void>(
     context: context,
     builder: (_) => _GaugeInfoDialog(prestige: prestige),
   );
@@ -2139,21 +1267,27 @@ class _GaugeInfoDialog extends ConsumerWidget {
     final List<Widget> rows;
 
     if (prestige) {
-      title = 'Ekosistem 5 Pilar Kekuatan';
-      subtitle = 'Keseimbangan pilar menentukan kelancaran Traktat Negara.';
+      title = 'Pengaruh dunia';
+      subtitle =
+          'Menang saat 65% penduduk dunia fasih, atau 40% dengan 4 pusat adidaya yang masing-masing mencapai 45%.';
       icon = Icons.language_rounded;
       accent = s.playerColor;
       ringValue = (hegemony / 0.65).clamp(0.0, 1.0);
       rows = [
         _StatBar(
           icon: Icons.public_rounded,
-          label: 'Hegemoni dunia (target 65%)',
+          label: 'Fasih dan penutur ibu',
           pct: '${(hegemony * 100).toStringAsFixed(1)}%',
           value: (hegemony / 0.65).clamp(0.0, 1.0),
           from: Color.lerp(s.playerColor, Colors.white, 0.25)!,
           to: s.playerColor,
         ),
         const SizedBox(height: 8),
+        _InfoLine(
+          icon: Icons.flag_outlined,
+          label: 'Pusat adidaya',
+          value: '${s.capturedSuperpowersCount} / 4',
+        ),
         _InfoLine(
           icon: Icons.movie_filter_rounded,
           label: 'Daya Tarik Budaya',
@@ -2197,7 +1331,9 @@ class _GaugeInfoDialog extends ConsumerWidget {
           ? 'Pra-Komputasi'
           : (ai >= 0.9
                 ? 'GAWAT'
-                : (ai >= 0.75 ? 'Waspada' : (ai >= 0.5 ? 'Meningkat' : 'Aman')));
+                : (ai >= 0.75
+                      ? 'Waspada'
+                      : (ai >= 0.5 ? 'Meningkat' : 'Aman')));
       rows = [
         _StatBar(
           icon: Icons.smart_toy_rounded,
@@ -2218,7 +1354,11 @@ class _GaugeInfoDialog extends ConsumerWidget {
           label: 'Risiko Fragmentasi Dialek',
           value: s.globalDriftRisk.toStringAsFixed(0),
         ),
-        _InfoLine(icon: Icons.shield_moon_rounded, label: 'Status', value: status),
+        _InfoLine(
+          icon: Icons.shield_moon_rounded,
+          label: 'Status',
+          value: status,
+        ),
       ];
     }
 
@@ -2242,12 +1382,21 @@ class _GaugeInfoDialog extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    _RingGauge(
-                      value: ringValue,
-                      color: accent,
-                      icon: icon,
-                      mode: _GaugeMode.calm,
-                      size: 52,
+                    SizedBox.square(
+                      dimension: 48,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox.expand(
+                            child: CircularProgressIndicator(
+                              value: ringValue,
+                              color: accent,
+                              backgroundColor: pine,
+                            ),
+                          ),
+                          Icon(icon, color: accent),
+                        ],
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -2266,7 +1415,10 @@ class _GaugeInfoDialog extends ConsumerWidget {
                           const SizedBox(height: 2),
                           Text(
                             subtitle,
-                            style: const TextStyle(fontSize: 10.5, color: Color(0xFFB9CDC6)),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFFB9CDC6),
+                            ),
                           ),
                         ],
                       ),
@@ -2276,7 +1428,11 @@ class _GaugeInfoDialog extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(5),
                       child: const Padding(
                         padding: EdgeInsets.all(4),
-                        child: Icon(Icons.close_rounded, size: 18, color: Color(0xFFB9CDC6)),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: Color(0xFFB9CDC6),
+                        ),
                       ),
                     ),
                   ],
@@ -2296,7 +1452,11 @@ class _InfoLine extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  const _InfoLine({required this.icon, required this.label, required this.value});
+  const _InfoLine({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2314,7 +1474,11 @@ class _InfoLine extends StatelessWidget {
           ),
           Text(
             value,
-            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: ivory),
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w900,
+              color: ivory,
+            ),
           ),
         ],
       ),
@@ -2326,157 +1490,8 @@ class _InfoLine extends StatelessWidget {
 //  BERITA BERJALAN
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _NewsTicker extends StatefulWidget {
-  final List<(String, String)> items;
-  final VoidCallback onTap;
-  const _NewsTicker({required this.items, required this.onTap});
-
-  @override
-  State<_NewsTicker> createState() => _NewsTickerState();
-}
-
-class _NewsTickerState extends State<_NewsTicker> with SingleTickerProviderStateMixin {
-  static const double _speed = 38;
-  static const double _gap = 56;
-  static const TextStyle _base = TextStyle(
-    fontSize: 10.5,
-    fontWeight: FontWeight.w600,
-    color: ivory,
-  );
-
-  late final Ticker _ticker = createTicker(_onTick);
-  final ValueNotifier<double> _offset = ValueNotifier<double>(0);
-  Duration _prev = Duration.zero;
-  double _contentW = 0;
-  String _key = '';
-  late TextSpan _span;
-
-  @override
-  void initState() {
-    super.initState();
-    _rebuildSpan();
-  }
-
-  @override
-  void didUpdateWidget(covariant _NewsTicker old) {
-    super.didUpdateWidget(old);
-    _rebuildSpan();
-  }
-
-  void _rebuildSpan() {
-    final shown = widget.items.take(6).toList();
-    final key = shown.map((e) => '${e.$1}|${e.$2}').join('¦');
-    if (key == _key) return;
-    _key = key;
-    final spans = <InlineSpan>[];
-    for (final e in shown) {
-      spans.add(
-        TextSpan(
-          text: '${e.$1}  ',
-          style: const TextStyle(color: Color(0xFFE6BD78), fontWeight: FontWeight.w800),
-        ),
-      );
-      spans.add(TextSpan(text: e.$2));
-      spans.add(
-        const TextSpan(
-          text: '      •      ',
-          style: TextStyle(color: Color(0xFF90A69F)),
-        ),
-      );
-    }
-    _span = TextSpan(style: _base, children: spans);
-    final tp = TextPainter(text: _span, maxLines: 1, textDirection: ui.TextDirection.ltr)
-      ..layout();
-    _contentW = tp.width;
-    tp.dispose();
-  }
-
-  void _onTick(Duration e) {
-    final dt = (e - _prev).inMicroseconds / 1e6;
-    _prev = e;
-    _offset.value = (_offset.value + _speed * dt) % (_contentW + _gap);
-  }
-
-  @override
-  void dispose() {
-    _ticker.dispose();
-    _offset.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final empty = widget.items.isEmpty;
-    return GestureDetector(
-      onTap: widget.onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Container(
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 9),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.06),
-          borderRadius: BorderRadius.circular(5),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.campaign_rounded, size: 15, color: Color(0xFFE6BD78)),
-            const SizedBox(width: 7),
-            Expanded(
-              child: empty
-                  ? const Text(
-                      'Belum ada kabar terbaru',
-                      style: TextStyle(fontSize: 10.5, color: Color(0xFF90A69F)),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, box) {
-                        final needsScroll = _contentW > box.maxWidth;
-                        if (needsScroll && !_ticker.isActive) {
-                          _prev = Duration.zero;
-                          _ticker.start();
-                        } else if (!needsScroll && _ticker.isActive) {
-                          _ticker.stop();
-                          _offset.value = 0;
-                        }
-                        if (!needsScroll) {
-                          return Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text.rich(_span, maxLines: 1, overflow: TextOverflow.clip),
-                          );
-                        }
-                        final line = Text.rich(_span, maxLines: 1, softWrap: false);
-                        return ClipRect(
-                          child: ValueListenableBuilder<double>(
-                            valueListenable: _offset,
-                            child: OverflowBox(
-                              alignment: Alignment.centerLeft,
-                              minWidth: 0,
-                              maxWidth: double.infinity,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  line,
-                                  const SizedBox(width: _gap),
-                                  line,
-                                ],
-                              ),
-                            ),
-                            builder: (_, off, child) =>
-                                Transform.translate(offset: Offset(-off, 0), child: child),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-void _showNewsList(BuildContext context, List<(String, String)> items) {
-  showDialog<void>(
+Future<void> _showNewsList(BuildContext context, List<(String, String)> items) {
+  return showDialog<void>(
     context: context,
     builder: (ctx) => Dialog(
       backgroundColor: Colors.transparent,
@@ -2551,11 +1566,14 @@ class _CleanDilemmaDialog extends StatelessWidget {
           child: ListView(
             shrinkWrap: true,
             children: [
-              if (!small) Engraving(dilemma.macroRegion == null ? 2 : 3, height: 115),
+              if (!small)
+                Engraving(dilemma.macroRegion == null ? 2 : 3, height: 115),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: caption(dilemma.macroRegion ?? 'Keputusan global')),
+                  Expanded(
+                    child: caption(dilemma.macroRegion ?? 'Keputusan global'),
+                  ),
                   caption('$currentCIP CIP'),
                 ],
               ),
@@ -2564,11 +1582,18 @@ class _CleanDilemmaDialog extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 dilemma.description,
-                style: const TextStyle(fontSize: 16, height: 1.35, color: muted),
+                style: const TextStyle(
+                  fontSize: 16,
+                  height: 1.35,
+                  color: muted,
+                ),
               ),
               const SizedBox(height: 14),
               for (final (i, o) in dilemma.options.indexed)
-                Padding(padding: const EdgeInsets.only(bottom: 8), child: _option(i, o)),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _option(i, o),
+                ),
             ],
           ),
         ),
@@ -2609,7 +1634,10 @@ class _CleanDilemmaDialog extends StatelessWidget {
                     color: ok ? ivory : muted,
                   ),
                 ),
-                Text(o.effectSummary, style: TextStyle(color: accent, fontSize: 15)),
+                Text(
+                  o.effectSummary,
+                  style: TextStyle(color: accent, fontSize: 15),
+                ),
                 if (!ok)
                   Text(
                     'Kurang ${o.cipCost - currentCIP} CIP',
@@ -2621,7 +1649,10 @@ class _CleanDilemmaDialog extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             o.cipCost == 0 ? 'Gratis' : '${o.cipCost} CIP',
-            style: TextStyle(color: ok ? brass : coral, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: ok ? brass : coral,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),

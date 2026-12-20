@@ -1,0 +1,860 @@
+part of 'main_game_screen.dart';
+
+enum _Panel {
+  menu,
+  home,
+  search,
+  key,
+  agenda,
+  founders,
+  research,
+  report,
+  diplomacy,
+  news,
+  routes,
+  identity,
+  ranking,
+  council,
+  victory,
+  ai,
+  guide,
+}
+
+typedef _Open = Future<void> Function(_Panel panel, [Country? country]);
+typedef _Choice = ({_Panel panel, Country? country});
+typedef _Step = ({String title, _Panel panel});
+
+String _date(DateTime date) {
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  return '${date.day} ${months[date.month - 1]} ${date.year}';
+}
+
+_Step _nextStep(GameState game, bool rail, bool sea) {
+  final c = game.commonwealth;
+  if (game.activeCrisesCount > 0) {
+    return (
+      title: 'Tanggapi ${game.activeCrisesCount} krisis',
+      panel: _Panel.agenda,
+    );
+  }
+  if (c?.due != null) {
+    return (title: 'Tepati janji hingga ${c!.due}', panel: _Panel.founders);
+  }
+  if (c != null && c.agendaOpen && c.proposers.isNotEmpty) {
+    return (title: 'Pilih program sidang', panel: _Panel.founders);
+  }
+  if (game.activeResolution != null) {
+    return (title: 'Tinjau suara dewan', panel: _Panel.council);
+  }
+  if (!rail) return (title: 'Pelajari jalur kereta', panel: _Panel.research);
+  if (game.activeBubbles.isNotEmpty) {
+    return (
+      title: 'Tinjau ${game.activeBubbles.length} misi',
+      panel: _Panel.agenda,
+    );
+  }
+  final hub = game.countries.where((v) => v.id == game.playerHubId).firstOrNull;
+  if (!sea && hub != null && hub.neighbors.isEmpty && hub.hasMajorSeaport) {
+    return (title: 'Pelajari armada niaga', panel: _Panel.research);
+  }
+  if (game.currentEraMandate.isCompleted) {
+    return (title: 'Tinjau pengaruh dunia', panel: _Panel.victory);
+  }
+  return (title: 'Tinjau sasaran traktat', panel: _Panel.agenda);
+}
+
+Widget _strip(List<Widget> children, {bool bottom = false}) => DecoratedBox(
+  decoration: BoxDecoration(
+    color: night,
+    border: bottom
+        ? const Border(top: BorderSide(color: rim))
+        : const Border(bottom: BorderSide(color: rim)),
+    boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 10)],
+  ),
+  child: Material(
+    type: MaterialType.transparency,
+    child: SizedBox(
+      height: bottom ? 60 : 54,
+      child: Row(children: children),
+    ),
+  ),
+);
+
+class _CampaignHeader extends StatelessWidget {
+  const _CampaignHeader(this.game, this.controller, this.open);
+  final GameState game;
+  final GameController controller;
+  final _Open open;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final w = box.maxWidth;
+      final choosing = game.status == GameStatus.selectingOrigin;
+      final paused = game.isPaused;
+      final speed = game.gameSpeed;
+      final wide = w >= 920;
+      final expanded = w >= 580;
+      final number = NumberFormat.compact();
+      final fg = paused ? night : ivory;
+      Widget speedButton(int n, {bool cycle = false}) => Tooltip(
+        message: cycle
+            ? 'Ubah kecepatan dan jalankan waktu'
+            : 'Jalankan waktu $n×',
+        child: InkWell(
+          onTap: () =>
+              controller.setSpeed(cycle ? (speed == 4 ? 1 : speed * 2) : n),
+          child: Container(
+            width: 40,
+            height: 42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: speed == n ? pine : null,
+              border: Border(
+                bottom: BorderSide(
+                  width: 2,
+                  color: speed == n ? brass : Colors.transparent,
+                ),
+              ),
+            ),
+            child: Text(
+              '$n×',
+              style: TextStyle(
+                color: speed == n ? brass : muted,
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      );
+      return _strip([
+        IconButton(
+          tooltip: 'Menu kampanye',
+          color: brass,
+          icon: const Icon(Icons.menu),
+          onPressed: () => open(_Panel.menu),
+        ),
+        if (wide || (choosing && expanded))
+          Flexible(
+            flex: 2,
+            fit: FlexFit.tight,
+            child: InkWell(
+              onTap: () => open(_Panel.identity),
+              child: Row(
+                children: [
+                  Icon(Icons.shield, color: game.playerColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      game.languageName,
+                      style: display(17),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        _LayerMenu(
+          mode: game.colorMode,
+          accentColor: game.playerColor,
+          onSelected: controller.setMapColorMode,
+        ),
+        if (wide && !choosing) ...[
+          Expanded(
+            flex: 3,
+            child: InkWell(
+              onTap: () => open(_Panel.victory),
+              child: Center(
+                child: Text(
+                  '${number.format(game.totalFluentAndNative)} fasih & ibu   ·   ${game.infectedCountriesCount} wilayah',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: jade,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (w >= 1120)
+            TextButton.icon(
+              onPressed: () => open(_Panel.routes),
+              icon: const Icon(Icons.route, size: 18),
+              label: Text(game.globalizationPhase.shortLabel),
+            ),
+        ] else if (choosing || expanded)
+          const Spacer(),
+        Expanded(
+          flex: wide ? 1 : 2,
+          child: Center(
+            child: Text(
+              _date(game.currentDate),
+              maxLines: 1,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+                color: ivory,
+              ),
+            ),
+          ),
+        ),
+        if (!choosing) ...[
+          Tooltip(
+            message: paused ? 'Jalankan waktu (Spasi)' : 'Jeda waktu (Spasi)',
+            child: Material(
+              color: paused ? brass : pine,
+              borderRadius: BorderRadius.circular(5),
+              child: InkWell(
+                onTap: controller.togglePause,
+                child: SizedBox(
+                  height: 42,
+                  width: expanded ? 104 : 42,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                        color: fg,
+                      ),
+                      if (expanded)
+                        Flexible(
+                          child: Text(
+                            paused ? 'Jalankan' : 'Jeda',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (expanded)
+            for (final n in [1, 2, 4]) speedButton(n)
+          else
+            speedButton(speed, cycle: true),
+        ],
+        const SizedBox(width: 5),
+      ]);
+    },
+  );
+}
+
+class _CampaignDock extends StatelessWidget {
+  const _CampaignDock(this.game, this.open);
+  final GameState game;
+  final _Open open;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth >= 820;
+      final c = game.commonwealth;
+      if (game.status == GameStatus.selectingOrigin) {
+        return _strip([
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              wide
+                  ? 'Pilih markas  ·  Ketuk wilayah di peta untuk melihat kondisi setempat.'
+                  : 'Pilih markas',
+              style: TextStyle(
+                color: ivory,
+                fontSize: wide ? 17 : 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          OrderButton('Cari wilayah', Icons.search, () => open(_Panel.search)),
+          const SizedBox(width: 10),
+        ], bottom: true);
+      }
+      Widget item(
+        _Panel panel,
+        IconData icon,
+        String title,
+        String detail, {
+        Widget? portrait,
+        int flex = 1,
+        Color tint = brass,
+      }) {
+        final symbol = portrait ?? Icon(icon, color: tint, size: 23);
+        final label = Text(
+          title,
+          style: TextStyle(
+            fontSize: wide ? 16 : 13,
+            color: ivory,
+            fontWeight: FontWeight.bold,
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
+        return Expanded(
+          flex: wide ? flex : 1,
+          child: Container(
+            decoration: const BoxDecoration(
+              border: Border(right: BorderSide(color: Color(0xff345051))),
+            ),
+            child: Tooltip(
+              message: detail,
+              child: InkWell(
+                onTap: () => open(panel),
+                child: SizedBox.expand(
+                  child: wide
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            children: [
+                              symbol,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    label,
+                                    Text(
+                                      detail,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: tint == coral ? coral : muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [symbol, const SizedBox(height: 3), label],
+                        ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      final urgent = game.activeCrisesCount;
+      final count = urgent > 0 ? urgent : game.activeBubbles.length;
+      return _strip([
+        if (c != null)
+          item(
+            _Panel.founders,
+            Icons.groups,
+            'Sidang',
+            'Kohesi ${c.cohesion}%',
+            portrait: Portrait(c.leader, c.year, size: wide ? 42 : 28),
+          ),
+        item(
+          _Panel.research,
+          Icons.account_tree_outlined,
+          'Riset',
+          '${game.culturalPoints} CIP',
+          tint: jade,
+        ),
+        item(
+          _Panel.report,
+          Icons.location_on_outlined,
+          'Wilayah',
+          game.selectedCountry?.name ?? 'Cari wilayah',
+        ),
+        item(
+          _Panel.agenda,
+          Icons.assignment_outlined,
+          'Agenda',
+          urgent > 0
+              ? '$urgent krisis'
+              : count > 0
+              ? '$count misi'
+              : 'Mandat era',
+          tint: urgent > 0 ? coral : brass,
+        ),
+        item(
+          _Panel.news,
+          Icons.newspaper,
+          'Kabar',
+          game.newsFeed.firstOrNull?.title ?? 'Belum ada kabar',
+          flex: 2,
+        ),
+      ], bottom: true);
+    },
+  );
+}
+
+class _Briefing extends StatefulWidget {
+  const _Briefing(this.game, this.step, this.open);
+  final GameState game;
+  final _Step step;
+  final _Open open;
+
+  @override
+  State<_Briefing> createState() => _BriefingState();
+}
+
+class _BriefingState extends State<_Briefing> {
+  bool folded = false;
+  @override
+  Widget build(BuildContext context) {
+    final game = widget.game;
+    final size = MediaQuery.sizeOf(context);
+    final narrow = size.width < 820;
+    final step = widget.step;
+    final urgent = game.activeCrisesCount > 0;
+    final mandate = game.currentEraMandate;
+    return Frame(
+      padding: EdgeInsets.zero,
+      child: SizedBox(
+        width: folded ? 44 : math.min(narrow ? 268.0 : 300.0, size.width - 78),
+        child: Row(
+          children: [
+            if (!folded)
+              Expanded(
+                child: InkWell(
+                  onTap: () => widget.open(step.panel),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          [
+                            if (game.isPaused) 'JEDA' else 'ARAHAN',
+                            if (narrow)
+                              '${game.culturalPoints} CIP'
+                            else
+                              'MANDAT ${(100 * mandate.progress).floor()}%',
+                          ].join('   ·   '),
+                          style: TextStyle(
+                            color: urgent ? coral : brass,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.1,
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                step.title,
+                                style: TextStyle(
+                                  color: ivory,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: narrow ? 15 : 17,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right,
+                              color: brass,
+                              size: 19,
+                            ),
+                          ],
+                        ),
+                        if (!narrow) ...[
+                          const SizedBox(height: 5),
+                          LinearProgressIndicator(
+                            value: mandate.progress,
+                            color: brass,
+                            backgroundColor: pine,
+                            minHeight: 3,
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            IconButton(
+              tooltip: folded ? 'Tampilkan arahan' : 'Ringkas arahan',
+              onPressed: () => setState(() => folded = !folded),
+              icon: Icon(
+                folded ? Icons.assignment_outlined : Icons.remove,
+                color: urgent ? coral : brass,
+                size: 20,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<_Choice?> _orders(
+  BuildContext context,
+  WidgetRef ref,
+  GameState game,
+  _Panel panel,
+) {
+  final menu = panel == _Panel.menu;
+  final playing = game.status == GameStatus.playing;
+  final ctrl = ref.read(gameControllerProvider.notifier);
+  final tech = ref.read(techTreeProvider.notifier);
+  final nodes = ref.read(techTreeProvider);
+  final c = game.commonwealth;
+  final mandate = game.currentEraMandate;
+  final targets = <({Country country, int cost})>[];
+  if (!menu) {
+    for (final country in game.countries) {
+      if (country.officialStatus == OfficialLanguageStatus.coOfficialState) {
+        continue;
+      }
+      final check = ctrl.checkTreatyUpgrade(country.id);
+      if (check.ok) targets.add((country: country, cost: check.cost));
+    }
+    targets.sort(
+      (a, b) => a.cost == b.cost
+          ? a.country.name.compareTo(b.country.name)
+          : a.cost.compareTo(b.cost),
+    );
+  }
+  final nextRoute = nodes
+      .where(
+        (n) =>
+            !n.isUnlocked &&
+            [
+              'vec_rail_telegraph',
+              'vec_maritime_shipping',
+              'vec_commercial_aviation',
+            ].contains(n.id),
+      )
+      .firstOrNull;
+  final selected = game.selectedCountry;
+  final check = selected == null ? null : ctrl.checkTreatyUpgrade(selected.id);
+  var automatic = game.autoCollectYellow;
+  return showDialog<_Choice>(
+    context: context,
+    builder: (ctx) {
+      Widget action(
+        IconData icon,
+        String title,
+        String detail,
+        _Panel? panel, {
+        Country? country,
+        Color color = brass,
+      }) => ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+        leading: Icon(icon, color: color),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: ivory,
+          ),
+        ),
+        subtitle: detail.isEmpty
+            ? null
+            : Text(
+                detail,
+                style: const TextStyle(
+                  color: muted,
+                  fontSize: 14,
+                  height: 1.25,
+                ),
+              ),
+        trailing: panel == null
+            ? null
+            : const Icon(Icons.chevron_right, color: brass),
+        onTap: panel == null
+            ? null
+            : () => Navigator.pop(ctx, (panel: panel, country: country)),
+      );
+      Widget section(String title) => Padding(
+        padding: const EdgeInsets.only(top: 16, bottom: 6),
+        child: caption(title),
+      );
+      return Theme(
+        data: atlasTheme,
+        child: Dialog(
+          insetPadding: const EdgeInsets.all(12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 540, maxHeight: 680),
+            child: Frame(
+              padding: const EdgeInsets.fromLTRB(16, 6, 10, 10),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: heading(menu ? 'Kampanye' : 'Agenda', size: 20),
+                      ),
+                      if (playing)
+                        Text(
+                          '${game.culturalPoints} CIP',
+                          style: const TextStyle(
+                            color: jade,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      IconButton(
+                        tooltip: 'Tutup',
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  const Divider(color: rim, height: 1),
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.only(right: 8),
+                      children: menu
+                          ? [
+                              action(
+                                Icons.shield,
+                                game.languageName,
+                                c?.title ?? 'Identitas bahasa',
+                                _Panel.identity,
+                              ),
+                              if (playing) ...[
+                                action(
+                                  Icons.public,
+                                  'Pengaruh dunia',
+                                  '${game.totalFluentAndNative} penutur fasih dan ibu di antara ${game.totalSpeakers} pengguna bahasa',
+                                  _Panel.victory,
+                                ),
+                                action(
+                                  Icons.route,
+                                  'Mandat dan jalur perjalanan',
+                                  game.globalizationPhase.title,
+                                  _Panel.routes,
+                                ),
+                                action(
+                                  Icons.emoji_events_outlined,
+                                  'Peringkat bahasa',
+                                  '',
+                                  _Panel.ranking,
+                                ),
+                                action(
+                                  game.isCouncilUnlocked
+                                      ? Icons.account_balance
+                                      : Icons.lock_outline,
+                                  'Dewan politik',
+                                  game.isCouncilUnlocked
+                                      ? 'Tinjau suara dan resolusi'
+                                      : 'Terbuka tahun 1945, saat jangkauan dunia mencapai 12%, atau saat 25% warga fasih di masing-masing dari 3 wilayah.',
+                                  game.isCouncilUnlocked
+                                      ? _Panel.council
+                                      : null,
+                                ),
+                                if (game.digitalEra)
+                                  action(
+                                    Icons.memory,
+                                    'Riset penerjemah AI',
+                                    '${(game.aiTranslationProgress * 100).toStringAsFixed(1)}%',
+                                    _Panel.ai,
+                                  ),
+                                StatefulBuilder(
+                                  builder: (_, refresh) => SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: const Text(
+                                      'Kumpulkan misi kuning otomatis',
+                                    ),
+                                    subtitle: const Text(
+                                      'Imbalan CIP bisa berkurang. Bonus pelajar hanya didapat secara manual.',
+                                    ),
+                                    value: automatic,
+                                    onChanged: (v) {
+                                      ctrl.toggleAutoCollectYellow();
+                                      ctrl.saveNow();
+                                      refresh(() => automatic = v);
+                                    },
+                                  ),
+                                ),
+                              ],
+                              const Divider(color: rim),
+                              action(
+                                Icons.menu_book_outlined,
+                                'Panduan bermain',
+                                'Aturan dan ensiklopedia',
+                                _Panel.guide,
+                              ),
+                              action(
+                                Icons.home_outlined,
+                                playing
+                                    ? 'Simpan dan kembali ke menu'
+                                    : 'Kembali ke menu utama',
+                                '',
+                                _Panel.home,
+                              ),
+                            ]
+                          : [
+                              section(game.globalizationPhase.shortLabel),
+                              Text(
+                                mandate.objectiveText,
+                                style: const TextStyle(
+                                  color: ivory,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              LinearProgressIndicator(
+                                value: mandate.progress,
+                                color: brass,
+                                backgroundColor: pine,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${mandate.isCompleted ? "Tuntas" : "Hadiah"}   ·   ${mandate.rewardText}',
+                                style: const TextStyle(color: jade),
+                              ),
+                              for (final region in game.countries.where(
+                                (v) => v.hasCrisis,
+                              ))
+                                action(
+                                  Icons.warning_amber_rounded,
+                                  region.name,
+                                  region.activeCrisis.title,
+                                  _Panel.diplomacy,
+                                  country: region,
+                                  color: coral,
+                                ),
+                              if (game.activeResolution != null)
+                                action(
+                                  Icons.account_balance,
+                                  'Pemungutan suara',
+                                  game.activeResolution!.title,
+                                  _Panel.council,
+                                ),
+                              if (c != null)
+                                action(
+                                  Icons.groups,
+                                  c.agendaOpen
+                                      ? 'Pilih program sidang'
+                                      : 'Sidang ${c.title}',
+                                  c.due != null
+                                      ? 'Sisihkan 4 CIP untuk menepati janji paling lambat ${c.due}.'
+                                      : c.agendaOpen
+                                      ? '${c.proposers.map((p) => p.name).join(" dan ")} mengajukan program. Pilih satu sebelum pemilihan ${c.nextElection}.'
+                                      : '${c.program?.effect ?? "Belum ada program"}   ·   Pemilihan ${c.nextElection}',
+                                  _Panel.founders,
+                                ),
+                              if (nextRoute != null)
+                                action(
+                                  Icons.route,
+                                  '${nextRoute.title}   ·   ${tech.getEffectiveCost(nextRoute)} CIP',
+                                  !tech.canUnlockNode(
+                                        nextRoute,
+                                        game.globalPrestige,
+                                      )
+                                      ? 'Lihat syarat yang belum terpenuhi di Riset.'
+                                      : tech.getEffectiveCost(nextRoute) >
+                                            game.culturalPoints
+                                      ? 'Dana belum cukup. Jalankan waktu dan kumpulkan misi untuk mendapatkan CIP.'
+                                      : nextRoute.description,
+                                  _Panel.research,
+                                ),
+                              section('Misi dan dana'),
+                              if (game.activeBubbles.isEmpty)
+                                const Text(
+                                  'CIP membiayai riset dan diplomasi. Jalankan waktu untuk memunculkan misi. Ketuk penanda di peta atau ambil imbalannya di sini.',
+                                ),
+                              for (final b in game.activeBubbles)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(b.headline),
+                                  subtitle: Text(b.detail),
+                                  trailing: Text(
+                                    '+${b.rewardCIP} CIP',
+                                    style: const TextStyle(
+                                      color: jade,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  onTap: () {
+                                    SoundFX.playBubblePop(b.type);
+                                    ctrl.popBubble(b.id);
+                                    ctrl.saveNow();
+                                    Navigator.pop(ctx);
+                                  },
+                                ),
+                              section('Diplomasi   /   ${targets.length} siap'),
+                              if (selected != null &&
+                                  check != null &&
+                                  !check.ok)
+                                action(
+                                  Icons.location_on_outlined,
+                                  selected.name,
+                                  check.reason,
+                                  _Panel.diplomacy,
+                                  country: selected,
+                                ),
+                              if (targets.isEmpty)
+                                const Text(
+                                  'Belum ada traktat yang siap. Periksa jalur, dana dan syarat untuk wilayah tujuan di bagian Diplomasi & Aksi.',
+                                )
+                              else ...[
+                                const Text(
+                                  'Pilih wilayah untuk meninjau dan mengesahkan traktat.',
+                                ),
+                                for (final item in targets.take(6))
+                                  action(
+                                    Icons.handshake_outlined,
+                                    '${item.country.name}   ·   ${item.cost} CIP',
+                                    item.country.officialStatus.nextTreatyTitle,
+                                    _Panel.diplomacy,
+                                    country: item.country,
+                                  ),
+                              ],
+                              action(
+                                Icons.search,
+                                'Cari wilayah',
+                                'Pilih wilayah lalu buka laporan melalui tombol Wilayah.',
+                                _Panel.search,
+                              ),
+                              action(
+                                Icons.map_outlined,
+                                'Jalur dan mandat era',
+                                game.globalizationPhase.title,
+                                _Panel.routes,
+                              ),
+                              const Divider(color: rim),
+                              const Text(
+                                'Spasi  ·  Jeda / lanjut      1, 2, 4  ·  Kecepatan\nS  ·  Sidang      T  ·  Riset      A  ·  Agenda      F  ·  Cari',
+                                style: TextStyle(color: muted),
+                              ),
+                            ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

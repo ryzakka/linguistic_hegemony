@@ -81,7 +81,15 @@ void main() {
         phonology: PhonologyStyle.analyticIsolating,
         difficulty: 'Santai',
       );
+      final capital = state().culturalPoints;
       ctrl.selectOriginCountry('IDN');
+      expect(state().isPaused, isTrue);
+      ctrl.selectOriginCountry('IDN');
+      expect(state().culturalPoints, capital + 4);
+      expect(ctrl.sabotageAiResearch('IDN'), isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(state().currentDate, DateTime(1900));
+      ctrl.setSpeed(1);
       final origin = state().countries.firstWhere((v) => v.id == 'IDN');
       expect(origin.fluentSpeakers, 5);
       expect(origin.passiveLearners, 120);

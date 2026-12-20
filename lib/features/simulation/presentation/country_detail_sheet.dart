@@ -69,14 +69,15 @@ class _FitTop extends StatelessWidget {
 class CountryDashboardDialog extends ConsumerStatefulWidget {
   final String countryId;
 
-  const CountryDashboardDialog({super.key, required this.countryId});
+  final bool operations;
+  const CountryDashboardDialog({super.key, required this.countryId, this.operations = false});
 
   @override
   ConsumerState<CountryDashboardDialog> createState() => _CountryDashboardDialogState();
 }
 
 class _CountryDashboardDialogState extends ConsumerState<CountryDashboardDialog> {
-  int _mainTab = 0;
+  late int _mainTab = widget.operations ? 2 : 0;
   int _dataTab = 0;
 
   @override
@@ -190,7 +191,8 @@ class _CountryDashboardDialogState extends ConsumerState<CountryDashboardDialog>
       onBoostMedia: () => controller.boostCountryMedia(country.id),
       onLobby: () => controller.lobbyCountryGovernment(country.id),
       onStandardize: () => controller.standardizeLocalDialect(country.id),
-      onSabotage: () => controller.sabotageAiResearch(country.id),
+      onSabotage: gameState.digitalEra && gameState.aiTranslationProgress > 0
+          ? () => controller.sabotageAiResearch(country.id) : null,
       mediaBlockReason: controller.mediaBlockReason(country.id),
     );
 
@@ -1699,7 +1701,7 @@ class _OperationsPanel extends StatelessWidget {
   final VoidCallback onBoostMedia;
   final VoidCallback onLobby;
   final VoidCallback onStandardize;
-  final VoidCallback onSabotage;
+  final VoidCallback? onSabotage;
 
   const _OperationsPanel({
     required this.country,
@@ -1798,14 +1800,14 @@ class _OperationsPanel extends StatelessWidget {
           enabled: culturalPoints >= standardizeCost && !busy && country.passiveLearners > 0,
           onTap: onStandardize,
         ),
-        tile(
+        if (onSabotage != null) tile(
           icon: Icons.memory_rounded,
           title: 'Gugatan Korpus AI',
           subtitle: '35 tick · hambat riset AI Translator global -7%',
           cost: 15,
           color: const Color(0xFFA9ADE3),
           enabled: culturalPoints >= 15 && !busy,
-          onTap: onSabotage,
+          onTap: onSabotage!,
         ),
       ],
       [

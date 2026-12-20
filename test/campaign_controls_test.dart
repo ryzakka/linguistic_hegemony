@@ -1,0 +1,151 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:linguistic_hegemony/features/simulation/domain/commonwealth.dart';
+import 'package:linguistic_hegemony/features/simulation/domain/game_state.dart';
+import 'package:linguistic_hegemony/features/simulation/domain/language_family.dart';
+import 'package:linguistic_hegemony/features/simulation/presentation/game_controller.dart';
+import 'package:linguistic_hegemony/features/simulation/presentation/main_game_screen.dart';
+import 'package:linguistic_hegemony/features/simulation/presentation/atlas_ui.dart';
+import 'package:linguistic_hegemony/features/tech_tree/presentation/tech_tree_controller.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    for (final (name, file) in [
+      ('Cinzel', 'Cinzel'),
+      ('SourceSans', 'SourceSans3'),
+    ]) {
+      await (FontLoader(
+        name,
+      )..addFont(rootBundle.load('assets/type/$file.ttf'))).load();
+    }
+  });
+
+  late ProviderContainer scope;
+  late GameController ctrl;
+  GameState game() => scope.read(gameControllerProvider);
+  setUp(() {
+    scope = ProviderContainer();
+    ctrl = scope.read(gameControllerProvider.notifier);
+    ctrl.prepareNewGroup(
+      commonwealth: Commonwealth.found(),
+      languageName: 'Lingua',
+      family: LanguageFamily.austronesian,
+      doctrine: LanguageDoctrine.tradePidgin,
+      script: WritingScript.phonemicAlphabet,
+      phonology: PhonologyStyle.analyticIsolating,
+      difficulty: 'Santai',
+    );
+  });
+  tearDown(() => scope.dispose());
+
+  Future<void> render(WidgetTester t, Size size) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = size;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      UncontrolledProviderScope(
+        container: scope,
+        child: MaterialApp(theme: atlasTheme, home: const MainGameScreen()),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> tap(WidgetTester t, Finder f) async {
+    await t.tap(f);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 450));
+  }
+
+  for (final size in [
+    const Size(320, 620),
+    const Size(375, 744),
+    const Size(640, 320),
+    const Size(1280, 720),
+  ]) {
+    testWidgets('Founding, dashboard and agenda at $size', (t) async {
+      ctrl.setSpeed(4);
+      expect(game().isPaused, isTrue);
+      await render(t, size);
+      expect(find.textContaining('Pilih markas'), findsOneWidget);
+      ctrl.selectOriginCountry('IDN');
+      await t.pump();
+      expect(find.text('Pilih program sidang'), findsOneWidget);
+      await tap(t, find.text('Agenda'));
+      expect(find.textContaining('Hadiah   ·'), findsOneWidget);
+      await tap(t, find.byTooltip('Tutup'));
+      expect(game().isPaused, isTrue);
+      await t.pumpWidget(const SizedBox.shrink());
+      scope.dispose();
+    });
+  }
+  testWidgets('Reading a report suspends and restores the selected speed', (
+    t,
+  ) async {
+    ctrl.selectOriginCountry('IDN');
+    await render(t, const Size(1160, 700));
+    await tap(t, find.text('2×'));
+    expect(game().isPaused, isFalse);
+    await tap(t, find.text('Kabar'));
+    expect(game().isPaused, isTrue);
+    final day = game().currentDate;
+    await t.pump(const Duration(seconds: 3));
+    expect(game().currentDate, day);
+    await tap(t, find.byTooltip('Tutup'));
+    expect(game().isPaused, isFalse);
+    expect(game().gameSpeed, 2);
+    expect(game().currentDate, isNot(day));
+    await t.pumpWidget(const SizedBox.shrink());
+    scope.dispose();
+  });
+  testWidgets(
+    'Agenda uses actual unlocked routes and goes to the treaty without spending CIP',
+    (t) async {
+      ctrl.selectOriginCountry('DEU');
+      ctrl.councilAction(
+        CouncilAction.support,
+        game().commonwealth!.proposers.first.id,
+      );
+      expect(
+        scope.read(techTreeProvider.notifier).unlockNode('vec_rail_telegraph'),
+        isTrue,
+      );
+      final funds = game().culturalPoints;
+      await render(t, const Size(1280, 720));
+      await tap(t, find.text('Agenda'));
+      final treaty = find.text('Buka Perwakilan & Izin Niaga').first;
+      await t.scrollUntilVisible(
+        treaty,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await t.pump();
+      await tap(t, treaty);
+      expect(game().selectedCountryId, isNot('DEU'));
+      expect(ctrl.checkTreatyUpgrade(game().selectedCountryId!).ok, isTrue);
+      expect(game().culturalPoints, funds);
+      expect(game().isPaused, isTrue);
+      expect(find.text('Gugatan Korpus AI'), findsNothing);
+      await t.pumpWidget(const SizedBox.shrink());
+      scope.dispose();
+    },
+  );
+  test('Digital restrictions only start with the digital era', () {
+    ctrl.selectOriginCountry('DEU');
+    expect(game().digitalEra, isFalse);
+    expect(ctrl.checkTreatyUpgrade('CHN').reason, isNot(contains('Firewall')));
+    final future = game().copyWith(currentDate: DateTime(1985));
+    ctrl.loadRestoredGame(future, [], 0, [], []);
+    expect(game().digitalEra, isTrue);
+    expect(ctrl.checkTreatyUpgrade('CHN').reason, contains('Firewall'));
+    expect(ctrl.sabotageAiResearch('DEU'), isFalse);
+  });
+}

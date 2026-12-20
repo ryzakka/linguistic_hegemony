@@ -239,6 +239,7 @@ class GameController extends StateNotifier<GameState> {
       ..clear()
       ..addAll(regEvents);
     _ref.read(techTreeProvider.notifier).restoreTechTree(techIds);
+    _lastTickAt = null;
     state = restoredState;
     if (state.status == GameStatus.playing) {
       _startSimulation();
@@ -247,6 +248,7 @@ class GameController extends StateNotifier<GameState> {
 
   void selectOriginCountry(String countryId) {
     if (state.status != GameStatus.selectingOrigin) return;
+    _lastTickAt = null;
     infectedMilestones.add(countryId);
 
     const startPassive = 120;
@@ -266,19 +268,6 @@ class GameController extends StateNotifier<GameState> {
     }).toList();
 
     final origin = updatedCountries.firstWhere((c) => c.id == countryId);
-    final now = DateTime.now();
-    final startBubble = MapBubble(
-      id: 'origin_${origin.id}',
-      countryId: origin.id,
-      lat: origin.labelCoord[0],
-      lon: origin.labelCoord[1],
-      type: BubbleType.origin,
-      rewardCIP: 4,
-      expiresAt: now.add(const Duration(seconds: 15)),
-      headline: 'Kongres Perdana',
-      detail: 'Peresmian markas pusat ${state.languageName} di ${origin.name}',
-    );
-
     final logUpdate = List<String>.from(state.chronicleLog)
       ..add(
           '${state.currentDate.toString().split(' ')[0]}: Markas utama diresmikan di ${origin.name}.');
@@ -289,16 +278,17 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(
       countries: updatedCountries,
       status: GameStatus.playing,
-      isPaused: false,
+      isPaused: true,
       selectedCountryId: countryId,
       playerHubId: countryId,
-      activeBubbles: [startBubble],
+      activeBubbles: const [],
+      culturalPoints: state.culturalPoints + 4,
       chronicleLog: logUpdate,
       culturalArtifacts: artUpdate,
     );
 
     _pushNews(
-      'Markas utama ${state.languageName} berdiri di ${origin.name}! Buka Jaringan Kereta/Pelabuhan di menu CIP lalu teken Izin Niaga di negara sasaran.',
+      'Markas utama ${state.languageName} berdiri di ${origin.name}. Kongres perdana menyumbang 4 CIP.',
       origin.name,
       state.playerColor,
     );
@@ -983,6 +973,7 @@ class GameController extends StateNotifier<GameState> {
       .toSet();
 
   bool _canPenetrateFirewall() =>
+      !state.digitalEra ||
       _unlockedTechIds().contains('vec_fansub_network') ||
           state.macroWonders.any((w) => w.macroRegion == 'Asia Timur' && w.isBuilt);
 
@@ -1169,6 +1160,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   bool sabotageAiResearch(String countryId) {
+    if (!state.digitalEra || state.aiTranslationProgress <= 0) return false;
     final target = state.countries.firstWhere((c) => c.id == countryId);
     if (target.isCampaignRunning || !spendPoints(15)) return false;
 
@@ -1364,7 +1356,6 @@ class GameController extends StateNotifier<GameState> {
 
   void _startSimulation() {
     _ticker?.cancel();
-    _lastTickAt = null;
     final intervalMs = (800 / state.gameSpeed).round();
     _ticker = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
       if (!state.isPaused &&
@@ -1431,7 +1422,7 @@ class GameController extends StateNotifier<GameState> {
     final hasEastAsiaWonder = state.macroWonders
         .any((w) => w.macroRegion == 'Asia Timur' && w.isBuilt);
 
-    final canPenetrateFirewall =
+    final canPenetrateFirewall = !state.digitalEra ||
         unlockedIds.contains('vec_fansub_network') || hasEastAsiaWonder;
     final hasTier1Tech = unlockedIds.contains('inst_academic_journals') ||
         unlockedIds.contains('inst_code_llm_corpus') ||
@@ -1887,7 +1878,7 @@ class GameController extends StateNotifier<GameState> {
             (currentPassive * diff.stage2LostFraction).round();
             currentPassive = max(0, currentPassive - lostLearners);
             if (crisis == RegionalCrisis.none) {
-              crisis = country.hasDigitalFirewall
+              crisis = state.digitalEra && country.hasDigitalFirewall
                   ? RegionalCrisis.algorithmCensorship
                   : RegionalCrisis.superpowerPressure;
               crisisDays = diff.crisisDays;
@@ -1999,10 +1990,10 @@ class GameController extends StateNotifier<GameState> {
           if (country.adoptionRatio < doc.earlyGrowthBelow) {
             doctrineGrowth *= doc.earlyGrowthMult;
           }
-          if (country.digitalIndex < doc.lowDigitalBelow) {
+          if (state.digitalEra && country.digitalIndex < doc.lowDigitalBelow) {
             doctrineGrowth *= doc.lowDigitalGrowthMult;
           }
-          if (isPhonemic && country.digitalIndex >= 0.75) {
+          if (state.digitalEra && isPhonemic && country.digitalIndex >= 0.75) {
             doctrineGrowth *= 1.15;
           }
 
@@ -2529,7 +2520,7 @@ class GameController extends StateNotifier<GameState> {
       case 'Asia Tenggara & Oseania':
         return RegionalCrisis.archipelagoPidginSplit;
       case 'Asia Timur':
-        return RegionalCrisis.greatFirewallLockdown;
+        return state.digitalEra ? RegionalCrisis.greatFirewallLockdown : RegionalCrisis.nationalistBoycott;
       case 'Asia Selatan & Tengah':
         return RegionalCrisis.bureaucraticStrike;
       case 'Timur Tengah & Afrika Utara':
@@ -2542,7 +2533,7 @@ class GameController extends StateNotifier<GameState> {
         return RegionalCrisis.eurasianCorridorBlockade;
       case 'Benua Amerika':
       default:
-        return RegionalCrisis.siliconAiDubbingWar;
+        return state.digitalEra ? RegionalCrisis.siliconAiDubbingWar : RegionalCrisis.nationalistBoycott;
     }
   }
 
@@ -2611,6 +2602,7 @@ class GameController extends StateNotifier<GameState> {
           break;
 
         case 'Asia Timur':
+          if (!state.digitalEra) continue;
           final aggravated =
               state.writingScript == WritingScript.phonemicAlphabet;
           final threshold = aggravated ? 0.14 : 0.20;
@@ -2954,6 +2946,7 @@ class GameController extends StateNotifier<GameState> {
           break;
 
         case 'Benua Amerika':
+          if (!state.digitalEra) continue;
           final aggravated =
               state.writingScript == WritingScript.logographic;
           final threshold = aggravated ? 0.16 : 0.24;
@@ -3248,12 +3241,12 @@ class GameController extends StateNotifier<GameState> {
         description:
         'Majelis memungut suara apakah ${state.languageName} layak menerima subsidi pendidikan dunia atau dikenai pembatasan kuota.',
         passEffectText:
-        '+${dp.councilRewardCIP} CIP, +6 Akademik & Memperlambat Riset AI Lawan (-6%)',
+        '+${dp.councilRewardCIP} CIP, +6 Akademik${state.digitalEra ? ' & Riset AI Lawan -6%' : ''}',
         failEffectText:
-        '-${dp.councilFailPrestige.round()} Akademik, -$lossPct% Simpatisan di negara Oposisi & Riset AI Lawan +6%',
+        '-${dp.councilFailPrestige.round()} Akademik, -$lossPct% Simpatisan di negara Oposisi${state.digitalEra ? ' & Riset AI Lawan +6%' : ''}',
         daysUntilVote: 35,
       ),
-      CouncilResolution(
+      if (state.digitalEra) CouncilResolution(
         id: 'res_digital_charter',
         title: 'TRAKTAT KEDAULATAN ALGORITMA & RUANG SIBER',
         description:
@@ -3269,6 +3262,29 @@ class GameController extends StateNotifier<GameState> {
   }
 
   DilemmaEvent _generateRandomDilemma() {
+    if (!state.digitalEra) {
+      final school = _rng.nextBool();
+      return DilemmaEvent(
+        id: school ? 'school_language' : 'local_press',
+        targetCountryId: 'GLOBAL',
+        title: school ? 'Bahasa di ruang kelas' : 'Hak cetak kamus',
+        description: school
+            ? 'Para guru ingin mengajar ${state.languageName} berdampingan dengan bahasa ibu murid. Dewan penguji meminta satu buku baku untuk semua sekolah.'
+            : 'Percetakan daerah ingin menerbitkan kamus ${state.languageName} dengan ejaan setempat. Siapa yang berhak menentukan ejaan?',
+        options: [
+          DilemmaOption(
+            label: school ? 'Susun buku dwibahasa' : 'Biayai penyunting daerah',
+            effectSummary: '4 CIP • Keterbukaan +8%, gesekan −6%',
+            cipCost: 4, opennessDelta: 0.08, threatDelta: -0.06,
+          ),
+          DilemmaOption(
+            label: school ? 'Gunakan buku baku' : 'Pusat menentukan ejaan',
+            effectSummary: 'Gratis • Fragmentasi −10%, gesekan +4%',
+            cipCost: 0, driftDelta: -0.10, threatDelta: 0.04,
+          ),
+        ],
+      );
+    }
     final hasUnicodeTech =
     _unlockedTechIds().contains('ling_typewriter_unicode');
     final dilemmas = [
@@ -3662,6 +3678,7 @@ class GameController extends StateNotifier<GameState> {
   }
 
   void setSpeed(int speed) {
+    if (state.status != GameStatus.playing || state.activeDilemma != null) return;
     state = state.copyWith(gameSpeed: speed, isPaused: false);
     if (state.status == GameStatus.playing) {
       _startSimulation();

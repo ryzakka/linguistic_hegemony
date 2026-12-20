@@ -60,13 +60,13 @@ extension GlobalizationPhaseExt on GlobalizationPhase {
   String get summary {
     switch (this) {
       case GlobalizationPhase.regional:
-        return 'Rumpun bahasa dunia masih berdiam di tanah induknya dan hanya merembes lewat darat. Riset AI belum ditemukan.';
+        return 'Bangun jaringan sekolah dan pers. Jalur kereta menghubungkan tetangga, sedangkan armada niaga menjangkau pelabuhan lain.';
       case GlobalizationPhase.maritime:
         return 'Blok bahasa besar mulai berlayar melintasi samudra ke pelabuhan dunia. Majelis Dewan Politik PBB resmi dibuka!';
       case GlobalizationPhase.globalization:
-        return 'Jalur penerbangan lintas benua padat! Semua blok bahasa berekspansi cepat dan mendirikan pangkalan sayap.';
+        return 'Jaringan lintas benua berkembang. Sensor digital dan riset penerjemahan otomatis mulai memengaruhi penyebaran bahasa.';
       case GlobalizationPhase.siliconAi:
-        return 'Konsorsium teknologi memulai riset AI Translator! Gelombang viral digital & firewall siber aktif penuh.';
+        return 'Riset penerjemah AI semakin cepat. Awasi sensor digital dan jaga komunitas penutur aktif.';
     }
   }
 
@@ -280,6 +280,8 @@ class GameState {
     if (y < 2015) return GlobalizationPhase.globalization;
     return GlobalizationPhase.siliconAi;
   }
+
+  bool get digitalEra => currentDate.year >= 1985;
 
   Color get playerColor => Color(playerColorValue);
 

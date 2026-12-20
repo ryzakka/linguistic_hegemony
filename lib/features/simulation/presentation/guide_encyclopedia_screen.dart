@@ -303,7 +303,7 @@ const List<_Chapter> _chapters = [
     body: [
       _H('Memilih titik mula'),
       _P(
-        'Gim dimulai dalam keadaan **belum berjalan**. Ketuk wilayah di peta atau cari namanya lewat tombol kaca pembesar. Pencarian juga mengenali sejumlah nama historis, termasuk Hindia Belanda. Konfirmasi dengan **Resmikan markas**. Itulah **Pusat** bahasamu dan pilihan ini tidak bisa diubah selama kampanye. Di sana ada lima penutur fasih dan 120 pelajar.',
+        'Gim dimulai dalam keadaan **belum berjalan**. Ketuk wilayah di peta atau cari namanya lewat tombol kaca pembesar. Pencarian juga mengenali sejumlah nama historis, termasuk Hindia Belanda. Konfirmasi dengan **Resmikan markas**. Itulah **Pusat** bahasamu dan pilihan ini tidak bisa diubah selama kampanye. Kamu mendapat lima penutur fasih, 120 pelajar dan 4 CIP dari kongres perdana. Waktu tetap dijeda sampai kamu menekan tombol putar atau memilih kecepatan.',
       ),
       _N(
         '**Tips:** pilih negara yang punya **pelabuhan dan bandara**, banyak tetangga darat, dan tidak terlalu nasionalis. Pulau terpencil tanpa tetangga akan sulit menyebar.',
@@ -314,26 +314,26 @@ const List<_Chapter> _chapters = [
         [
           [
             'Kiri atas',
-            'Menu utama, Peringkat, Dewan Politik, saklar auto-collect gelembung kuning, dan pemilih mode peta',
+            'Menu kampanye dan pilihan mode peta',
           ],
           [
             'Kanan atas',
-            'Lencana krisis (bila ada), tanggal, tombol jeda / 1x / 2x-4x',
+            'Tanggal, kendali waktu dan arahan yang dapat diketuk',
           ],
           [
             'Bawah',
-            'Tombol Riset dengan saldo CIP, chip negara, dua lingkaran indikator, dan berita berjalan',
+            'Sidang, Riset, Wilayah, Agenda dan Kabar',
           ],
         ],
       ),
       _L([
-        '**Lingkaran globe**: kemajuan menuju kemenangan (penuh = 65% dunia fasih).',
-        '**Lingkaran robot**: kemajuan riset AI. Kalau mendekati penuh, lingkaran berkedip. Itu tanda bahaya.',
-        'Ketuk lingkaran mana pun untuk melihat rincian.',
+        'Buka **Sidang** untuk memilih satu dari dua program pengurus.',
+        'Buka **Agenda** untuk melihat mandat, mengambil imbalan misi dan memeriksa wilayah yang siap menandatangani traktat.',
+        'Buka **Menu kampanye** untuk melihat pengaruh dunia, peringkat dan dewan politik.',
       ]),
       _H('Kecepatan waktu'),
       _P(
-        'Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, atau **4** untuk mengatur kecepatan, **T** untuk membuka riset, dan **S** untuk membuka sidang. Setiap tick memajukan kalender 15 hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Simulasi juga otomatis berhenti saat kamu membuka pohon teknologi atau muncul keputusan penting.',
+        'Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, atau **4** untuk mengatur kecepatan, **T** untuk riset, **S** untuk sidang, **A** untuk agenda dan **F** untuk mencari wilayah. Setiap tick memajukan kalender 15 hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Waktu dijeda saat kamu membaca laporan, agenda atau riset. Setelah ditutup, waktu kembali ke keadaan sebelumnya.',
       ),
       _H('Mode peta'),
       _L([
@@ -394,11 +394,10 @@ const List<_Chapter> _chapters = [
             '+CIP dan risiko pecah dialek turun',
           ],
           ['Oranye (serangan lawan)', 'Blok bahasa lain menyerang', '+CIP'],
-          ['Hijau', 'Titik mula', '+CIP'],
         ],
       ),
       _N(
-        'Gelembung **hilang sendiri** setelah beberapa detik. Fitur **auto-collect** (ikon bintang di kiri atas) mengambil semua gelembung kuning otomatis, dengan hadiah sedikit lebih kecil. Gelembung merah, ungu, dan oranye tetap harus kamu ketuk sendiri.',
+        'Gelembung **hilang sendiri** setelah beberapa detik. Fitur **Kumpulkan misi kuning otomatis** di menu kampanye mengambil semua gelembung kuning otomatis, dengan hadiah sedikit lebih kecil. Gelembung merah, ungu, dan oranye bisa kamu ambil di peta atau di **Agenda**.',
       ),
     ],
   ),
@@ -464,7 +463,7 @@ const List<_Chapter> _chapters = [
     icon: Icons.account_tree_rounded,
 
     rows: [
-      (Icons.touch_app_rounded, 'Ketuk Riset di kiri bawah peta atau tekan T.'),
+      (Icons.touch_app_rounded, 'Ketuk Riset di bilah bawah atau tekan T.'),
       (
         Icons.lock_open_rounded,
         'Gembok terbuka menandakan semua prasyarat terpenuhi.',
@@ -476,7 +475,7 @@ const List<_Chapter> _chapters = [
     ],
     body: [
       _P(
-        'Ketuk **Riset** di kiri bawah peta atau tekan **T**. Pada layar kecil, cari saldo **CIP**. Setiap cabang memiliki delapan simpul.',
+        'Ketuk **Riset** di bilah bawah atau tekan **T**. Pada layar kecil, cari saldo **CIP**. Setiap cabang memiliki delapan simpul.',
       ),
       _L([
         '**Linguistik**: aturan bahasa itu sendiri (ejaan, tata bahasa, kosakata).',
@@ -596,7 +595,7 @@ const List<_Chapter> _chapters = [
         '**Pemberontakan Sekolah Bawah Tanah**: akibat pemaksaan yang kelewatan.',
       ]),
       _P(
-        'Negara berkrisis ditandai **belah ketupat merah** di peta, dan lencana krisis berdenyut di pojok kanan atas. Ketuk lencana itu untuk langsung melihat negaranya. Krisis berlangsung beberapa pekan lalu mereda sendiri, atau bisa dipadamkan dengan **6 CIP** dari dasbor negara.',
+        'Negara berkrisis ditandai **belah ketupat merah** di peta, dan muncul di **Agenda**. Ketuk nama wilayah untuk meninjau pilihanmu. Krisis berlangsung beberapa pekan lalu mereda sendiri, atau bisa dipadamkan dengan **4–6 CIP** dari laporan wilayah.',
       ),
       _H('Keputusan sulit'),
       _P(
@@ -627,7 +626,7 @@ const List<_Chapter> _chapters = [
     ],
     body: [
       _P(
-        'Ketuk negara di peta lalu ketuk chip nama negara di bawah untuk membuka dasbornya.',
+        'Ketuk wilayah di peta lalu ketuk lagi atau pilih **Wilayah** di bilah bawah untuk membuka laporan.',
       ),
       _H('Tab data'),
       _L([
@@ -712,7 +711,7 @@ const List<_Chapter> _chapters = [
       ),
       (
         Icons.emoji_events_rounded,
-        'Cek posisimu lewat ikon piala (Peringkat).',
+        'Cek posisimu lewat Peringkat bahasa di menu kampanye.',
       ),
     ],
     body: [
@@ -727,7 +726,7 @@ const List<_Chapter> _chapters = [
         '**Menyerang balik** bila ancaman dunia sudah tinggi (setelah masa tenang awal), dengan panah berwarna ungu atau warna blok.',
       ]),
       _P(
-        'Kamu bisa melihat posisimu lewat ikon **piala** (Peringkat). Ingat, peringkat hanya menghitung penutur **fasih dan asli**.',
+        'Kamu bisa melihat posisimu lewat **Peringkat bahasa** di menu kampanye. Ingat, peringkat hanya menghitung penutur **fasih dan asli**.',
       ),
       _H('Cara melawan'),
       _L([
@@ -789,7 +788,7 @@ const List<_Chapter> _chapters = [
     rows: [
       (
         Icons.lock_open_rounded,
-        'Terbuka otomatis saat paparan dunia 12%, atau fasih ≥ 25% di 3 negara.',
+        'Terbuka tahun 1945, saat paparan dunia 12%, atau fasih ≥ 25% di 3 negara.',
       ),
       (
         Icons.how_to_vote_rounded,
@@ -802,7 +801,7 @@ const List<_Chapter> _chapters = [
     ],
     body: [
       _P(
-        'Pintu dewan **terbuka otomatis** saat paparan dunia mencapai 12%, atau kefasihan ≥ 25% di 3 negara. Ikon gembok di kiri atas akan berubah menjadi ikon dewan.',
+        'Buka **Dewan politik** di menu kampanye. Dewan tersedia mulai 1945 atau lebih awal bila paparan dunia mencapai 12% atau kefasihan mencapai 25% di masing-masing dari tiga wilayah.',
       ),
       _H('Empat tab'),
       _L([
@@ -864,7 +863,7 @@ const List<_Chapter> _chapters = [
     ],
     body: [
       _P(
-        'Bar robot di bawah menunjukkan seberapa dekat AI penerjemah mengancam. Bar ini selalu naik, dan makin cepat bila **ancaman dunia** tinggi.',
+        'Mulai 1985, lihat **Riset penerjemah AI** di menu kampanye. Riset makin cepat bila **ancaman dunia** tinggi.',
       ),
       _H('Cara memperlambat atau memundurkannya'),
       _L([
@@ -947,7 +946,7 @@ const List<_Chapter> _chapters = [
         '**Kefasihan lebih penting daripada paparan.** Pemula mudah lupa, jadi ubah mereka menjadi fasih lewat Sertifikasi Baku dan teknologi kefasihan.',
         '**Jangan menumpuk CIP.** CIP yang menganggur tidak menghasilkan apa-apa.',
         '**Lihat diagnosis di header dasbor negara.** Teks seperti “Mentok Atap Prestise” memberi tahu persis apa yang menahan negara itu.',
-        '**Pantau berita berjalan di bawah.** Ketuk untuk membaca daftar lengkapnya.',
+        'Buka **Kabar** untuk membaca berita terbaru beserta tanggalnya.',
         '**Satu masalah, satu solusi.** Boikot butuh Diplomasi Parlemen, dialek liar butuh Sertifikasi Baku, firewall butuh teknologi Komunitas daring.',
         '**Hati-hati dengan solusi “gratis”.** Dekrit paksa dan pilihan keputusan tanpa CIP biasanya mahal dalam bentuk lain.',
       ]),
@@ -973,7 +972,7 @@ const List<_Chapter> _chapters = [
     body: [
       _L([
         'Gim **menyimpan otomatis tiap 5 tick**.',
-        'Tombol **Menu utama** (ikon rumah) menjeda gim dan menyimpannya sebelum keluar.',
+        'Tombol **Simpan dan kembali ke menu** di menu kampanye menjeda gim dan menyimpannya sebelum keluar.',
         'Dari menu, tombol **LANJUTKAN** akan memuat simpanan terakhir. Gim mulai dalam keadaan jeda, tekan Play untuk melanjutkan.',
         'Memulai kampanye baru **menimpa** simpanan lama setelah kampanye baru berjalan, dan gim akan meminta konfirmasi lebih dulu.',
         'Setelah menang atau kalah, simpanan dihapus.',
@@ -1595,7 +1594,7 @@ const List<_Entry> _entries = [
     'Pintu Dewan',
     'Terbuka otomatis',
     icon: Icons.lock_open_rounded,
-    facts: [('Syarat', 'Paparan dunia 12%, atau fasih ≥ 25% di 3 negara')],
+    facts: [('Syarat', '1945, paparan dunia 12%, atau fasih ≥ 25% di 3 wilayah')],
   ),
   _Entry(
     _Cat.dewan,

@@ -39,7 +39,7 @@ class WorldMapView extends StatefulWidget {
   final ValueChanged<Country>? onCountryTap;
   final List<BaseMarker> baseMarkers;
   final WorldMapController? mapController;
-  final VoidCallback? onSearch, onClear;
+  final VoidCallback? onSearch, onClear, onLegend;
   final ValueChanged<Country>? onInspect;
 
   const WorldMapView({
@@ -65,6 +65,7 @@ class WorldMapView extends StatefulWidget {
     this.baseMarkers = const [],
     this.mapController,
     this.onSearch,
+    this.onLegend,
     this.onClear,
     this.onInspect,
   });
@@ -602,7 +603,7 @@ class _WorldMapViewState extends State<WorldMapView>
         ),
         Positioned(
           right: 9,
-          bottom: 64,
+          bottom: 70,
           child: Frame(
             padding: const EdgeInsets.all(2),
             child: Flex(
@@ -615,7 +616,7 @@ class _WorldMapViewState extends State<WorldMapView>
                   control(
                     Icons.menu_book_outlined,
                     'Legenda politik',
-                    () => showPoliticalKey(context, widget.world),
+                    widget.onLegend ?? () => showPoliticalKey(context, widget.world),
                   ),
                 control(Icons.add, 'Perbesar', () => _zoom(1.5)),
                 control(Icons.remove, 'Perkecil', () => _zoom(1 / 1.5)),
@@ -626,14 +627,13 @@ class _WorldMapViewState extends State<WorldMapView>
         ),
         Positioned(
           left: 10,
-          bottom: 64,
+          bottom: 70,
           width: min(340.0, view.width - (compact ? 208 : 72)),
           child: ValueListenableBuilder<String?>(
             valueListenable: _hover,
             builder: (_, id, child) {
               final active = id ?? widget.selectedCountryId;
               if (active == null ||
-                  (!political && id == null) ||
                   (compact && view.width < 480)) {
                 return const SizedBox.shrink();
               }
