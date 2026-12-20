@@ -298,6 +298,14 @@ void main() {
         expect(game().commonwealth!.life.money, original - 120);
         expect(game().commonwealth!.life.running, true);
         await t.pump(const Duration(seconds: 3));
+        await tap('Faksi');
+        expect(find.text('Temui pemimpin'), findsOneWidget);
+        expect(find.text('Sepakati tuntutan'), findsOneWidget);
+        await tap('Temui pemimpin');
+        await tap('Putuskan');
+        expect(game().commonwealth!.life.network.trust(Bloc.reform), 60);
+        expect(game().commonwealth!.life.money, original - 155);
+        await t.pump(const Duration(seconds: 3));
         for (final title in [
           'Pengaruh',
           'Koalisi',

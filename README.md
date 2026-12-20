@@ -12,6 +12,12 @@ Raih 25 dukungan untuk masuk dewan. Buka **Politik → Negara** untuk memeriksa 
 
 Pilih satu dari delapan ambisi. Kemajuan dinasti, kemerdekaan, ekonomi, reformasi, perebutan kekuasaan, politik di balik layar, kepemimpinan internasional, dan dominasi budaya memberi jalur pencapaian berbeda. Kampanye tetap berjalan setelah suatu tujuan tercapai.
 
+### Politik internal
+
+Buka **Politik → Faksi** untuk menemui pemimpin partai, bangsawan, industrialis, serikat buruh, perwira, pemuka agama dan elite kerajaan. Perhatikan tuntutan dan reaksi mereka sebelum mengesahkan kebijakan. Di pemerintahan parlementer, kursi satu partai mitra dapat mengubah posisi minoritas menjadi pemerintahan koalisi.
+
+[Panduan perundingan, janji, dan kabinet koalisi](docs/perjalanan-politik.md#politik-internal-dan-faksi)
+
 ### Pemerintahan tahun 1900
 
 Pemilu AS dalam kampanye pertama kali berlangsung pada 1904. Di Kekaisaran Jerman, dukungan Reichstag perlu disertai restu istana. Di Rusia, tokoh menghadapi audiensi istana. Di Hindia Belanda, mandat delegasi membuka negosiasi otonomi.

@@ -58,6 +58,14 @@ _Step _nextStep(GameState game, bool rail, bool sea) {
   if (c != null && c.sponsor != null && !c.life.pledged) {
     return (title: 'Tawaran ${c.sponsor!.name}', panel: _Panel.politics);
   }
+  if (c != null && c.life.network.invitation != null) {
+    return (title: 'Undangan faksi', panel: _Panel.politics);
+  }
+  if (c != null &&
+      c.life.network.patron != null &&
+      c.life.network.deadline == c.year) {
+    return (title: 'Janji faksi jatuh tempo', panel: _Panel.politics);
+  }
   if (game.activeCrisesCount > 0) {
     return (
       title: 'Tanggapi ${game.activeCrisesCount} krisis',

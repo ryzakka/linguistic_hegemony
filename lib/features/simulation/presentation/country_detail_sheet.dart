@@ -7,6 +7,7 @@ import '../../map/domain/map_event.dart';
 import '../../tech_tree/presentation/tech_tree_controller.dart';
 import '../domain/country.dart';
 import '../domain/institutions.dart';
+import '../domain/commonwealth.dart' show Bloc, BlocLeader;
 import '../domain/language_family.dart';
 import '../domain/rival_language.dart';
 import 'game_controller.dart';
@@ -887,6 +888,13 @@ class _DataPanel extends StatelessWidget {
           Text('${g.base.forces.label} · ${g.mobilized?"Mobilisasi":"Siaga"}'),
           Text('Kesiapan ${g.strength} · Kelelahan ${g.fatigue}'),
           Text(g.report,style:const TextStyle(color:atlas.muted)),
+          const Divider(),
+          atlas.caption('Pengaruh faksi'),
+          for (final bloc in Bloc.values.where((b)=>b.present(g)))
+            Padding(
+              padding: const EdgeInsets.only(top:6),
+              child: Text('${bloc.nameIn(g)} · ${bloc.influence(g)}\n${BlocLeader.at(bloc,g,year).name}'),
+            ),
         ]);
         break;
       case 5:

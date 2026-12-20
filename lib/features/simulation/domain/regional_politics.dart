@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../map/domain/atlas.dart';
 import 'country.dart';
+import 'commonwealth.dart';
 import 'institutions.dart';
 
 final jurisdictions1900 = {
@@ -174,6 +175,8 @@ class WorldPolitics {
     int seed,
     List<Country> countries, {
     String? managed,
+    String? home,
+    FactionNetwork? contacts,
   }) {
     final result = <String, RegionPolitics>{};
     final news = <String>[];
@@ -195,16 +198,34 @@ class WorldPolitics {
       transfers[parent] = (transfers[parent] ?? 0) + tribute;
     }
     final cabinets = {...governments};
+    final unrest = <String, int>{};
+    String? domestic;
     for (final entry in groups.entries) {
       final id = entry.key;
       final areas = entry.value;
       final g = government(id);
+      final local = home != null && polity(home) == id;
+      final tension = areas.map((c) => of(c.id).tension).reduce(max);
+      final pressure = DomesticPressure.resolve(
+        g,
+        year,
+        tension,
+        contacts: local ? contacts : null,
+      );
+      if (pressure != null) {
+        unrest[id] = pressure.tension;
+        if (local) domestic = '$year · ${pressure.message}';
+      }
       final next = g.advance(
         year,
         war: areas.any((c) => of(c.id).conflict(year - 1)),
         blockade: areas.any((c) => c.isBorderClosed),
         crisis: areas.any((c) => c.hasCrisis || c.isCoerced),
-        tension: areas.map((c) => of(c.id).tension).reduce(max),
+        tension: tension,
+        productionShock: pressure?.output ?? 0,
+        legitimacyShock: pressure?.legitimacy ?? 0,
+        readinessShock: pressure?.readiness ?? 0,
+        pressureReport: pressure?.message,
         managed: managed != null && polity(managed) == id,
         transfers: transfers[id] ?? 0,
         market:
@@ -245,7 +266,8 @@ class WorldPolitics {
           (neighborConflict ? 6 : 0) +
           (c.isBorderClosed ? 5 : 0) +
           (colony ? 2 : 0) +
-          government.strain;
+          government.strain +
+          (unrest[polity(c.id)] ?? 0);
       final strain = previous.tension + pressure + random.nextInt(11) - 6;
       var tension = strain.clamp(0, 100);
       var until = previous.warUntil;
@@ -302,7 +324,11 @@ class WorldPolitics {
     return WorldPolitics(
       governments: cabinets,
       regions: result,
-      events: [...news, ...events].take(80).toList(),
+      events: [
+        if (domestic != null) domestic,
+        ...news,
+        ...events,
+      ].take(80).toList(),
     );
   }
 

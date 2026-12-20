@@ -9,6 +9,8 @@ import 'commonwealth_screen.dart';
 import 'founding.dart';
 import 'game_controller.dart';
 
+part 'faction_desk.dart';
+
 const _symbols = [
   Icons.storefront,
   Icons.how_to_vote,
@@ -28,6 +30,11 @@ class PoliticsScreen extends ConsumerStatefulWidget {
 
 class _PoliticsState extends ConsumerState<PoliticsScreen> {
   int page = 0;
+  Bloc? focusBloc;
+  void openBloc(Bloc b) {
+    setState(() => focusBloc = b);
+  }
+
   late GameState game;
   Commonwealth get c => game.commonwealth!;
   PoliticalLife get life => c.life;
@@ -41,6 +48,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   }
 
   void select(int p) {
+    if (p == 6) focusBloc = currentOffer;
     setState(() => page = p);
     if (scroll.hasClients) scroll.jumpTo(0);
   }
@@ -81,7 +89,10 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (target != null)
-                Text(c.people[target].name, style: display(17, brass)),
+                Text(
+                  m.isFaction ? leaderName(target) : c.people[target].name,
+                  style: display(17, brass),
+                ),
               if (m == Move.retire)
                 Text(
                   'Penerus • ${c.people[life.heir!].name}',
@@ -89,6 +100,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                 ),
               const SizedBox(height: 8),
               Text(effect(m)),
+              ...reactions(m, target),
               const Divider(height: 24),
               if (m.order != null)
                 Text(
@@ -293,6 +305,14 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
       caption('${district.regime.session}  /  ${district.next(c.year)}'),
       const SizedBox(height: 4),
       heading(hub.name),
+      if (currentOffer case final Bloc faction)
+        link(
+          ties.patron == null
+              ? 'Undangan • ${faction.nameIn(polity)}'
+              : 'Janji ${ties.deadline} • ${ties.demand!.title}',
+          Icons.mark_email_unread,
+          () => select(6),
+        ),
       if (c.sponsor != null) ...[
         const SizedBox(height: 10),
         Frame(
@@ -390,7 +410,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
             ),
             if (district.regime.palace)
               Text(
-                'Restu istana ${district.palaceSupport(life)}/100',
+                'Restu istana ${district.palaceSupport(life, c.year)}/100',
                 style: const TextStyle(color: brass),
               ),
             const SizedBox(height: 10),
@@ -418,7 +438,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
       ),
       const Divider(height: 24),
       Text(
-        'Lembaga ${c.institutionalBonus(district)}   ·   Koalisi +${c.coalition}   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
+        'Faksi ${c.popularSupport(district)}   ·   Lembaga ${c.institutionalBonus(district)}   ·   Koalisi +${c.coalition}   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
         style: const TextStyle(color: brass),
       ),
       const Text(
@@ -475,6 +495,8 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
 
   List<Widget> coalition() => [
     heading('Meja perundingan', size: 23),
+    link('Rundingkan dukungan faksi', Icons.groups, () => select(6)),
+    section('Sekutu pengurus'),
     const Text(
       'Satu sekutu dapat membawa suara hingga penetapan mandat. Sekutu meninggalkan koalisi bila keluar dari pengurus atau kepercayaannya turun di bawah 45.',
     ),
@@ -519,12 +541,12 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
       if (c.ruler != null && !g.regime.local)
         Text('Kepala pemerintahan • ${c.ruler!.name}'),
       Text(
-        '${c.occupation} · ${life.seats} ${district.unit} · Koalisi +${c.coalition}',
+        '${c.occupation} · ${life.seats} ${district.unit} · Sekutu +${c.coalition} · Partai +${c.partySeats(district)}',
       ),
       Text(g.regime.requirements, style: const TextStyle(color: muted)),
       if (g.regime.palace)
         Text(
-          'Restu istana ${district.palaceSupport(life)} · rata-rata relasi, militer dan legitimasi.',
+          'Restu istana ${district.palaceSupport(life, c.year)} · relasi, militer, legitimasi dan dukungan istana.',
         ),
       pair(
         stat('Legitimasi', g.legitimacy),
@@ -538,6 +560,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         stat('Otonomi', game.world.of(g.id).selfRule),
         order(Move.autonomy),
       ],
+      if (c.canFormMinistry(district) && !life.executive) order(Move.ministry),
       if (!life.governs) order(Move.cabinet),
       if (g.regime.palace || g.regime == Regime.restricted)
         order(Move.constitution),
@@ -709,6 +732,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
               (Icons.account_balance, 'Negara'),
               (Icons.account_tree, 'Dinasti'),
               (Icons.emoji_events, 'Ambisi'),
+              (Icons.groups, 'Faksi'),
             ],
             selected: page,
             onSelect: select,
@@ -727,6 +751,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                       2 => coalition(),
                       3 => government(),
                       4 => family(),
+                      6 => factions(),
                       _ => legacy(),
                     },
                   ),
@@ -779,7 +804,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                                                     '${c.occupation}  ·  ${c.player.age(c.year)} tahun',
                                                   ),
                                                   Text(
-                                                    'Reputasi ${life.reputation}  ·  +${life.income} koin/tahun',
+                                                    'Reputasi ${life.reputation}  ·  +${life.income + (district.government?.personalIncome ?? 0)} koin/tahun',
                                                     style: const TextStyle(
                                                       color: jade,
                                                     ),

@@ -298,6 +298,10 @@ class Government {
     required bool managed,
     required int transfers,
     required int market,
+    int productionShock = 0,
+    int readinessShock = 0,
+    int legitimacyShock = 0,
+    String? pressureReport,
   }) {
     final succession = sovereign != null && year >= nextSuccession;
     final aiDeploy =
@@ -339,6 +343,7 @@ class Government {
             .clamp(0, 100);
     final production =
         (output +
+                productionShock +
                 (investment > 0 ? 5 : 0) +
                 (market > 1 ? 1 : 0) -
                 (war ? 4 : 0) -
@@ -348,6 +353,7 @@ class Government {
             .clamp(5, 100);
     final troops =
         (strength +
+                readinessShock +
                 (patronage ? 8 : 0) +
                 (aiDeploy
                     ? 18
@@ -363,6 +369,7 @@ class Government {
             .clamp(0, 100);
     final support =
         (legitimacy +
+                legitimacyShock +
                 (concession ? 8 : 0) +
                 (tension < 35 ? 1 : -2) -
                 (succession ? 12 : 0) -
@@ -377,6 +384,7 @@ class Government {
             : concession
             ? " · Dewan memperluas perwakilan"
             : ""}'
+        '${pressureReport == null ? "" : " · $pressureReport"}'
         '${war ? " · Perang" : ""}${blockade ? " · Blokade" : ""}${investment > 0 ? " · Investasi" : ""}';
     final next = Government._(
       id,

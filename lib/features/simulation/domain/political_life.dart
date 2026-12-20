@@ -94,6 +94,19 @@ enum Office {
 }
 
 enum Move {
+  visitBloc('Temui pemimpin', 35, null, 'Kepercayaan pribadi +15.'),
+  contract(
+    'Sepakati tuntutan',
+    30,
+    null,
+    'Penuhi permintaan dalam dua tahun. Dukungan berlaku sejak janji ditepati sampai empat tahun kemudian atau pergantian pemimpin. Reputasi +5 jika ditepati, −10 jika gagal.',
+  ),
+  ministry(
+    'Bentuk kabinet koalisi',
+    90,
+    null,
+    'Pimpin kabinet dengan suara partai mitra. Kehilangan mayoritas dapat menjatuhkan kabinet pada Januari.',
+  ),
   franchise(
     'Perluas perwakilan',
     0,
@@ -261,6 +274,7 @@ enum Move {
     'Pensiun permanen. Beralih ke pewaris dengan 70% kekayaan dan sebagian jaringan.',
   );
 
+  bool get isFaction => this == Move.visitBloc || this == Move.contract;
   bool get usesAction =>
       this != Move.heir &&
       this != Move.retire &&
@@ -285,12 +299,18 @@ class Constituency {
   String get unit => regime.appointed ? 'dukungan' : 'kursi';
   String get registration =>
       regime.appointed ? 'Ajukan delegasi' : 'Daftar pemilihan';
-  int get coup => government?.coupThreshold ?? 70;
-  int palaceSupport(PoliticalLife life) =>
-      (life.power(Power.network) +
-          life.power(Power.army) +
-          (government?.legitimacy ?? 60)) ~/
-      3;
+  int coup(PoliticalLife life, int year) =>
+      (government?.coupThreshold ?? 70) -
+      life.network.leverage(Bloc.officers, year);
+  int palaceSupport(PoliticalLife life, [int? year]) =>
+      (((life.power(Power.network) +
+                      life.power(Power.army) +
+                      (government?.legitimacy ?? 60)) ~/
+                  3) +
+              (year == null || government?.sovereign == null
+                  ? 0
+                  : life.network.leverage(Bloc.court, year)))
+          .clamp(0, 100);
   Office get leadership => switch (regime) {
     Regime.republic || Regime.restricted => Office.president,
     Regime.parliamentary || Regime.crown => Office.premier,
@@ -327,6 +347,8 @@ const _training = [
 /// Each Commonwealth snapshot owns its own political record. All writes
 /// happen on the private copy held by a _Session.
 class PoliticalLife {
+  FactionNetwork _network = FactionNetwork();
+  FactionNetwork get network => _network;
   final Origin origin;
   final Movement movement;
   final Ambition ambition;
@@ -449,6 +471,7 @@ class PoliticalLife {
   void _rep(int n) => _reputation = (_reputation + n).clamp(0, 100);
   void _note(int year, String note) => _history.insert(0, '$year · $note');
   Map<String, dynamic> toJson() => {
+    'network': _network.toJson(),
     'origin': origin.name,
     'movement': movement.name,
     'ambition': ambition.name,
@@ -497,7 +520,7 @@ class PoliticalLife {
     List<String>.from(j['history']),
     j['sponsor'],
     j['pledged'] ?? false,
-  );
+  ).._network = FactionNetwork.fromJson(j['network']);
 }
 
 extension PoliticalCareer on Commonwealth {
@@ -558,6 +581,7 @@ extension PoliticalCareer on Commonwealth {
             life.power(Power.party) * .14 +
             coalition +
             institutionalBonus(district) +
+            popularSupport(district) +
             district.literacy ~/ 10 +
             (life.executive ? 3 : 0) -
             pressure)
@@ -607,7 +631,10 @@ extension PoliticalCareer on Commonwealth {
         (life.sponsor == null || life.pledged)) {
       return 'Tidak ada tuntutan baru.';
     }
-    if (target != null && (target < 0 || target >= people.length)) {
+    if (m.isFaction) {
+      final reason = life.network._block(m, target, district.government, year);
+      if (reason != null) return reason;
+    } else if (target != null && (target < 0 || target >= people.length)) {
       return 'Tokoh tidak ditemukan.';
     }
     if (m == Move.heir || m == Move.tutor) {
@@ -627,6 +654,17 @@ extension PoliticalCareer on Commonwealth {
         }
       }
     }
+    if (m == Move.ministry) {
+      if (!canFormMinistry(district)) {
+        return 'Konstitusi tidak mengenal kabinet koalisi.';
+      }
+      if (life.executive) return 'Sudah memimpin kabinet.';
+      if (life.seats < 25 ||
+          partySeats(district) == 0 ||
+          life.seats + partySeats(district) < 51) {
+        return 'Perlu mandat dewan dan mayoritas 51 bersama partai mitra.';
+      }
+    }
     if (m == Move.run && life.running) {
       return 'Sudah terdaftar untuk ${district.next(year)}.';
     }
@@ -642,7 +680,9 @@ extension PoliticalCareer on Commonwealth {
       }
       if (g == null) return 'Belum memilih wilayah.';
       if (m == Move.constitution) {
-        if (life.ally == null || billSupport < 60 || life.reputation < 45) {
+        if ((life.ally == null && partySeats(district) == 0) ||
+            supportFor(district) < 60 ||
+            life.reputation < 45) {
           return 'Perlu sekutu, 60 dukungan termasuk koalisi dan reputasi 45.';
         }
       } else if (!life.executive) {
@@ -664,10 +704,10 @@ extension PoliticalCareer on Commonwealth {
             m == Move.liberty ||
             m == Move.mobilize ||
             m == Move.works)) {
-      if (g.regime.palace && district.palaceSupport(life) < 50) {
+      if (g.regime.palace && district.palaceSupport(life, year) < 50) {
         return 'Perlu restu istana 50.';
       }
-      if (!g.regime.palace && billSupport < g.billThreshold) {
+      if (!g.regime.palace && supportFor(district) < g.billThreshold) {
         return 'Perlu ${g.billThreshold} dukungan termasuk koalisi.';
       }
     }
@@ -693,10 +733,10 @@ extension PoliticalCareer on Commonwealth {
     if (m == Move.takeover) {
       if (life.executive) return 'Sudah memimpin pemerintahan.';
       if (district.dependent) return 'Wilayah harus berdaulat.';
-      if (life.power(Power.army) < district.coup ||
+      if (life.power(Power.army) < district.coup(life, year) ||
           life.seats < 30 ||
           life.ally == null) {
-        return 'Perlu militer ${district.coup}, koalisi dan 30 ${district.unit}.';
+        return 'Perlu militer ${district.coup(life, year)}, koalisi dan 30 ${district.unit}.';
       }
     }
     if (m == Move.resign && life.seats == 0 && !life.executive) {
@@ -718,17 +758,22 @@ extension PoliticalCareer on Commonwealth {
   // A legacy president or a regional premier cannot retain executive
   // authority under an incompatible charter. The individual keeps the mandate.
   Commonwealth underCharter(Government government) {
-    if (!life.executive ||
-        life.office == Office.emergency ||
-        life.office == Constituency(government: government).leadership) {
-      return this;
-    }
+    final endsOffice =
+        life.executive &&
+        life.office != Office.emergency &&
+        life.office != Constituency(government: government).leadership;
+    if (!endsOffice && !life.network._courtAbsent(government)) return this;
     final session = _Session(this);
-    session.life._office = Office.deputy;
-    session.life._head = null;
-    session.politicalNote(
-      'Mandat eksekutif berakhir saat konstitusi berganti.',
-    );
+    if (session.life.network._courtAbsent(government)) {
+      session.life.network._closeCourt(session);
+    }
+    if (endsOffice) {
+      session.life._office = Office.deputy;
+      session.life._head = null;
+      session.politicalNote(
+        'Mandat eksekutif berakhir saat konstitusi berganti.',
+      );
+    }
     return session.finish();
   }
 
@@ -741,6 +786,12 @@ extension PoliticalCareer on Commonwealth {
     l._money -= m.cost;
     if (m.power != null) l._boost(m.power!, gain(m));
     switch (m) {
+      case Move.visitBloc:
+      case Move.contract:
+        break;
+      case Move.ministry:
+        l._office = district.leadership;
+        l._head = l.actor;
       case Move.franchise:
         l._rep(4);
       case Move.levy:
@@ -828,10 +879,17 @@ extension PoliticalCareer on Commonwealth {
         e.transfer();
         return e.finish();
     }
+    final g = district.government;
+    final recipient = target == null
+        ? ''
+        : m.isFaction
+        ? BlocLeader.at(Bloc.values[target], g!, year).name
+        : people[target].name;
     final entry =
-        '${m == Move.run ? district.registration : m.title}${target == null ? "" : " • ${people[target].name}"}';
+        '${m == Move.run ? district.registration : m.title}${recipient.isEmpty ? "" : " • $recipient"}';
     e.record(player.id, entry);
     e.politicalNote('${player.name} · $entry');
+    if (g != null) l.network._act(e, g, m, target);
     e.honors(district);
     return e.finish();
   }
@@ -883,6 +941,7 @@ extension _PoliticalYear on _Session {
           orElse: () => ballot.partners.first,
         );
     final wasExecutive = l.executive;
+    l.network._inherit();
     l._actor = successor.id;
     l._line.add(successor.id);
     l._transfers++;
@@ -949,6 +1008,7 @@ extension _PoliticalYear on _Session {
       transfer();
       return;
     }
+    if (g != null) l.network._advance(this, g);
     final ballot = finish();
     if (l.head != null && !people[l.head!].alive) l._head = ballot.rival.id;
     if (district.offer(year) && l.sponsor == null) {
@@ -962,9 +1022,10 @@ extension _PoliticalYear on _Session {
     if (district.ai) l._boost(Power.culture, -2);
     if (l.governs &&
         (l.reputation < 20 ||
+            ballot.minorityLost(district) ||
             (g != null &&
                 (g.legitimacy < 15 ||
-                    g.regime.palace && district.palaceSupport(l) < 35)) ||
+                    g.regime.palace && district.palaceSupport(l, year) < 35)) ||
             (l.office == Office.minister && l.ally == null))) {
       if (l.executive) l._head = ballot.rival.id;
       l._office = Office.opposition;
@@ -980,7 +1041,7 @@ extension _PoliticalYear on _Session {
         l._seats = seats;
         l._running = false;
         final approval =
-            !district.regime.palace || district.palaceSupport(l) >= 50;
+            !district.regime.palace || district.palaceSupport(l, year) >= 50;
         l._office =
             seats >= district.regime.threshold &&
                 approval &&
@@ -1012,6 +1073,7 @@ extension _PoliticalYear on _Session {
       }
       l._ally = null;
     }
+    if (g != null) l.network._invite(this, g);
     honors(district);
   }
 }

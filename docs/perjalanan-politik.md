@@ -47,13 +47,53 @@ Lihat **Politik → Karier** untuk perkiraan dukungan, lalu buka **Negara** untu
 | Kanada | 1905 | 51 kursi membuka kepemimpinan daerah di bawah mahkota. |
 | Hindia Belanda | 1905 | Mandat delegasi dengan 25 dukungan membuka jalur perundingan otonomi. |
 
-**Dewan dan kabinet.** Di bawah 25 dukungan, tokoh masuk oposisi. Dengan 30 dukungan, anggota dewan yang memiliki sekutu bisa merundingkan jabatan menteri. Menteri dapat mengesahkan pendidikan dwibahasa. Dukungan sekutu berakhir setelah penetapan mandat sehingga perhatikan siapa yang masih bersedia berkoalisi.
+**Dewan dan kabinet.** Di bawah 25 dukungan, tokoh masuk oposisi. Dengan 30 dukungan, anggota dewan yang memiliki sekutu bisa merundingkan jabatan menteri. Menteri dapat mengesahkan pendidikan dwibahasa. Dukungan sekutu pengurus berakhir setelah penetapan mandat sehingga perhatikan siapa yang masih bersedia berkoalisi.
 
 **Istana.** Restu istana merupakan rata-rata pengaruh militer, relasi pribadi dan legitimasi pemerintah. Pergantian takhta mengurangi legitimasi 12 poin. Di monarki eksekutif, restu di bawah 50 dapat menghalangi pengangkatan atau pengesahan kebijakan. Restu di bawah 35 membahayakan kabinet. Peralihan takhta dan suksesi tokoh pemain berjalan sendiri-sendiri.
 
 **Piagam parlementer.** Di otokrasi, monarki eksekutif atau republik elite, kumpulkan 60 dukungan termasuk koalisi, satu sekutu, reputasi 45 dan 20 unit kas negara. Tokoh yang ditolak istana pun dapat menempuh jalur ini. Mahkota tetap ada di monarki. Partisipasi meningkat 25 poin, legitimasi turun 8 dan pemilu berikutnya berlangsung empat tahun kemudian. Partisipasi yang luas meningkatkan bobot pers dan politik massa dibandingkan koneksi elite. Pemerintahan lain juga dapat mengubah piagam saat legitimasi jatuh dan ketegangan tinggi.
 
 **Kehilangan jabatan.** Reputasi di bawah 20, legitimasi di bawah 15 atau hilangnya sekutu menteri dapat menyebabkan mosi tidak percaya pada Januari. Mosi luar biasa untuk mengambil alih kekuasaan memerlukan kedaulatan, 30 dukungan dan sekutu. Ambang pengaruh militer berubah mengikuti legitimasi, kesiapan dan tipe pemerintahan. Biayanya 150 koin, 20 reputasi dan kenaikan ketegangan 25 poin.
+
+## Politik internal dan faksi
+
+Buka **Politik → Faksi**. Pada layar lebar, pilih kelompok dari daftar di kiri. Pada layar kecil, gunakan **Pilih faksi**. Untuk membandingkan kekuatan politik di negara lain, pilih wilayah di peta, lalu buka **Data → Negara**.
+
+### Membentuk kabinet tanpa menang mutlak
+
+Misalnya kamu meraih 39 kursi di Britania Raya. Jika Partai Pembaruan memiliki 18 kursi dan bersedia mendukungmu, blok kalian menguasai 57 dari 100 kursi. Pilih **Bentuk kabinet koalisi** dengan biaya 90 koin dan satu tindakan. Partai mitra tetap menguasai 18 kursinya. Jika partai itu mundur dan kamu belum memperoleh mayoritas pengganti, kabinet bisa jatuh pada Januari.
+
+Jalur ini berlaku di monarki parlementer, republik parlementer dan wilayah berpemerintahan sendiri. Perlu 25 kursi pribadi dan sekurangnya 51 bersama satu partai mitra. Dukungan pribadi pengurus di tab **Koalisi** tetap membantu kampanye dan rancangan kebijakan. Kursi partai untuk membentuk kabinet dihitung terpisah.
+
+Tiga partai berbagi sisa dari 100 kursi setelah perolehan pemain ditetapkan. Pada sistem pengangkatan atau dewan penasihat, tiga gerakan tersebut mewakili kekuatan politik informal. Kelompok kepentingan memengaruhi keputusan tanpa mendapat jatah kursi tambahan.
+
+### Berunding dengan seorang pemimpin
+
+1. Periksa kekuatan faksi dan kepercayaan pemimpinnya. Pengaruh menentukan besarnya dampak pada proyeksi mandat. Kepercayaan menentukan kesediaan berunding.
+2. Pilih **Temui pemimpin** untuk membelanjakan 35 koin dan menaikkan kepercayaan 15 poin. Pemimpin diplomatis membutuhkan 50 kepercayaan, pemimpin berwibawa 55 dan pemimpin garis keras 60. Undangan pribadi menghapus syarat kepercayaan selama tahun itu.
+3. **Sepakati tuntutan** membutuhkan 30 koin. Baca permintaannya dahulu. Kamu hanya bisa memegang satu janji faksi aktif. Jika menandatangani pada 1900, kamu masih dapat menepatinya sampai akhir 1902. Tindakan sebelum kesepakatan tidak dihitung.
+4. Buka kembali berkas pemimpin dan jalankan tindakan yang dijanjikan. Memenuhi janji memberi 5 reputasi, sekurangnya 12 kepercayaan tambahan dan dukungan hingga empat tahun berikutnya, selama pemimpinnya tetap menjabat. Ingkar janji mengurangi reputasi 10 dan kepercayaan 32–40 sesuai watak pemimpin.
+5. Bantu pemimpin mencapai ambisi selama bersekutu. Saat evaluasi Januari, pencapaian pertama memberi 8 kepercayaan dan memperpanjang dukungan hingga dua tahun lagi. Dukungan berakhir jika kepercayaan turun di bawah 45. Di bawah 25, faksi berkampanye melawanmu.
+
+### Siapa yang diuntungkan
+
+| Faksi | Kepentingan dan dampak |
+|---|---|
+| Partai Pembaruan | Memperluas partisipasi dan mendukung kebebasan pers. |
+| Partai Ketertiban | Menguatkan kabinet dan militer. Menolak pembatasan kekuasaan istana. |
+| Partai Rakyat | Mengorganisasi pemilih dan mendukung perlindungan buruh. |
+| Bangsawan atau elite pemilik tanah | Menginginkan perlindungan hak tanah, keringanan pajak, dan pengaruh budaya. |
+| Industrialis | Mengincar kontrak pembangunan. Dapat menahan investasi saat berselisih. |
+| Serikat buruh | Menuntut perlindungan pekerja. Mogok dapat menurunkan produksi 5 poin. |
+| Korps perwira | Memburu kesiapan tinggi. Dukungan jenderal menurunkan syarat pengaruh militer untuk mosi luar biasa sebesar 8. |
+| Pemuka agama | Mengutamakan pendidikan komunitas. Bisa menengahi sengketa atau menggalang protes. |
+| Elite kerajaan | Hadir bila ada takhta. Dukungan mereka menambah restu istana 8 poin. |
+
+Sebelum mengesahkan kebijakan, periksa **Tanggapan faksi** pada dialog konfirmasi. Misalnya, perlindungan buruh menaikkan kepercayaan serikat dan Partai Rakyat masing-masing 14 poin, tetapi mengurangi kepercayaan industrialis 18 poin dan pemilik tanah 9 poin.
+
+Setiap tiga tahun, pada tanggal yang berbeda menurut negara, kelompok yang memiliki alasan untuk bertindak bersaing memengaruhi produksi, legitimasi, kesiapan pasukan atau ketegangan. Laporan tahunan di tab **Negara** memuat dampaknya. Hubungan pribadi disimpan untuk wilayah markas. Di wilayah lain, simulasi menggunakan kondisi pemerintah dan kepentingan setempat.
+
+Pemimpin faksi dan organisasinya merupakan tokoh dan lembaga rekaan. Masa kepemimpinan disimulasikan dalam siklus 20 tahun yang dimulai pada waktu berbeda. Saat pemimpin berganti atau pemain beralih ke pewaris, kepercayaan bergerak setengah jalan menuju nilai netral 45. Dukungan pribadi harus dirundingkan kembali.
 
 ## Anggaran dan pertahanan
 

@@ -2539,6 +2539,8 @@ class GameController extends StateNotifier<GameState> {
         previous.seed,
         updatedCountries,
         managed: previous.life.executive ? state.playerHubId : null,
+        home: state.playerHubId,
+        contacts: previous.life.network,
       );
       final current = state.copyWith(
         world: politics,
@@ -2547,6 +2549,9 @@ class GameController extends StateNotifier<GameState> {
       final next = previous.advance(nextDate.year, district: current.district);
       final major =
           next.life.actor != previous.life.actor ||
+          next.life.network.invitation != null ||
+          next.life.network.deadline == next.year ||
+          (previous.life.network.patron != null && next.life.network.patron == null) ||
           current.district.due(next.year) ||
           current.district.government?.generation != state.district.government?.generation ||
           current.district.regime != state.district.regime ||

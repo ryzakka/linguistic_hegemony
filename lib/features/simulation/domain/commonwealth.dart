@@ -3,6 +3,7 @@ import 'dart:math';
 import 'institutions.dart';
 
 part 'political_life.dart';
+part 'factions.dart';
 
 /// The order of these six disciplines is part of the save format.
 enum Discipline {
