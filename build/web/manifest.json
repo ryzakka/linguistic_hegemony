@@ -1,12 +1,12 @@
 {
-    "name": "linguistic_hegemony",
-    "short_name": "linguistic_hegemony",
+    "name": "Linguistic Hegemony",
+    "short_name": "Linguistic Hegemony",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#09191c",
+    "theme_color": "#09191c",
+    "description": "Dirikan organisasi bahasa pada 1900 dan pimpin lima keluarga melintasi pergolakan politik dunia.",
+    "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
         {
