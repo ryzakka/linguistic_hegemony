@@ -1,4 +1,6 @@
 import 'dart:convert';
+import '../../map/domain/atlas.dart';
+
 import '../domain/commonwealth.dart';
 import 'save_file.dart' if (dart.library.js_interop) 'save_web.dart';
 import '../../map/domain/map_event.dart';
@@ -38,6 +40,7 @@ class CampaignSaveStorage {
   }) async {
     try {
       final data = {
+        'atlasVersion': 1,
         'languageName': state.languageName,
         'commonwealth': state.commonwealth?.toJson(),
         'world': state.world.toJson(),
@@ -159,7 +162,42 @@ class CampaignSaveStorage {
       countryMap[m['id'] as String] = m;
     }
 
-    final restoredCountries = baseCountries.map((c) {
+    // Older saves had one record for each of 62 macro regions. Partition
+    // each speaker cohort across the successor territories, preserving sums.
+    if (map['atlasVersion'] == null) {
+      for (final entry in countryMap.entries.toList()) {
+        final group = baseCountries.where(
+          (c) => atlas1900[c.id]?.profile == entry.key,
+        ).toList();
+        if (group.length < 2 || group.any((c) =>
+            c.id != entry.key && countryMap.containsKey(c.id))) {
+          continue;
+        }
+        // Allocate each group from its remaining capacity. Rounding a
+        // cumulative fraction independently for each tier can yield -1.
+        final capacity = {for (final c in group) c.id: c.totalPopulation};
+        for (final c in group) {
+          countryMap[c.id] = {...entry.value, 'id': c.id};
+        }
+        for (final field in ['nativeSpeakers','fluentSpeakers','passiveLearners','netDailyChange']) {
+          final delta = field == 'netDailyChange';
+          var left = (entry.value[field] as num?)?.toInt() ?? 0;
+          var pool = group.fold<int>(0, (n, c) =>
+              n + (delta ? c.totalPopulation : capacity[c.id]!));
+          for (final c in group) {
+            final available = delta ? c.totalPopulation : capacity[c.id]!;
+            final part = pool == 0 ? 0 : (left * (available / pool)).round();
+            countryMap[c.id]![field] = part;
+            if (!delta) capacity[c.id] = available - part;
+            left -= part;
+            pool -= available;
+          }
+        }
+      }
+    }
+    final politics = map['world'] == null ? const WorldPolitics() : WorldPolitics.fromJson(map['world']);
+    final restoredCountries = baseCountries.map((original) {
+      final c = politics.named(original);
       final saved = countryMap[c.id];
       if (saved == null) return c;
       final crisisName = saved['activeCrisis'] as String? ?? 'none';
@@ -271,7 +309,7 @@ class CampaignSaveStorage {
 
     final restoredColorMode = MapColorMode.values.firstWhere(
           (e) => e.name == map['colorMode'],
-      orElse: () => MapColorMode.hegemony,
+      orElse: () => MapColorMode.political,
     );
 
     final restoredTechApplied = <String, List<double>>{};
@@ -283,7 +321,7 @@ class CampaignSaveStorage {
 
     final date = DateTime.tryParse(map['currentDate'] as String? ?? '') ?? DateTime(1900);
     return GameState(
-      world: map['world'] == null ? const WorldPolitics() : WorldPolitics.fromJson(map['world']),
+      world: politics,
       commonwealth: map['commonwealth'] == null
           ? Commonwealth.found().advance(date.year)
           : Commonwealth.fromJson(map['commonwealth']),

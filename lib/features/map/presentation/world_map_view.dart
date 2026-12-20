@@ -7,6 +7,10 @@ import '../../simulation/domain/country.dart';
 import '../../simulation/domain/game_state.dart';
 import '../../simulation/domain/language_family.dart';
 import '../domain/map_event.dart';
+import '../../simulation/domain/regional_politics.dart';
+import '../../simulation/presentation/atlas_ui.dart' show Frame, brass;
+import '../domain/atlas.dart';
+import 'political_map.dart';
 import 'sea_router.dart';
 import 'world_map_controller.dart';
 
@@ -15,6 +19,8 @@ import 'world_map_controller.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 class WorldMapView extends StatefulWidget {
+  final WorldPolitics world;
+  final int year;
   final List<Country> countries;
   final LanguageFamily playerFamily;
   final Color playerColor;
@@ -33,9 +39,13 @@ class WorldMapView extends StatefulWidget {
   final ValueChanged<Country>? onCountryTap;
   final List<BaseMarker> baseMarkers;
   final WorldMapController? mapController;
+  final VoidCallback? onSearch, onClear;
+  final ValueChanged<Country>? onInspect;
 
   const WorldMapView({
     super.key,
+    this.world = const WorldPolitics(),
+    this.year = 1900,
     required this.countries,
     required this.playerFamily,
     this.playerColor = const Color(0xFF00ADB5),
@@ -54,6 +64,9 @@ class WorldMapView extends StatefulWidget {
     this.onCountryTap,
     this.baseMarkers = const [],
     this.mapController,
+    this.onSearch,
+    this.onClear,
+    this.onInspect,
   });
 
   static const double mapWidth = 2400;
@@ -71,11 +84,23 @@ class WorldMapView extends StatefulWidget {
 
 class _WorldMapViewState extends State<WorldMapView>
     with TickerProviderStateMixin {
-  static const double _tapFallbackRadius = 42.0;
+  final _hover = ValueNotifier<String?>(null);
+  Size? _viewport;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final viewport = MediaQuery.sizeOf(context);
+    if (_viewport != null && viewport != _viewport) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitMapToScreen());
+    }
+    _viewport = viewport;
+  }
+
   static const double _labelZoomThreshold = 1.15;
 
   final TransformationController _transformController =
-  TransformationController();
+      TransformationController();
   final Map<String, Path> _countryPaths = {};
   final Map<String, Rect> _countryBounds = {};
   late final Ticker _clock = createTicker(_onClockTick);
@@ -88,7 +113,11 @@ class _WorldMapViewState extends State<WorldMapView>
   static const int _bubbleLoopMs = 2400;
 
   int _pathsVersion = 0;
-  Path _landUnion = Path();
+  // Rasterise the static chart once. InteractiveViewer otherwise replays
+  // tens of thousands of coastline segments on every gesture or bubble.
+  ui.Image? _chart;
+  int? _chartSignature;
+  Path _landUnion = Path()..fillType = PathFillType.evenOdd;
   double _currentZoom = 1.0;
   SeaRouter? _seaRouter;
   int _routerToken = 0;
@@ -99,7 +128,7 @@ class _WorldMapViewState extends State<WorldMapView>
     super.initState();
     _compileGeoPaths();
     _transformController.addListener(_onZoomChanged);
-    widget.mapController?.attach(_countryAtGlobal);
+    widget.mapController?.attach(_countryAtGlobal, _focus);
     WidgetsBinding.instance.addPostFrameCallback((_) => _fitMapToScreen());
   }
 
@@ -108,7 +137,7 @@ class _WorldMapViewState extends State<WorldMapView>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.mapController != widget.mapController) {
       oldWidget.mapController?.detach(_countryAtGlobal);
-      widget.mapController?.attach(_countryAtGlobal);
+      widget.mapController?.attach(_countryAtGlobal, _focus);
     }
     if (oldWidget.countries.length != widget.countries.length) {
       _compileGeoPaths();
@@ -138,6 +167,8 @@ class _WorldMapViewState extends State<WorldMapView>
   int _countrySignature() {
     var h = Object.hash(
       widget.countries.length,
+      widget.world,
+      widget.year,
       widget.playerColor,
       widget.writingScript,
       widget.landUnlocked,
@@ -166,7 +197,7 @@ class _WorldMapViewState extends State<WorldMapView>
       _bubbleScale.value = bs;
     }
     final scale = z;
-    if ((scale - _currentZoom).abs() > 0.25) {
+    if ((scale - _currentZoom).abs() > _currentZoom * .14) {
       setState(() => _currentZoom = scale);
     }
   }
@@ -180,30 +211,60 @@ class _WorldMapViewState extends State<WorldMapView>
     _bubbleT.dispose();
     _bubbleScale.dispose();
     _transformController.dispose();
+    _chart?.dispose();
+    _hover.dispose();
     super.dispose();
   }
 
   void _fitMapToScreen() {
     if (!mounted) return;
-    final size = MediaQuery.of(context).size;
-    final scaleX = size.width / WorldMapView.mapWidth;
-    final scaleY = size.height / WorldMapView.mapHeight;
-    final scale = (scaleX > scaleY ? scaleX : scaleY) * 1.05;
+    final size = context.size!;
 
-    final dx = (size.width - WorldMapView.mapWidth * scale) / 2;
-    final dy = (size.height - WorldMapView.mapHeight * scale) / 2;
+    final z = max(.12, min(size.width / 2400, (size.height - 32) / 950));
+    _move(const Offset(1200, 548), z);
+  }
 
+  void _move(Offset center, double z) {
+    final size = context.size!;
+    _hover.value = null;
     _transformController.value = Matrix4.identity()
-      ..translateByDouble(dx, dy, 0, 1)
-      ..scaleByDouble(scale, scale, scale, 1);
-    _currentZoom = scale;
+      ..translateByDouble(
+        size.width / 2 - center.dx * z,
+        size.height / 2 - center.dy * z,
+        0,
+        1,
+      )
+      ..scaleByDouble(z, z, z, 1);
+    if (_currentZoom != z) setState(() => _currentZoom = z);
+  }
+
+  void _focus(Country c) {
+    final point = WorldMapView.latLonToOffset(
+      c.labelCoord.first,
+      c.labelCoord.last,
+    );
+    final bounds = _countryBounds[c.id]!;
+    final level =
+        (context.size!.shortestSide / max(bounds.height, bounds.width) * .58)
+            .clamp(.85, 5.5);
+    _move(point, level);
+  }
+
+  void _zoom(double factor) {
+    final center = _transformController.toScene(
+      context.size!.center(Offset.zero),
+    );
+    _move(
+      center,
+      (_transformController.value.getMaxScaleOnAxis() * factor).clamp(.12, 6.5),
+    );
   }
 
   void _compileGeoPaths() {
     _countryPaths.clear();
     _countryBounds.clear();
     for (final country in widget.countries) {
-      final combinedPath = Path();
+      final combinedPath = Path()..fillType = PathFillType.evenOdd;
       for (final poly in country.polygons) {
         if (poly.isEmpty) continue;
         final subPath = Path();
@@ -221,7 +282,7 @@ class _WorldMapViewState extends State<WorldMapView>
       _countryBounds[country.id] = combinedPath.getBounds();
     }
     _buildSeaRouter();
-    _landUnion = Path();
+    _landUnion = Path()..fillType = PathFillType.evenOdd;
     for (final path in _countryPaths.values) {
       _landUnion.addPath(path, Offset.zero);
     }
@@ -250,7 +311,7 @@ class _WorldMapViewState extends State<WorldMapView>
     }
 
     Country? nearest;
-    double minDistance = _tapFallbackRadius;
+    double minDistance = min(17.0, 8 / _currentZoom);
     for (final country in widget.countries) {
       final center = WorldMapView.latLonToOffset(
         country.labelCoord[0],
@@ -275,7 +336,11 @@ class _WorldMapViewState extends State<WorldMapView>
   void _handleCanvasTap(TapUpDetails details) {
     final scenePoint = _transformController.toScene(details.localPosition);
     final country = _countryAtScene(scenePoint);
-    if (country != null) widget.onCountryTap?.call(country);
+    if (country != null) {
+      widget.onCountryTap?.call(country);
+    } else {
+      widget.onClear?.call();
+    }
   }
 
   List<({BaseMarker marker, Offset pos})> _layoutMarkers() {
@@ -322,119 +387,272 @@ class _WorldMapViewState extends State<WorldMapView>
     _syncClock();
     final sig = _countrySignature();
 
-    return ColoredBox(
-      color: _MapPalette.oceanEdge,
-      child: GestureDetector(
-        onTapUp: _handleCanvasTap,
-        child: InteractiveViewer(
-          transformationController: _transformController,
-          boundaryMargin: const EdgeInsets.all(300),
-          minScale: 0.35,
-          maxScale: 5.5,
-          constrained: false,
-          child: SizedBox(
-            width: WorldMapView.mapWidth,
-            height: WorldMapView.mapHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (final layer in _LandLayer.values)
-                  Positioned.fill(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        isComplex: layer == _LandLayer.base ||
-                            layer == _LandLayer.relief,
-                        willChange: false,
-                        painter: _StaticLandPainter(
-                          layer: layer,
-                          signature: sig,
-                          pathsVersion: _pathsVersion,
-                          land: _landUnion,
-                          countries: widget.countries,
-                          playerFamily: widget.playerFamily,
-                          playerColor: widget.playerColor,
-                          writingScript: widget.writingScript,
-                          landUnlocked: widget.landUnlocked,
-                          seaUnlocked: widget.seaUnlocked,
-                          airUnlocked: widget.airUnlocked,
-                          countryPaths: _countryPaths,
-                          countryBounds: _countryBounds,
-                          colorMode: widget.colorMode,
-                          selectedCountryId: widget.selectedCountryId,
-                          isZoomedIn: _currentZoom >= _labelZoomThreshold,
+    final view = MediaQuery.sizeOf(context);
+
+    final compact = view.height < 490;
+    final political = widget.colorMode == MapColorMode.political;
+    _StaticLandPainter painter(_LandLayer layer) => _StaticLandPainter(
+      layer: layer,
+      world: widget.world,
+      year: widget.year,
+      zoom: _currentZoom,
+      signature: sig,
+      pathsVersion: _pathsVersion,
+      land: _landUnion,
+      countries: widget.countries,
+      playerFamily: widget.playerFamily,
+      playerColor: widget.playerColor,
+      writingScript: widget.writingScript,
+      landUnlocked: widget.landUnlocked,
+      seaUnlocked: widget.seaUnlocked,
+      airUnlocked: widget.airUnlocked,
+      countryPaths: _countryPaths,
+      countryBounds: _countryBounds,
+      colorMode: widget.colorMode,
+      selectedCountryId: widget.selectedCountryId,
+      isZoomedIn: _currentZoom >= _labelZoomThreshold,
+    );
+    final plateKey = Object.hash(
+      _pathsVersion,
+      political,
+      political
+          ? Object.hashAll(
+              widget.countries.map((c) => widget.world.sovereign(c.id)),
+            )
+          : null,
+    );
+    if (_chartSignature != plateKey) {
+      const extent = Size(WorldMapView.mapWidth, WorldMapView.mapHeight);
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..scale(1.5);
+      painter(_LandLayer.base).paint(canvas, extent);
+      if (political) {
+        painter(_LandLayer.fills).paint(canvas, extent);
+        painter(_LandLayer.relief).paint(canvas, extent);
+      }
+      final picture = recorder.endRecording();
+      _chart?.dispose();
+      _chart = picture.toImageSync(
+        (extent.width * 1.5).round(),
+        (extent.height * 1.5).round(),
+      );
+      picture.dispose();
+      _chartSignature = plateKey;
+    }
+    Widget control(IconData icon, String hint, VoidCallback? callback) =>
+        IconButton(
+          tooltip: hint,
+          icon: Icon(icon, size: 19, color: brass),
+          onPressed: callback,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+          visualDensity: VisualDensity.compact,
+        );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        MouseRegion(
+          onExit: (_) => _hover.value = null,
+          onHover: (e) => _hover.value = _countryAtGlobal(e.position)?.id,
+          child: ColoredBox(
+            color: _MapPalette.oceanEdge,
+            child: GestureDetector(
+              onTapUp: _handleCanvasTap,
+              child: InteractiveViewer(
+                transformationController: _transformController,
+                boundaryMargin: const EdgeInsets.all(2600),
+                minScale: 0.12,
+                maxScale: 6.5,
+                constrained: false,
+                child: SizedBox(
+                  width: WorldMapView.mapWidth,
+                  height: WorldMapView.mapHeight,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned.fill(
+                        child: RawImage(
+                          image: _chart,
+                          fit: BoxFit.fill,
+                          filterQuality: FilterQuality.medium,
                         ),
                       ),
-                    ),
-                  ),
-                if (widget.mapController != null)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: ValueListenableBuilder<WingHover?>(
-                        valueListenable: widget.mapController!.wingHover,
-                        builder: (_, hover, __) {
-                          final path =
-                          hover == null ? null : _countryPaths[hover.countryId];
-                          if (hover == null || path == null) {
-                            return const SizedBox.shrink();
-                          }
-                          return CustomPaint(
-                            painter: _HoverPainter(
-                              path: path,
-                              color: hover.ok
-                                  ? widget.playerColor
-                                  : const Color(0xFFE53935),
+                      if (!political)
+                        Positioned.fill(
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: painter(_LandLayer.fills),
                             ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                if (widget.arcs.isNotEmpty || !_tracker.isEmpty)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _ActiveRoutesPainter(
-                          tracker: _tracker,
-                          repaint: _routeTick,
-                          seaRouter: _seaRouter,
-                          playerColor: widget.playerColor,
-                          phonologyStyle: widget.phonologyStyle,
-                          doctrine: widget.doctrine,
+                          ),
+                        ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Image.asset(
+                            'assets/atlas/terrain.webp',
+                            fit: BoxFit.fill,
+                            opacity: const AlwaysStoppedAnimation(.16),
+                            filterQuality: FilterQuality.medium,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                for (final entry in _layoutMarkers())
-                  Positioned(
-                    left: entry.pos.dx - 16,
-                    top: entry.pos.dy - 16,
-                    child: IgnorePointer(
-                      child: _BaseMarkerPin(
-                        marker: entry.marker,
-                        showLabel: _currentZoom >= _labelZoomThreshold,
-                      ),
-                    ),
-                  ),
-                if (widget.bubbles.isNotEmpty)
-                  Positioned.fill(
-                    child: RepaintBoundary(
-                      child: ValueListenableBuilder<double>(
-                        valueListenable: _bubbleScale,
-                        builder: (context, scale, _) => Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            for (final bubble in widget.bubbles)
-                              _bubbleAt(bubble, scale),
-                          ],
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: painter(_LandLayer.overlay),
+                          ),
                         ),
                       ),
-                    ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: ValueListenableBuilder<String?>(
+                            valueListenable: _hover,
+                            builder: (_, id, child) =>
+                                id == null || _countryPaths[id] == null
+                                ? const SizedBox.shrink()
+                                : CustomPaint(
+                                    painter: _HoverPainter(
+                                      path: _countryPaths[id]!,
+                                      color: brass,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                      ),
+                      if (widget.mapController != null)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: ValueListenableBuilder<WingHover?>(
+                              valueListenable: widget.mapController!.wingHover,
+                              builder: (_, hover, __) {
+                                final path = hover == null
+                                    ? null
+                                    : _countryPaths[hover.countryId];
+                                if (hover == null || path == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                return CustomPaint(
+                                  painter: _HoverPainter(
+                                    path: path,
+                                    color: hover.ok
+                                        ? widget.playerColor
+                                        : const Color(0xFFE53935),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                      if (widget.arcs.isNotEmpty || !_tracker.isEmpty)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _ActiveRoutesPainter(
+                                tracker: _tracker,
+                                repaint: _routeTick,
+                                seaRouter: _seaRouter,
+                                playerColor: widget.playerColor,
+                                phonologyStyle: widget.phonologyStyle,
+                                doctrine: widget.doctrine,
+                              ),
+                            ),
+                          ),
+                        ),
+                      for (final entry in _layoutMarkers())
+                        if (!widget.isSelectingOrigin)
+                          Positioned(
+                            left: entry.pos.dx - 110,
+                            top: entry.pos.dy - 15,
+                            width: 220,
+                            child: IgnorePointer(
+                              child: Transform.scale(
+                                alignment: const Alignment(0, -.38),
+                                scale: (.86 / _currentZoom).clamp(.12, 1.16),
+                                child: _BaseMarkerPin(
+                                  marker: entry.marker,
+                                  showLabel:
+                                      _currentZoom > 2.9 ||
+                                      (_currentZoom > 1.15 &&
+                                          entry.marker.countryId ==
+                                              widget.selectedCountryId),
+                                ),
+                              ),
+                            ),
+                          ),
+                      if (widget.bubbles.isNotEmpty)
+                        Positioned.fill(
+                          child: RepaintBoundary(
+                            child: ValueListenableBuilder<double>(
+                              valueListenable: _bubbleScale,
+                              builder: (context, scale, _) => Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  for (final bubble in widget.bubbles)
+                                    _bubbleAt(bubble, scale),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 9,
+          bottom: 64,
+          child: Frame(
+            padding: const EdgeInsets.all(2),
+            child: Flex(
+              direction: compact ? Axis.horizontal : Axis.vertical,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.onSearch != null)
+                  control(Icons.search, 'Cari wilayah', widget.onSearch),
+                if (political)
+                  control(
+                    Icons.menu_book_outlined,
+                    'Legenda politik',
+                    () => showPoliticalKey(context, widget.world),
+                  ),
+                control(Icons.add, 'Perbesar', () => _zoom(1.5)),
+                control(Icons.remove, 'Perkecil', () => _zoom(1 / 1.5)),
+                control(Icons.public, 'Seluruh dunia', _fitMapToScreen),
               ],
             ),
           ),
         ),
-      ),
+        Positioned(
+          left: 10,
+          bottom: 64,
+          width: min(340.0, view.width - (compact ? 208 : 72)),
+          child: ValueListenableBuilder<String?>(
+            valueListenable: _hover,
+            builder: (_, id, child) {
+              final active = id ?? widget.selectedCountryId;
+              if (active == null ||
+                  (!political && id == null) ||
+                  (compact && view.width < 480)) {
+                return const SizedBox.shrink();
+              }
+              final c = widget.countries
+                  .where((c) => c.id == active)
+                  .firstOrNull;
+              if (c == null) return const SizedBox.shrink();
+              return MapReadout(
+                country: c,
+                world: widget.world,
+                year: widget.year,
+                open: widget.isSelectingOrigin || id != null
+                    ? null
+                    : () => widget.onInspect?.call(c),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -478,14 +696,14 @@ class _MapPalette {
   static const Set<String> borealIds = {'CAN', 'RUS', 'NOR', 'FIN'};
 
   static const Color closedBorder = Color(0xFFE53935);
-  static const Color selectedBorder = Color(0xFFFFEE58);
-  static const Color border = Color(0xFF263238);
+  static const Color selectedBorder = Color(0xFFFFDF83);
+
   static const Color crisis = Color(0xFFD32F2F);
   static const Color airport = Color(0xFF0288D1);
   static const Color seaport = Color(0xFF00897B);
   static const Color landport = Color(0xFFF59E0B);
   static const Color lockedBadge = Color(0xFF475569);
-  static const Color labelActive = Color(0xFFFFEE58);
+  static const Color labelActive = Color(0xFFFFDF83);
 
   static const Color routeRival = Color(0xFFD500F9);
 }
@@ -511,15 +729,15 @@ TextPainter _iconGlyph(IconData icon, double fontSize) {
 }
 
 void _drawIconDisc(
-    Canvas canvas,
-    Offset pos, {
-      required double radius,
-      required Color color,
-      required IconData icon,
-      required double iconSize,
-      required double borderWidth,
-      bool dimmed = false,
-    }) {
+  Canvas canvas,
+  Offset pos, {
+  required double radius,
+  required Color color,
+  required IconData icon,
+  required double iconSize,
+  required double borderWidth,
+  bool dimmed = false,
+}) {
   canvas.drawCircle(
     pos.translate(0, 1.4),
     radius + 0.6,
@@ -554,6 +772,8 @@ class _StaticLandPainter extends CustomPainter {
   final int signature;
   final int pathsVersion;
   final Path land;
+  final WorldPolitics world;
+  final int year;
   final List<Country> countries;
   final LanguageFamily playerFamily;
   final Color playerColor;
@@ -566,9 +786,13 @@ class _StaticLandPainter extends CustomPainter {
   final MapColorMode colorMode;
   final String? selectedCountryId;
   final bool isZoomedIn;
+  final double zoom;
 
   _StaticLandPainter({
     required this.layer,
+    required this.world,
+    required this.year,
+    required this.zoom,
     required this.signature,
     required this.pathsVersion,
     required this.land,
@@ -661,6 +885,8 @@ class _StaticLandPainter extends CustomPainter {
 
   Color _computeCountryFill(Country country) {
     switch (colorMode) {
+      case MapColorMode.political:
+        return politicalTint(world, country.id);
       case MapColorMode.hegemony:
         final baseBiome = _getNaturalBiomeColor(country);
         if (country.totalSpeakers == 0) return baseBiome;
@@ -706,7 +932,7 @@ class _StaticLandPainter extends CustomPainter {
         _paintCountries(canvas);
       case _LandLayer.relief:
         _paintLandRelief(canvas);
-        _paintClouds(canvas, size);
+
       case _LandLayer.overlay:
         _paintHighlightedBorders(canvas);
         _paintMarkersAndLabels(canvas);
@@ -804,10 +1030,7 @@ class _StaticLandPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(-0.6, -0.75),
           radius: 0.85,
-          colors: [
-            Colors.white.withValues(alpha: 0.11),
-            Colors.transparent,
-          ],
+          colors: [Colors.white.withValues(alpha: 0.11), Colors.transparent],
         ).createShader(rect),
     );
 
@@ -825,7 +1048,12 @@ class _StaticLandPainter extends CustomPainter {
         ).createShader(northRect),
     );
     final southH = size.height * 0.09;
-    final southRect = Rect.fromLTWH(0, size.height - southH, size.width, southH);
+    final southRect = Rect.fromLTWH(
+      0,
+      size.height - southH,
+      size.width,
+      southH,
+    );
     canvas.drawRect(
       southRect,
       Paint()
@@ -841,10 +1069,7 @@ class _StaticLandPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           radius: 1.25,
-          colors: [
-            Colors.transparent,
-            Colors.black.withValues(alpha: 0.30),
-          ],
+          colors: [Colors.transparent, Colors.black.withValues(alpha: 0.30)],
           stops: const [0.6, 1.0],
         ).createShader(rect),
     );
@@ -860,8 +1085,9 @@ class _StaticLandPainter extends CustomPainter {
       final x = rng.nextDouble() * size.width;
       final y = rng.nextDouble() * size.height;
       final len = 12 + rng.nextDouble() * 26;
-      paint.color =
-          Colors.white.withValues(alpha: 0.025 + rng.nextDouble() * 0.05);
+      paint.color = Colors.white.withValues(
+        alpha: 0.025 + rng.nextDouble() * 0.05,
+      );
       final p = Path()
         ..moveTo(x, y)
         ..quadraticBezierTo(x + len * 0.25, y - 2.6, x + len * 0.5, y)
@@ -945,7 +1171,10 @@ class _StaticLandPainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(2.5, 4);
-    canvas.drawPath(land, Paint()..color = Colors.black.withValues(alpha: 0.20));
+    canvas.drawPath(
+      land,
+      Paint()..color = Colors.black.withValues(alpha: 0.20),
+    );
     canvas.drawPath(
       land,
       Paint()
@@ -956,7 +1185,7 @@ class _StaticLandPainter extends CustomPainter {
     );
     canvas.restore();
 
-    for (final (double w, double a) in const [(24.0, 0.05), (14.0, 0.10), (6.0, 0.28)]) {
+    for (final (double w, double a) in const [(10.0, 0.1), (4.0, 0.55)]) {
       canvas.drawPath(
         land,
         Paint()
@@ -972,7 +1201,11 @@ class _StaticLandPainter extends CustomPainter {
     canvas.save();
     canvas.clipPath(_land);
 
-    for (final (double w, double a) in const [(12.0, 0.05), (7.0, 0.06), (3.0, 0.07)]) {
+    for (final (double w, double a) in const [
+      (12.0, 0.05),
+      (7.0, 0.06),
+      (3.0, 0.07),
+    ]) {
       canvas.drawPath(
         _land,
         Paint()
@@ -996,33 +1229,6 @@ class _StaticLandPainter extends CustomPainter {
     canvas.restore();
 
     canvas.restore();
-  }
-
-  void _paintClouds(Canvas canvas, Size size) {
-    final rng = Random(21);
-    for (int c = 0; c < 16; c++) {
-      final cx = rng.nextDouble() * size.width;
-      final cy = size.height * (0.08 + rng.nextDouble() * 0.84);
-      final n = 4 + rng.nextInt(4);
-      for (int i = 0; i < n; i++) {
-        final r = 26 + rng.nextDouble() * 52;
-        final center = Offset(
-          cx + (rng.nextDouble() - 0.5) * 150,
-          cy + (rng.nextDouble() - 0.5) * 46,
-        );
-        canvas.drawCircle(
-          center,
-          r,
-          Paint()
-            ..shader = RadialGradient(
-              colors: [
-                Colors.white.withValues(alpha: 0.075),
-                Colors.transparent,
-              ],
-            ).createShader(Rect.fromCircle(center: center, radius: r)),
-        );
-      }
-    }
   }
 
   void _paintFrame(Canvas canvas, Size size) {
@@ -1071,7 +1277,7 @@ class _StaticLandPainter extends CustomPainter {
 
   void _paintCountries(Canvas canvas) {
     final borderPaint = Paint()
-      ..color = _MapPalette.border.withValues(alpha: 0.45)
+      ..color = const Color(0xd02a211c)
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 1.0;
@@ -1106,6 +1312,27 @@ class _StaticLandPainter extends CustomPainter {
         );
       }
 
+      if (colorMode == MapColorMode.political &&
+          bounds != null &&
+          world.administered(country.id)) {
+        canvas.save();
+        canvas.clipPath(path);
+        final ink = Paint()
+          ..color = const Color(0x34fff0cb)
+          ..strokeWidth = 1.5;
+        for (double x = bounds.left - bounds.height; x < bounds.right; x += 9) {
+          canvas.drawLine(
+            Offset(x, bounds.bottom),
+            Offset(x + bounds.height, bounds.top),
+            ink,
+          );
+        }
+        canvas.restore();
+      }
+      final division = atlas1900[country.id]?.divisionOf != null;
+      borderPaint
+        ..strokeWidth = division ? .65 : 1.5
+        ..color = division ? const Color(0x66382b20) : const Color(0xe6382b20);
       canvas.drawPath(path, borderPaint);
 
       if (country.totalSpeakers > 0 &&
@@ -1133,7 +1360,7 @@ class _StaticLandPainter extends CustomPainter {
       final path = countryPaths[country.id];
       if (path == null) continue;
 
-      if (country.isBorderClosed) {
+      if (country.isBorderClosed || world.of(country.id).conflict(year)) {
         canvas.drawPath(
           path,
           Paint()
@@ -1165,8 +1392,7 @@ class _StaticLandPainter extends CustomPainter {
           ..color = _MapPalette.selectedBorder.withValues(alpha: 0.55)
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 8.0
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+          ..strokeWidth = (5 / zoom).clamp(1.0, 6.5),
       );
       canvas.drawPath(
         path,
@@ -1176,12 +1402,22 @@ class _StaticLandPainter extends CustomPainter {
               : _MapPalette.selectedBorder
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = 2.8,
+          ..strokeWidth = (2 / zoom).clamp(.6, 3.0),
       );
     }
   }
 
   void _paintMarkersAndLabels(Canvas canvas) {
+    if (colorMode == MapColorMode.political) {
+      drawPoliticalLabels(
+        canvas,
+        countries,
+        zoom,
+        world,
+        selectedCountryId,
+        WorldMapView.latLonToOffset,
+      );
+    }
     for (final country in countries) {
       final anchor = WorldMapView.latLonToOffset(
         country.labelCoord[0],
@@ -1189,7 +1425,15 @@ class _StaticLandPainter extends CustomPainter {
       );
 
       if (country.hasCrisis) _drawCrisisMarker(canvas, anchor);
-      _drawTransitBadges(canvas, anchor, country);
+      if (colorMode == MapColorMode.political) continue;
+      if (!isZoomedIn &&
+          country.id != selectedCountryId &&
+          country.totalSpeakers == 0) {
+        continue;
+      }
+      if (zoom > 2 || country.id == selectedCountryId) {
+        _drawTransitBadges(canvas, anchor, country);
+      }
       _drawLabel(canvas, anchor, country);
     }
   }
@@ -1292,9 +1536,9 @@ class _StaticLandPainter extends CustomPainter {
       OfficialLanguageStatus.unrecognized => '',
       OfficialLanguageStatus.commercialAccess => '[N] ',
       OfficialLanguageStatus.electiveCurriculum =>
-      '[${writingScript.badgeGlyph}·K] ',
+        '[${writingScript.badgeGlyph}·K] ',
       OfficialLanguageStatus.coOfficialState =>
-      '[★${writingScript.badgeGlyph}] ',
+        '[★${writingScript.badgeGlyph}] ',
     };
     final labelText = ratioPct >= 0.5
         ? '$statusTag$displayTitle (${ratioPct.toStringAsFixed(0)}%)'
@@ -1363,7 +1607,7 @@ class _StaticLandPainter extends CustomPainter {
         return old.signature != signature ||
             old.colorMode != colorMode ||
             old.selectedCountryId != selectedCountryId ||
-            old.isZoomedIn != isZoomedIn ||
+            old.zoom != zoom ||
             old.writingScript != writingScript ||
             old.landUnlocked != landUnlocked ||
             old.seaUnlocked != seaUnlocked ||
@@ -1391,10 +1635,14 @@ class _RouteGeom {
   final double length;
 
   _RouteGeom._(this.path, this.start, this.end, this.shift, this._metric)
-      : length = _metric.length;
+    : length = _metric.length;
 
-  static _RouteGeom? make(Path path, Offset start, Offset end,
-      {double shift = 0}) {
+  static _RouteGeom? make(
+    Path path,
+    Offset start,
+    Offset end, {
+    double shift = 0,
+  }) {
     final it = path.computeMetrics().iterator;
     if (!it.moveNext()) return null;
     final m = it.current;
@@ -1404,7 +1652,7 @@ class _RouteGeom {
 
   ui.Tangent _at(double t) =>
       _metric.getTangentForOffset((t.clamp(0.0, 1.0) * length).toDouble()) ??
-          ui.Tangent(start, const Offset(1, 0));
+      ui.Tangent(start, const Offset(1, 0));
 
   Offset pointAt(double t) => _at(t).position;
 
@@ -1434,7 +1682,7 @@ class _RouteTracker {
 
   static String keyOf(TransmissionArc a) =>
       '${a.fromLat},${a.fromLon}>${a.toLat},${a.toLon}'
-          '|${a.routeType}|${a.isRivalCounter}|${a.rivalColor}';
+      '|${a.routeType}|${a.isRivalCounter}|${a.rivalColor}';
 
   void sync(List<TransmissionArc> arcs) {
     for (final it in items.values) {
@@ -1492,80 +1740,104 @@ class _ActiveRoutesPainter extends CustomPainter {
     return arc.isRivalCounter ? base * counterSpeedFactor : base;
   }
 
-  static final _Craft _plane = _Craft([
-    Path()
-      ..moveTo(3, -1.8)
-      ..lineTo(-3, -11.5)
-      ..lineTo(-6, -11.5)
-      ..lineTo(-4, -1.8)
-      ..close(),
-    Path()
-      ..moveTo(3, 1.8)
-      ..lineTo(-3, 11.5)
-      ..lineTo(-6, 11.5)
-      ..lineTo(-4, 1.8)
-      ..close(),
-    Path()
-      ..moveTo(-7.5, -1)
-      ..lineTo(-11, -5)
-      ..lineTo(-12.8, -5)
-      ..lineTo(-10, -0.8)
-      ..close(),
-    Path()
-      ..moveTo(-7.5, 1)
-      ..lineTo(-11, 5)
-      ..lineTo(-12.8, 5)
-      ..lineTo(-10, 0.8)
-      ..close(),
-    Path()
-      ..moveTo(12, 0)
-      ..cubicTo(9, -2.4, -6, -2.2, -10, -0.8)
-      ..lineTo(-10, 0.8)
-      ..cubicTo(-6, 2.2, 9, 2.4, 12, 0)
-      ..close(),
-  ], [
-    Path()..addOval(Rect.fromCenter(center: const Offset(7, 0), width: 4, height: 2.4)),
-    Path()..addOval(Rect.fromCenter(center: const Offset(-1, -6), width: 3.2, height: 2)),
-    Path()..addOval(Rect.fromCenter(center: const Offset(-1, 6), width: 3.2, height: 2)),
-  ]);
+  static final _Craft _plane = _Craft(
+    [
+      Path()
+        ..moveTo(3, -1.8)
+        ..lineTo(-3, -11.5)
+        ..lineTo(-6, -11.5)
+        ..lineTo(-4, -1.8)
+        ..close(),
+      Path()
+        ..moveTo(3, 1.8)
+        ..lineTo(-3, 11.5)
+        ..lineTo(-6, 11.5)
+        ..lineTo(-4, 1.8)
+        ..close(),
+      Path()
+        ..moveTo(-7.5, -1)
+        ..lineTo(-11, -5)
+        ..lineTo(-12.8, -5)
+        ..lineTo(-10, -0.8)
+        ..close(),
+      Path()
+        ..moveTo(-7.5, 1)
+        ..lineTo(-11, 5)
+        ..lineTo(-12.8, 5)
+        ..lineTo(-10, 0.8)
+        ..close(),
+      Path()
+        ..moveTo(12, 0)
+        ..cubicTo(9, -2.4, -6, -2.2, -10, -0.8)
+        ..lineTo(-10, 0.8)
+        ..cubicTo(-6, 2.2, 9, 2.4, 12, 0)
+        ..close(),
+    ],
+    [
+      Path()..addOval(
+        Rect.fromCenter(center: const Offset(7, 0), width: 4, height: 2.4),
+      ),
+      Path()..addOval(
+        Rect.fromCenter(center: const Offset(-1, -6), width: 3.2, height: 2),
+      ),
+      Path()..addOval(
+        Rect.fromCenter(center: const Offset(-1, 6), width: 3.2, height: 2),
+      ),
+    ],
+  );
 
-  static final _Craft _ship = _Craft([
-    Path()
-      ..moveTo(13, 0)
-      ..quadraticBezierTo(9, -5.5, -1, -5.5)
-      ..lineTo(-10, -5.5)
-      ..lineTo(-10, 5.5)
-      ..lineTo(-1, 5.5)
-      ..quadraticBezierTo(9, 5.5, 13, 0)
-      ..close(),
-    Path()
-      ..addRRect(RRect.fromLTRBR(-8, -3.2, 2, 3.2, const Radius.circular(1.5))),
-  ], [
-    Path()..addOval(Rect.fromCenter(center: const Offset(-3, 0), width: 3.8, height: 3.8)),
-    Path()..addRect(const Rect.fromLTRB(5, -0.6, 9, 0.6)),
-  ]);
+  static final _Craft _ship = _Craft(
+    [
+      Path()
+        ..moveTo(13, 0)
+        ..quadraticBezierTo(9, -5.5, -1, -5.5)
+        ..lineTo(-10, -5.5)
+        ..lineTo(-10, 5.5)
+        ..lineTo(-1, 5.5)
+        ..quadraticBezierTo(9, 5.5, 13, 0)
+        ..close(),
+      Path()..addRRect(
+        RRect.fromLTRBR(-8, -3.2, 2, 3.2, const Radius.circular(1.5)),
+      ),
+    ],
+    [
+      Path()..addOval(
+        Rect.fromCenter(center: const Offset(-3, 0), width: 3.8, height: 3.8),
+      ),
+      Path()..addRect(const Rect.fromLTRB(5, -0.6, 9, 0.6)),
+    ],
+  );
 
-  static final _Craft _loco = _Craft([
-    Path()
-      ..moveTo(-9, -3.6)
-      ..lineTo(7, -3.6)
-      ..lineTo(11.5, -1.6)
-      ..lineTo(11.5, 1.6)
-      ..lineTo(7, 3.6)
-      ..lineTo(-9, 3.6)
-      ..close(),
-  ], [
-    Path()..addRect(const Rect.fromLTRB(4.2, -2.3, 7.6, 2.3)),
-    Path()..addOval(Rect.fromCenter(center: const Offset(10.4, 0), width: 1.8, height: 1.8)),
-  ]);
+  static final _Craft _loco = _Craft(
+    [
+      Path()
+        ..moveTo(-9, -3.6)
+        ..lineTo(7, -3.6)
+        ..lineTo(11.5, -1.6)
+        ..lineTo(11.5, 1.6)
+        ..lineTo(7, 3.6)
+        ..lineTo(-9, 3.6)
+        ..close(),
+    ],
+    [
+      Path()..addRect(const Rect.fromLTRB(4.2, -2.3, 7.6, 2.3)),
+      Path()..addOval(
+        Rect.fromCenter(center: const Offset(10.4, 0), width: 1.8, height: 1.8),
+      ),
+    ],
+  );
 
-  static final _Craft _car = _Craft([
-    Path()
-      ..addRRect(RRect.fromLTRBR(-6.5, -3.2, 6.5, 3.2, const Radius.circular(1.6))),
-  ], [
-    Path()..addRect(const Rect.fromLTRB(-4.5, -1.2, -1.5, 1.2)),
-    Path()..addRect(const Rect.fromLTRB(1.5, -1.2, 4.5, 1.2)),
-  ]);
+  static final _Craft _car = _Craft(
+    [
+      Path()..addRRect(
+        RRect.fromLTRBR(-6.5, -3.2, 6.5, 3.2, const Radius.circular(1.6)),
+      ),
+    ],
+    [
+      Path()..addRect(const Rect.fromLTRB(-4.5, -1.2, -1.5, 1.2)),
+      Path()..addRect(const Rect.fromLTRB(1.5, -1.2, 4.5, 1.2)),
+    ],
+  );
 
   static Path _dashed(Path src, double dash, double gap, double phase) {
     final out = Path();
@@ -1638,13 +1910,13 @@ class _ActiveRoutesPainter extends CustomPainter {
   }
 
   static void _inFrame(
-      Canvas canvas,
-      Offset pos,
-      double angle,
-      double scale,
-      double scaleY,
-      VoidCallback body,
-      ) {
+    Canvas canvas,
+    Offset pos,
+    double angle,
+    double scale,
+    double scaleY,
+    VoidCallback body,
+  ) {
     canvas.save();
     canvas.translate(pos.dx, pos.dy);
     canvas.rotate(angle);
@@ -1654,17 +1926,17 @@ class _ActiveRoutesPainter extends CustomPainter {
   }
 
   static void _drawCraft(
-      Canvas canvas,
-      _Craft craft,
-      Offset pos,
-      double angle, {
-        required double scale,
-        double scaleY = 1.0,
-        required Color fill,
-        required Color stroke,
-        required Color accent,
-        Offset shadow = Offset.zero,
-      }) {
+    Canvas canvas,
+    _Craft craft,
+    Offset pos,
+    double angle, {
+    required double scale,
+    double scaleY = 1.0,
+    required Color fill,
+    required Color stroke,
+    required Color accent,
+    Offset shadow = Offset.zero,
+  }) {
     if (shadow != Offset.zero) {
       canvas.save();
       canvas.translate(pos.dx + shadow.dx, pos.dy + shadow.dy);
@@ -1726,12 +1998,12 @@ class _ActiveRoutesPainter extends CustomPainter {
   }
 
   static void _drawSmoke(
-      Canvas canvas, {
-        required Offset origin,
-        required double now,
-        required double drift,
-        required double maxR,
-      }) {
+    Canvas canvas, {
+    required Offset origin,
+    required double now,
+    required double drift,
+    required double maxR,
+  }) {
     for (int k = 0; k < 4; k++) {
       final f = (now * 0.8 + k / 4) % 1.0;
       canvas.drawCircle(
@@ -1810,12 +2082,12 @@ class _ActiveRoutesPainter extends CustomPainter {
   }
 
   void _paintArc(
-      Canvas canvas,
-      TransmissionArc arc,
-      _RouteGeom g,
-      double elapsed,
-      double now,
-      ) {
+    Canvas canvas,
+    TransmissionArc arc,
+    _RouteGeom g,
+    double elapsed,
+    double now,
+  ) {
     final start = g.start;
     final end = g.end;
     final arcPath = g.path;
@@ -2008,8 +2280,10 @@ class _ActiveRoutesPainter extends CustomPainter {
     final angle = g.angleAt(t);
 
     final dist = t * g.length;
-    final env =
-    min(_smooth(dist / 45), _smooth((g.length - dist) / 45)).toDouble();
+    final env = min(
+      _smooth(dist / 45),
+      _smooth((g.length - dist) / 45),
+    ).toDouble();
 
     if (isRival) {
       canvas.drawCircle(
@@ -2154,8 +2428,7 @@ class _ActiveRoutesPainter extends CustomPainter {
         shadow: const Offset(1.2, 2.2),
       );
       _inFrame(canvas, pos, angle, locoScale, 1.0, () {
-        final beamColor =
-        isRival ? routeColor : const Color(0xFFFFF59D);
+        final beamColor = isRival ? routeColor : const Color(0xFFFFF59D);
         final beam = Path()
           ..moveTo(11.5, 0)
           ..lineTo(33, -8)
@@ -2197,10 +2470,10 @@ class _ActiveRoutesPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ActiveRoutesPainter oldDelegate) =>
       oldDelegate.tracker != tracker ||
-          oldDelegate.seaRouter != seaRouter ||
-          oldDelegate.playerColor != playerColor ||
-          oldDelegate.phonologyStyle != phonologyStyle ||
-          oldDelegate.doctrine != doctrine;
+      oldDelegate.seaRouter != seaRouter ||
+      oldDelegate.playerColor != playerColor ||
+      oldDelegate.phonologyStyle != phonologyStyle ||
+      oldDelegate.doctrine != doctrine;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -2236,8 +2509,10 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
     vsync: this,
     duration: const Duration(milliseconds: 800),
   )..forward();
-  late final Animation<double> _pop =
-  CurvedAnimation(parent: _spawn, curve: Curves.elasticOut);
+  late final Animation<double> _pop = CurvedAnimation(
+    parent: _spawn,
+    curve: Curves.elasticOut,
+  );
 
   late final double _phase = (widget.bubble.id.hashCode.abs() % 100) / 100;
   bool _down = false;
@@ -2253,19 +2528,19 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
     final (Color color, IconData icon) = switch (widget.bubble.type) {
       BubbleType.purism => (const Color(0xFFE53935), Icons.gavel_rounded),
       BubbleType.dialectWarning => (
-      const Color(0xFF8E24AA),
-      Icons.menu_book_rounded
+        const Color(0xFF8E24AA),
+        Icons.menu_book_rounded,
       ),
       BubbleType.rivalBacklash => (
-      const Color(0xFFFF6D00),
-      Icons.shield_rounded
+        const Color(0xFFFF6D00),
+        Icons.shield_rounded,
       ),
       BubbleType.origin => (widget.playerColor, Icons.flag_rounded),
       BubbleType.trend => (
-      const Color(0xFF00897B),
-      widget.phonologyStyle == PhonologyStyle.tonalMelodic
-          ? Icons.music_note_rounded
-          : Icons.handshake_rounded
+        const Color(0xFF00897B),
+        widget.phonologyStyle == PhonologyStyle.tonalMelodic
+            ? Icons.music_note_rounded
+            : Icons.handshake_rounded,
       ),
     };
 
@@ -2317,7 +2592,10 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
               decoration: BoxDecoration(
                 color: const Color(0xFF0F172A).withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(7),
-                border: Border.all(color: color.withValues(alpha: 0.8), width: 1.2),
+                border: Border.all(
+                  color: color.withValues(alpha: 0.8),
+                  width: 1.2,
+                ),
               ),
               child: Text(
                 '${widget.bubble.headline} +${widget.bubble.rewardCIP}',
@@ -2388,7 +2666,8 @@ class _BaseMarkerPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = marker;
-    final isPlayer = m.kind == BaseMarkerKind.playerHub ||
+    final isPlayer =
+        m.kind == BaseMarkerKind.playerHub ||
         m.kind == BaseMarkerKind.playerWing;
     final isHub =
         m.kind == BaseMarkerKind.playerHub || m.kind == BaseMarkerKind.rivalHub;
@@ -2407,11 +2686,11 @@ class _BaseMarkerPin extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: isPlayer ? m.color : Colors.white,
+              color: isPlayer ? m.color : const Color(0xff142f31),
               shape: isLandmark ? BoxShape.rectangle : BoxShape.circle,
               borderRadius: isLandmark ? BorderRadius.circular(8) : null,
               border: Border.all(
-                color: isPlayer ? Colors.white : m.color,
+                color: isPlayer ? Colors.white : brass,
                 width: 2.6,
               ),
               boxShadow: const [
@@ -2421,7 +2700,7 @@ class _BaseMarkerPin extends StatelessWidget {
             child: Icon(
               icon,
               size: size * 0.58,
-              color: isPlayer ? Colors.white : m.color,
+              color: isPlayer ? Colors.white : brass,
             ),
           ),
           if (showLabel)
@@ -2429,7 +2708,7 @@ class _BaseMarkerPin extends StatelessWidget {
               margin: const EdgeInsets.only(top: 2),
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                color: const Color(0xee132e30),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(

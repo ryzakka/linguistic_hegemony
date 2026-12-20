@@ -264,7 +264,7 @@ class _CountryDashboardDialogState extends ConsumerState<CountryDashboardDialog>
         children: [
           _HudHeader(
             country: country,
-            diagnostic: diagnostic,
+            diagnostic: '${gameState.world.jurisdiction(country,gameState.currentDate.year)}  ·  $diagnostic',
             playerColor: playerColor,
             compact: !landscape,
             onClose: () => Navigator.of(context).pop(),
@@ -2012,7 +2012,9 @@ class _CountryMapPainter extends CustomPainter {
     canvas.clipRect(bg);
 
     double minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
-    for (final poly in country.polygons) {
+    // Frame the mainland rather than distant islands or the antimeridian.
+    for (final poly in country.polygons.where((ring)=>ring.any((p)=>
+        (p[1]-country.labelCoord[1]).abs()<12 && (p[0]-country.labelCoord[0]).abs()<12))) {
       for (final p in poly) {
         minLat = min(minLat, p[0]);
         maxLat = max(maxLat, p[0]);
@@ -2034,7 +2036,7 @@ class _CountryMapPainter extends CustomPainter {
         Offset(size.width / 2 + (lon - cLon) * scale, size.height / 2 - (lat - cLat) * scale);
 
     Path pathFor(Country c) {
-      final path = Path();
+      final path = Path()..fillType=PathFillType.evenOdd;
       for (final poly in c.polygons) {
         if (poly.length < 3) continue;
         final first = proj(poly[0][0], poly[0][1]);

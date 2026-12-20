@@ -1,0 +1,297 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import '../../simulation/domain/country.dart';
+import '../../simulation/domain/regional_politics.dart';
+import '../../simulation/presentation/atlas_ui.dart';
+import '../domain/atlas.dart';
+
+const _empires = {
+  'GBR': 0xffd46e65,
+  'FRA': 0xff719fce,
+  'DEU': 0xff90a1ad,
+  'RUS': 0xff93b572,
+  'USA': 0xff80afb7,
+  'CHN': 0xffe5bc55,
+  'BNL': 0xffe49151,
+  'TUR': 0xff59a997,
+  'PRT': 0xff87c39b,
+  'AUT': 0xffede0aa,
+  'ITA': 0xff75ac70,
+  'ESP': 0xffe7ac60,
+  'JPN': 0xffd8909c,
+  'DNK': 0xffbc839d,
+  'NOR': 0xff94b6c5,
+  'BRA': 0xffa2bc70,
+  'MEX': 0xff71b39c,
+  'ARG': 0xffa5c8d0,
+  'KOR': 0xff9bc4bd,
+  'COD': 0xffc9af72,
+  'ETH': 0xff9eb477,
+  'IRN': 0xffb398bc,
+  'AFG': 0xff9cbfb0,
+  'THA': 0xffbb8591,
+  'SAU': 0xffd5ab76,
+  'MAR': 0xffc98263,
+  'CHL': 0xffb68980,
+};
+const _tints = [
+  0xffbc8794,
+  0xffd4b179,
+  0xff93bbab,
+  0xffb997bf,
+  0xffb8bc85,
+  0xffcf9473,
+  0xff9bb2c4,
+];
+Color politicalTint(WorldPolitics world, String id) {
+  final power = world.sovereign(id);
+  final base = Color(
+    _empires[power] ??
+        _tints[power.codeUnits.fold(0, (a, b) => a * 31 + b) % _tints.length],
+  );
+  return power == id ? base : Color.lerp(base, const Color(0xffffedbf), .23)!;
+}
+
+const _short = {
+  'RUS': 'Kekaisaran Rusia',
+  'USA': 'Amerika Serikat',
+  'CAN': 'Kanada',
+  'BRA': 'Brasil',
+  'AUS': 'Australia',
+  'CHN': 'Qing',
+  'IND': 'India Britania',
+  'IDN': 'Hindia Belanda',
+  'SUD': 'Sudan Prancis',
+  'ARG': 'Argentina',
+  'GRL': 'Greenland',
+  'COD': 'Kongo',
+  'MEX': 'Meksiko',
+  'DEU': 'Jerman',
+  'ESP': 'Spanyol',
+  'FRA': 'Prancis',
+  'TUR': 'Utsmani',
+  'IRN': 'Persia',
+  'AUT': 'Austria-Hungaria',
+  'EGY': 'Mesir',
+  'GBR': 'Britania',
+  'SDN': 'Sudan',
+  'DZA': 'Aljazair',
+  'ETH': 'Etiopia',
+  'JPN': 'Jepang',
+  'PER': 'Peru',
+  'VEN': 'Venezuela',
+  'COL': 'Kolombia',
+  'ZAF': 'Tanjung',
+  'NOR': 'Swedia–Norwegia',
+  'TZA': 'Afrika Timur Jerman',
+  'KAZ': 'Turkestan',
+  'KOR': 'Korea',
+  'VNM': 'Indochina',
+  'LBY': 'Tripolitania',
+  'GNG': 'Nugini Jerman',
+};
+
+/// The minimum spacing is in screen pixels, independent of the zoom level.
+/// Place the largest powers first, then fill gaps with regional labels.
+void drawPoliticalLabels(
+  Canvas canvas,
+  List<Country> countries,
+  double zoom,
+  WorldPolitics world,
+  String? selected,
+  Offset Function(double, double) project,
+) {
+  final used = <Rect>[];
+  final lookup = {for (final c in countries) c.id: c};
+  for (final id in {..._short.keys, ...lookup.keys}) {
+    final c = lookup[id];
+    if (c == null) continue;
+    final big = const {'RUS', 'USA', 'CAN', 'BRA', 'AUS', 'CHN'}.contains(id);
+    final small = !_short.containsKey(id);
+    if (small && zoom < 1.05) continue;
+    if (!big &&
+        zoom < .4 &&
+        !const {'IND', 'IDN', 'COD', 'MEX', 'GRL', 'ARG', 'SUD'}.contains(id)) {
+      continue;
+    }
+    final point = id == 'AUS' && zoom < 1.2
+        ? project(-25, 134)
+        : project(c.labelCoord[0], c.labelCoord[1]);
+    final independent = world.of(id).independentSince != null;
+    final name = independent || zoom > 2.2 || (id == 'AUS' && zoom >= 1.2)
+        ? c.name
+        : _short[id] ?? c.name;
+    final size =
+        (big
+            ? 16.0
+            : small
+            ? 10.0
+            : 12.5) /
+        pow(zoom, .8);
+    final style = TextStyle(
+      fontFamily: 'Cinzel',
+      fontWeight: FontWeight.w800,
+      fontSize: size,
+      letterSpacing: size * (big ? .18 : .042),
+      color: const Color(0xff30271e),
+    );
+    TextPainter label(TextStyle style) => TextPainter(
+      textDirection: TextDirection.ltr,
+      text: TextSpan(text: name.toUpperCase(), style: style),
+    )..layout();
+    final text = label(style);
+    final anchor = point.translate(0, id == selected ? -21 / zoom : 0);
+    final area = Rect.fromCenter(
+      center: anchor,
+      width: text.width,
+      height: text.height,
+    );
+    if (!used.any((box) => box.overlaps(area))) {
+      used.add(area.inflate(5 / zoom));
+      final halo = label(
+        style.copyWith(
+          foreground: Paint()
+            ..color = const Color(0xc0ffeabe)
+            ..style = PaintingStyle.stroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = 2.2 / zoom,
+        ),
+      );
+      halo.paint(canvas, area.topLeft);
+      halo.dispose();
+      text.paint(canvas, area.topLeft);
+    }
+    text.dispose();
+  }
+}
+
+class MapReadout extends StatelessWidget {
+  const MapReadout({
+    super.key,
+    required this.country,
+    required this.year,
+    required this.world,
+    this.open,
+  });
+  final Country country;
+  final int year;
+  final WorldPolitics world;
+  final VoidCallback? open;
+  @override
+  Widget build(BuildContext context) {
+    final c = country;
+    final politics = world.of(c.id);
+    final power = world.sovereign(c.id);
+    final rule = power != c.id && atlas1900[c.id]?.controller != null;
+    final status = world.jurisdiction(c, year);
+    final conflict = politics.conflict(year);
+    return Frame(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      onTap: open,
+      child: Row(
+        children: [
+          Container(width: 5, height: 40, color: politicalTint(world, c.id)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  c.name,
+                  style: display(15, brass),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  status,
+                  style: const TextStyle(fontSize: 13, color: ivory),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (rule || conflict)
+                  Text(
+                    [
+                      if (rule) 'Otonomi ${politics.selfRule}%',
+                      if (conflict) 'Konflik hingga ${politics.warUntil}',
+                    ].join('   ·   '),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: conflict ? coral : jade,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (open != null) const Icon(Icons.chevron_right, color: brass),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> showPoliticalKey(
+  BuildContext context,
+  WorldPolitics world,
+) => showDialog<void>(
+  context: context,
+  builder: (ctx) => Dialog(
+    child: SizedBox(
+      width: 430,
+      child: SingleChildScrollView(
+        child: Frame(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: heading('Peta politik', size: 21)),
+                  CloseButton(onPressed: () => Navigator.pop(ctx)),
+                ],
+              ),
+              const Text(
+                'Warna menandai penguasa. Arsiran menunjukkan koloni, protektorat, atau wilayah dalam administrasi asing. Wilayah merdeka mendapat warna sendiri.',
+              ),
+              const Divider(height: 24),
+              Wrap(
+                runSpacing: 10,
+                children: [
+                  for (final id in _empires.keys.take(15))
+                    SizedBox(
+                      width: 175,
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 14,
+                            height: 14,
+                            color: politicalTint(world, id),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _short[id] ?? atlas1900[id]!.name,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              const Divider(height: 24),
+              const Text(
+                'Pilih wilayah untuk melihat statusnya. Garis emas menandai pilihan, garis merah menandai konflik atau penutupan batas.',
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Rekonstruksi 1 Januari 1900. Batas sengketa dan kendali pedalaman disederhanakan. Geografi Natural Earth dan relief NOAA ETOPO1.',
+                style: TextStyle(fontSize: 12, color: muted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ),
+);

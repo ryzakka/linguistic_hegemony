@@ -1,3 +1,4 @@
+import '../../map/domain/atlas.dart';
 import 'language_family.dart';
 
 enum LinguaFrancaBloc {
@@ -271,6 +272,7 @@ class Country {
   });
 
   String get macroRegion {
+    final id = atlas1900[this.id]?.profile ?? this.id;
     if (const {'IDN', 'MYS', 'PHL', 'THA', 'VNM', 'MMR', 'PNG', 'AUS', 'NZL'}
         .contains(id)) {
       return 'Asia Tenggara & Oseania';
@@ -512,6 +514,7 @@ class Country {
   }
 
   Country copyWith({
+    String? name,
     int? passiveLearners,
     int? fluentSpeakers,
     int? nativeSpeakers,
@@ -536,7 +539,7 @@ class Country {
   }) {
     return Country(
       id: id,
-      name: name,
+      name: name ?? this.name,
       region: region,
       nativeFamily: nativeFamily,
       regionalBloc: regionalBloc,

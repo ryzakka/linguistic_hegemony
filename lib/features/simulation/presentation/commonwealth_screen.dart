@@ -676,7 +676,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
           Text(
             politics.independentSince == null
                 ? 'Gerakan kemerdekaan ${politics.selfRule}%'
-                : politics.status(region, c.year),
+                : game.world.jurisdiction(region, c.year),
           ),
         Text(
           'Ketegangan ${politics.tension}%   •   ${politics.conflict(c.year) ? 'Konflik hingga ${politics.warUntil}' : 'Damai'}',

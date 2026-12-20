@@ -2487,7 +2487,7 @@ class GameController extends StateNotifier<GameState> {
       if (politics.events.isNotEmpty && politics.events.first != state.world.events.firstOrNull) {
         _pushNews(politics.events.first, 'Dunia', state.playerColor);
       }
-      state = state.copyWith(world: politics, commonwealth: next,
+      state = state.copyWith(world: politics, countries: state.countries.map(politics.named).toList(), commonwealth: next,
         culturalPoints: state.culturalPoints + previous.annualIncome);
       if (next.archive.length > previous.archive.length) {
         _pushNews(next.archive.first, next.title, state.playerColor);

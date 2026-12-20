@@ -129,9 +129,13 @@ Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, ata
 
 ### Mode peta
 
-Tombol di kiri atas mengganti warna peta:
+Peta politik dimulai pada **1 Januari 1900**. Pilih salah satu dari **166 wilayah simulasi** untuk melihat statusnya. Gunakan kaca pembesar di kanan bawah untuk mencari wilayah dan ikon buku untuk membaca legenda. Tombol + dan − mengubah skala dan ikon globe di sampingnya mengembalikan tampilan dunia.
 
-- **Sebaran**: seberapa merah negara karena bahasamu.
+Warna menandai penguasa. Arsiran menandai wilayah dependensi, termasuk protektorat dan pendudukan militer. Kemerdekaan mengubah warna serta nama wilayah jika berlaku. Konflik ditandai merah. Batas dan status di pedalaman atau wilayah sengketa merupakan perkiraan. Beberapa wilayah dikelompokkan, misalnya negara kepangeranan di India. Populasi, teknologi, hak suara dewan dan parameter ekonomi mengikuti aturan simulasi gim. [Sumber dan batasan peta](tool/README.md).
+
+Pemilih di kiri atas juga menyediakan empat tampilan bahasa.
+
+- **Sebaran** menunjukkan seberapa luas bahasamu dipakai.
 - **Rumpun**: kedekatan rumpun bahasa.
 - **Blok**: blok bahasa dunia (Inggris, Mandarin, dsb).
 - **Purisme**: seberapa keras warga menolak.

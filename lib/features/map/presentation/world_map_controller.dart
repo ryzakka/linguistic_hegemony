@@ -19,9 +19,9 @@ class WingHover {
   @override
   bool operator ==(Object other) =>
       other is WingHover &&
-          other.countryId == countryId &&
-          other.ok == ok &&
-          other.message == message;
+      other.countryId == countryId &&
+      other.ok == ok &&
+      other.message == message;
 
   @override
   int get hashCode => Object.hash(countryId, ok, message);
@@ -34,10 +34,18 @@ class WorldMapController {
   /// Negara yang sedang dibidik saat menyeret (null = tidak membidik).
   final ValueNotifier<WingHover?> wingHover = ValueNotifier<WingHover?>(null);
 
-  void attach(Country? Function(Offset) resolver) => _resolver = resolver;
+  ValueChanged<Country>? _focus;
+  void focus(Country c) => _focus?.call(c);
+  void attach(Country? Function(Offset) resolver, ValueChanged<Country> focus) {
+    _resolver = resolver;
+    _focus = focus;
+  }
 
   void detach(Country? Function(Offset) resolver) {
-    if (_resolver == resolver) _resolver = null;
+    if (_resolver == resolver) {
+      _resolver = null;
+      _focus = null;
+    }
   }
 
   /// Negara di bawah koordinat layar [globalPosition] (null jika tidak ada).

@@ -1,34 +1,15 @@
 import 'dart:math';
 
+import '../../map/domain/atlas.dart';
 import 'country.dart';
 
-/// Starting jurisdictions for regions where the map has a useful match.
-/// Composite map polygons are retained as geographic labels.
-const jurisdictions1900 = {
-  'IDN': 'Hindia Belanda dan kerajaan setempat',
-  'IND': 'India Britania dan negara kepangeranan',
-  'PHL': 'Filipina di bawah pendudukan Amerika Serikat',
-  'VNM': 'Indochina Prancis',
-  'LKA': 'Ceylon Britania',
-  'MMR': 'Burma di bawah India Britania',
-  'TWN': 'Taiwan di bawah Jepang',
-  'MDG': 'Madagaskar di bawah Prancis',
-  'FIN': 'Keharyapatihan Finlandia di bawah Rusia',
-  'NZL': 'Koloni Selandia Baru',
-  'AUS': 'Koloni Britania di Australia',
-  'GRL': 'Greenland di bawah Denmark',
-  'IRQ': 'Provinsi Utsmani di Irak dan Suriah',
+final jurisdictions1900 = {
+  for (final t in atlas1900.values)
+    if (t.controller != null) t.id: t.note,
 };
-const historicNames = {
-  'CHN': 'Kekaisaran Qing',
-  'RUS': 'Kekaisaran Rusia',
-  'IRN': 'Persia',
-  'THA': 'Siam',
-  'JPN': 'Kekaisaran Jepang',
-  'KOR': 'Kekaisaran Korea',
-  'FRA': 'Republik Prancis',
-  'GBR': 'Britania Raya dan Irlandia',
-  'PRT': 'Kerajaan Portugal',
+final historicNames = {
+  for (final t in atlas1900.values)
+    if (t.controller == null) t.id: t.note,
 };
 
 enum LanguagePolicy {
@@ -58,7 +39,7 @@ class RegionPolitics {
   String status(Country country, int year) {
     if (independentSince != null) return 'Merdeka sejak $independentSince';
     return jurisdictions1900[country.id] ??
-        (year == 1900 ? historicNames[country.id] : null) ??
+        historicNames[country.id] ??
         country.name;
   }
 
@@ -79,10 +60,47 @@ class RegionPolitics {
 }
 
 class WorldPolitics {
+  // Durations are campaign parameters. After this starting situation, the
+  // usual regional conflict simulation takes over.
+  static const january1900 = WorldPolitics(
+    regions: {
+      'TRV': RegionPolitics(warUntil: 1902, tension: 78),
+      'OFS': RegionPolitics(warUntil: 1902, tension: 78),
+      'NAT': RegionPolitics(warUntil: 1902, tension: 65),
+      'ACE': RegionPolitics(warUntil: 1904, tension: 78),
+      'PHL': RegionPolitics(warUntil: 1902, tension: 78),
+    },
+  );
+  bool administered(String id) {
+    final root = atlas1900[id]?.divisionOf ?? id;
+    return sovereign(id) != root;
+  }
+
   final Map<String, RegionPolitics> regions;
   final List<String> events;
   const WorldPolitics({this.regions = const {}, this.events = const []});
   RegionPolitics of(String id) => regions[id] ?? const RegionPolitics();
+
+  // Overseas possessions take their controller's colour only until independence.
+  String sovereign(String id) {
+    final parent = atlas1900[id]?.divisionOf ?? id;
+    if (of(parent).independentSince != null) return parent;
+    return atlas1900[parent]?.controller ?? parent;
+  }
+
+  String jurisdiction(Country c, int year) {
+    final parent = atlas1900[c.id]?.divisionOf;
+    if (parent != null && of(parent).independentSince != null) {
+      return 'Bagian dari ${atlas1900[parent]!.freeName} sejak ${of(parent).independentSince}';
+    }
+    return of(c.id).status(c, year);
+  }
+
+  Country named(Country c) {
+    if (of(c.id).independentSince == null) return c;
+    final name = atlas1900[c.id]?.freeName;
+    return name == null || name == c.name ? c : c.copyWith(name: name);
+  }
 
   WorldPolitics advance(int year, int seed, List<Country> countries) {
     final result = <String, RegionPolitics>{};
@@ -133,7 +151,7 @@ class WorldPolitics {
         if (rule == 100 && year >= until) {
           since = year;
           news.add(
-            '$year · ${c.name} merdeka. Sidang kurikulum meninjau bahasa pengantar.',
+            '$year · ${atlas1900[c.id]?.freeName ?? c.name} merdeka. Sidang kurikulum meninjau bahasa pengantar.',
           );
         }
       }

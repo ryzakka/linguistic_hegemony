@@ -15,6 +15,7 @@ enum GameStatus {
 }
 
 enum MapColorMode {
+  political,
   hegemony,
   languageFamily,
   regionalBloc,
@@ -233,7 +234,7 @@ class GameState {
     this.playerColorValue = 0xFF00ADB5,
     this.difficulty = 'Normal',
     this.culturalPoints = 15,
-    this.world = const WorldPolitics(),
+    this.world = WorldPolitics.january1900,
     this.commonwealth,
     required this.currentDate,
     this.isPaused = true,
@@ -262,7 +263,7 @@ class GameState {
     this.history = const [],
     this.activeDilemma,
     this.status = GameStatus.selectingOrigin,
-    this.colorMode = MapColorMode.hegemony,
+    this.colorMode = MapColorMode.political,
     this.selectedCountryId,
     this.autoCollectYellow = false,
     this.playerHubId,

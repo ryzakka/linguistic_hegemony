@@ -1,0 +1,167 @@
+# ID | simulation profile | relative population | Natural Earth / cut polygons | controller (- sovereign, = internal) | display name | historical note | optional post-independence name
+GRL|GRL|1|GRL|DNK|Greenland|Koloni Denmark
+CAN|CAN|94|CAN|GBR|Kanada|Dominion Britania
+NFL|CAN|6|NFL|GBR|Newfoundland|Koloni Britania dan pesisir Labrador
+USA|USA|98|USA|-|Amerika Serikat|Republik federal
+HAW|USA|1|HAW|USA|Hawaii|Aneksasi Amerika Serikat, 1898
+PRI|USA|1|PRI|USA|Puerto Riko|Pemerintahan militer Amerika Serikat
+MEX|MEX|1|MEX|-|Meksiko|Republik Meksiko
+GTM|GTM|18|GTM|-|Guatemala|Republik Guatemala
+HND|GTM|10|HND|-|Honduras|Republik Honduras
+NIC|GTM|7|NIC|-|Nikaragua|Republik Nikaragua
+SLV|GTM|6|SLV|-|El Salvador|Republik El Salvador
+CRI|GTM|5|CRI|-|Kosta Rika|Republik Kosta Rika
+BLZ|GTM|1|BLZ|GBR|Honduras Britania|Koloni Britania|Belize
+CUB|CUB|11|CUB|USA|Kuba|Pendudukan militer Amerika Serikat
+HTI|CUB|11|HTI|-|Haiti|Republik Haiti
+DOM|CUB|11|DOM|-|Republik Dominika|Republik Dominika
+JAM|CUB|5|JAM CYM TCA BHS BMU|GBR|Jamaika & Bahama|Koloni Britania di Karibia
+TTO|CUB|3|TTO BRB GRD VCT LCA DMA KNA ATG AIA MSR VGB|GBR|Antillen Britania|Koloni Britania
+COL|COL|52|COL PAN|-|Kolombia|Termasuk Tanah Genting Panama
+VEN|VEN|29|VEN|-|Venezuela|Negara Serikat Venezuela
+GUY|VEN|1|GUY|GBR|Guyana Britania|Koloni Britania|Guyana
+SUR|VEN|1|SUR|BNL|Suriname|Guyana Belanda
+GUF|VEN|1|GUF|FRA|Guyana Prancis|Koloni Prancis
+BRA|BRA|1|BRA|-|Brasil|Republik Amerika Serikat Brasil
+PER|PER|33|PER|-|Peru|Republik Peru
+BOL|PER|12|BOL|-|Bolivia|Republik Bolivia, termasuk Acre
+ECU|PER|17|ECU|-|Ekuador|Republik Ekuador
+CHL|CHL|1|CHL|-|Chili|Republik Chili
+ARG|ARG|46|ARG|-|Argentina|Republik Argentina
+URY|ARG|3|URY|-|Uruguay|Republik Oriental Uruguay
+PRY|ARG|7|PRY|-|Paraguay|Republik Paraguay
+FLK|ARG|0.02|FLK SGS|GBR|Falkland|Koloni Britania, diklaim Argentina
+GBR|GBR|1|GBR IRL IMN GGY JEY|-|Britania Raya & Irlandia|Kerajaan Bersatu Britania Raya dan Irlandia
+PRT|PRT|1|PRT|-|Portugal|Kerajaan Portugal
+ESP|ESP|48|ESP|-|Spanyol|Kerajaan Spanyol
+FRA|FRA|1|FRA MCO|-|Prancis|Republik Ketiga
+BNL|BNL|17|NLD|-|Belanda|Kerajaan Belanda
+BEL|BNL|11|BEL|-|Belgia|Kerajaan Belgia
+LUX|BNL|1|LUX|-|Luksemburg|Keharyapatihan Luksemburg
+DEU|DEU|83|DEU|-|Kekaisaran Jerman|Termasuk Prusia Timur dan Alsace-Lorraine
+CHE|DEU|9|CHE LIE|-|Swiss|Konfederasi Swiss
+AUT|DEU|28|AUT CZE HUN SVK SVN HRV|-|Austria-Hungaria|Monarki ganda Habsburg
+BIH|ROU|3|BIH|AUT|Bosnia & Herzegovina|Administrasi Austria-Hungaria, kedaulatan Utsmani
+ITA|ITA|1|ITA SMR VAT|-|Italia|Kerajaan Italia
+POL|POL|1|POL|RUS|Polandia Kongres|Provinsi Vistula di Kekaisaran Rusia|Polandia
+ROU|ROU|19|ROU|-|Rumania|Kerajaan Rumania
+SRB|ROU|7|SRB|-|Serbia|Kerajaan Serbia
+MNE|ROU|1|MNE|-|Montenegro|Kepangeranan Montenegro
+BGR|ROU|7|BGR|TUR|Bulgaria|Kepangeranan otonom di bawah suzerenitas Utsmani
+GRC|GRC|10|GRC|-|Yunani|Kerajaan Yunani
+CRT|GRC|1|CRT|TUR|Kreta|Negara otonom di bawah suzerenitas Utsmani
+UKR|UKR|1|UKR BLR MDA EST LVA LTU|=RUS|Rusia Barat|Provinsi barat, Baltik dan Laut Hitam
+NOR|NOR|16|SWE NOR|-|Swedia–Norwegia|Uni kerajaan Swedia dan Norwegia
+DNK|NOR|6|DNK FRO|-|Denmark|Kerajaan Denmark
+ISL|NOR|1|ISL|DNK|Islandia|Wilayah otonom Denmark
+FIN|FIN|1|FIN ALD|RUS|Finlandia|Keharyapatihan di bawah Rusia
+RUS|RUS|1|RUS GEO ARM AZE|-|Kekaisaran Rusia|Takhta Romanov
+MAR|MAR|38|MAR|-|Maroko|Kesultanan Maroko
+SAH|MAR|1|SAH|ESP|Río de Oro|Klaim Spanyol di pesisir Sahara|Sahara Barat
+DZA|DZA|44|DZA|FRA|Aljazair|Departemen dan wilayah militer Prancis
+TUN|DZA|12|TUN|FRA|Tunisia|Protektorat Prancis
+EGY|EGY|112|EGY|GBR|Mesir|Khedivat Utsmani dalam pendudukan Britania
+LBY|EGY|7|LBY|TUR|Tripolitania & Kirenaika|Provinsi Utsmani|Libya
+SDN|SDN|52|SDN SDS|GBR|Sudan|Kondominium Anglo-Mesir
+SEN|SEN|17|SEN|FRA|Senegal|Koloni di Afrika Barat Prancis
+GIN|SEN|13|GIN|FRA|Guinea Prancis|Koloni di Afrika Barat Prancis|Guinea
+CIV|SEN|24|CIV|FRA|Pantai Gading|Koloni di Afrika Barat Prancis
+SUD|SEN|40|MLI BFA NER|FRA|Sudan Prancis|Wilayah militer Afrika Barat Prancis, kendali pedalaman terbatas|Sudan Barat
+TRG|SEN|3|TRG|-|Konfederasi Tuareg|Kawasan pengaruh Tuareg, perbatasan tidak tetap
+MRT|SEN|3|MRT|-|Keamiran Moor|Trarza, Brakna dan keamiran lain di Sahara barat
+WAD|SDN|5|WAD|-|Wadai|Kesultanan Wadai di timur Danau Chad
+BEN|SEN|13|BEN|FRA|Dahomey|Koloni Prancis
+GMB|SEN|3|GMB|GBR|Gambia|Koloni dan protektorat Britania
+GNB|SEN|2|GNB CPV|PRT|Guinea Portugis|Koloni Portugal|Guinea-Bissau
+SLE|SEN|8|SLE|GBR|Sierra Leone|Koloni dan protektorat Britania
+LBR|SEN|5|LBR|-|Liberia|Republik Liberia
+GHA|SEN|20|GHA|GBR|Pantai Emas|Koloni dan protektorat Britania|Ghana
+ASH|SEN|10|ASH|-|Ashanti|Kerajaan Ashanti di bawah tekanan Britania
+TGO|SEN|9|TGO|DEU|Togoland|Protektorat Jerman|Togo
+NGA|NGA|120|NGA|GBR|Nigeria Selatan|Protektorat Britania dan Koloni Lagos
+NGN|NGA|30|NGN|GBR|Nigeria Utara|Klaim protektorat Britania, kendali terbatas
+SOK|NGA|74|SOK|-|Sokoto|Kekhalifahan Sokoto
+CMR|NGA|28|CMR|DEU|Kamerun|Protektorat Jerman
+RAB|SDN|8|RAB|-|Bornu|Kekuasaan Rabih di sekitar Danau Chad
+ETH|ETH|120|ETH|-|Etiopia|Kekaisaran Etiopia
+ERI|ETH|4|ERI|ITA|Eritrea|Koloni Italia
+DJI|ETH|1|DJI|FRA|Somalia Prancis|Koloni Prancis|Jibuti
+SOL|ETH|5|SOL|GBR|Somaliland Britania|Protektorat Britania|Somaliland
+SOM|ETH|13|SOM|ITA|Somalia Italia|Protektorat dan konsesi pesisir Italia|Somalia
+KEN|ETH|55|KEN|GBR|Afrika Timur Britania|Protektorat Britania|Kenya
+UGA|ETH|48|UGA|GBR|Uganda|Protektorat Britania
+COD|COD|100|COD|-|Negara Bebas Kongo|Kekuasaan pribadi Leopold II, terpisah dari Belgia
+COG|COD|23|COG GAB CAF TCD|FRA|Kongo Prancis|Kongo, Gabon dan daerah ekspansi Prancis|Afrika Tengah
+GNQ|COD|2|GNQ|ESP|Guinea Spanyol|Koloni Spanyol|Guinea Khatulistiwa
+AGO|AGO|36|AGO STP|PRT|Angola|Afrika Barat Portugis
+NAM|AGO|3|NAM|DEU|Afrika Barat Daya|Protektorat Jerman|Namibia
+TZA|TZA|85|TZA RWA BDI|DEU|Afrika Timur Jerman|Protektorat Jerman|Tanganyika
+MOZ|TZA|33|MOZ|PRT|Mozambik|Afrika Timur Portugis
+ZAN|TZA|2|ZAN|GBR|Zanzibar|Kesultanan dalam protektorat Britania
+MWI|TZA|20|MWI|GBR|Afrika Tengah Britania|Protektorat Britania|Nyasaland
+RHO|ZAF|36|ZMB ZWE|GBR|Rhodesia|Perusahaan Afrika Selatan Britania
+BWA|ZAF|3|BWA|GBR|Bechuanaland|Protektorat Britania|Botswana
+ZAF|ZAF|20|ZAF|GBR|Koloni Tanjung|Koloni Britania
+NAT|ZAF|12|NAT|GBR|Natal|Koloni Britania
+OFS|ZAF|4|OFS|-|Negara Bebas Oranje|Republik Boer, Perang Boer Kedua
+TRV|ZAF|24|TRV SWZ|-|Transvaal|Republik Afrika Selatan, Perang Boer Kedua
+LSO|ZAF|2|LSO|GBR|Basutoland|Protektorat Britania|Lesotho
+MDG|MDG|30|MDG COM|FRA|Madagaskar|Koloni Prancis
+MUS|MDG|1|MUS SYC|GBR|Mauritius|Koloni Britania
+TUR|TUR|1|TUR MKD ALB KOS|-|Kesultanan Utsmani|Anatolia dan Rumelia
+IRQ|IRQ|1|IRQ SYR LBN ISR PSX JOR|=TUR|Syam & Mesopotamia|Provinsi Arab Utsmani
+CYP|GRC|1|CYP CYN|GBR|Siprus|Administrasi Britania, kedaulatan Utsmani
+SAU|SAU|15|SAU|-|Jabal Syammar|Keamiran Rasyidi di Najd dan sekitarnya
+HEJ|SAU|15|HEJ QAT|=TUR|Hijaz & Al-Hasa|Kekuasaan Utsmani di Jazirah Arab
+ARE|SAU|8|ARE BHR|GBR|Pesisir Traktat|Syekh-syekh Teluk dalam perjanjian Britania
+KWT|SAU|3|KWT|GBR|Kuwait|Perjanjian Britania 1899, klaim Utsmani
+YEM|YEM|25|YEM|TUR|Yaman|Vilayet Utsmani dan perlawanan Zaidi
+ADN|YEM|8|ADN|GBR|Aden|Permukiman dan jaringan protektorat Britania
+OMN|YEM|5|OMN|-|Muskat dan Oman|Kesultanan Muskat dan Oman
+IRN|IRN|1|IRN|-|Persia|Dinasti Qajar
+KAZ|KAZ|1|KAZ KGZ TKM UZB TJK|=RUS|Turkestan & Stepa|Pemerintahan Rusia di Asia Tengah
+BUK|AFG|8|BUK|RUS|Bukhara|Keamiran dalam protektorat Rusia
+KHI|AFG|2|KHI|RUS|Khiva|Kekhanan dalam protektorat Rusia
+AFG|AFG|42|AFG|-|Afganistan|Keamiran dengan kebijakan luar negeri di bawah pengaruh Britania
+PAK|PAK|1|PAK|=IND|Punjab & Sind|India Britania dan negara kepangeranan di barat laut
+IND|IND|1|IND KAS|GBR|India Britania|Raj Britania dan negara kepangeranan|India
+BGD|BGD|160|BGD|=IND|Benggala|Kepresidenan Benggala di India Britania
+NPL|BGD|30|NPL|-|Nepal|Kerajaan Nepal
+BTN|BGD|1|BTN|-|Bhutan|Pemerintahan ganda Bhutan
+LKA|LKA|22|LKA|GBR|Ceylon|Koloni Britania
+CHN|CHN|1|CHN MNG|-|Kekaisaran Qing|Termasuk Mongolia dan Tibet dengan derajat otonomi berbeda
+HKG|TWN|7|HKG|GBR|Hong Kong|Koloni dan wilayah sewa Britania
+TWN|TWN|23|TWN|JPN|Taiwan|Koloni Jepang sejak 1895
+KOR|KOR|1|KOR PRK|-|Kekaisaran Korea|Kekaisaran Korea sejak 1897
+JPN|JPN|1|JPN|-|Kekaisaran Jepang|Kepulauan Jepang dan Kuril
+MMR|MMR|1|MMR|=IND|Burma|Provinsi India Britania
+THA|THA|1|THA|-|Siam|Kerajaan Siam
+VNM|VNM|1|VNM LAO KHM|FRA|Indochina Prancis|Federasi kolonial Prancis|Indochina
+MYS|MYS|24|MYS SGP IOA|GBR|Malaya|Negeri Selat dan kesultanan dalam pengaruh Britania
+SAR|MYS|3|SAR|GBR|Sarawak|Raj dalam protektorat Britania
+NBO|MYS|3|NBO|GBR|Borneo Utara|Perusahaan Borneo Utara Britania
+BRN|MYS|1|BRN|GBR|Brunei|Kesultanan dalam protektorat Britania
+PHL|PHL|110|PHL|USA|Filipina|Pendudukan Amerika Serikat, Perang Filipina–Amerika
+IDN|IDN|275|IDN|BNL|Hindia Belanda|Klaim Belanda dan kerajaan setempat|Indonesia
+ACE|IDN|5|ACE|-|Aceh|Kesultanan dalam perang dengan Belanda
+TLS|IDN|1|TLS|PRT|Timor Portugis|Koloni Portugal|Timor Timur
+PNG|PNG|5|PNG|GBR|Nugini Britania|Protektorat Britania di tenggara Nugini|Papua
+GNG|PNG|5|GNG FSM PLW MNP MHL NRU|DEU|Nugini Jerman|Kaiser-Wilhelmsland, Bismarck dan kepulauan Pasifik|Nugini Utara
+SLB|PNG|1|SLB|GBR|Kepulauan Solomon|Protektorat Britania
+AUS|AUS|8|AUS NFK|GBR|New South Wales|Satu dari enam koloni Britania di Australia|Australia
+WAA|AUS|3|WAA|=AUS|Australia Barat|Koloni Britania di Australia
+SAA|AUS|2|SAA|=AUS|Australia Selatan|Koloni Britania termasuk Teritori Utara
+VIC|AUS|6|VIC|=AUS|Victoria|Koloni Britania di Australia
+QLD|AUS|5|QLD|=AUS|Queensland|Koloni Britania di Australia
+TAS|AUS|1|TAS|=AUS|Tasmania|Koloni Britania di Australia
+NZL|NZL|5|NZL|GBR|Selandia Baru|Koloni Britania
+FJI|NZL|1|FJI|GBR|Fiji|Koloni Britania
+NCL|NZL|1|NCL PYF WLF|FRA|Kaledonia Baru|Koloni Prancis dan kepulauan Pasifik
+GUM|PHL|0.15|GUM|USA|Guam|Pemerintahan angkatan laut Amerika Serikat
+MLT|GRC|0.5|MLT|GBR|Malta|Koloni Britania
+MDV|LKA|0.5|MDV|GBR|Maladewa|Kesultanan dalam protektorat Britania
+MAC|TWN|0.7|MAC|PRT|Makau|Administrasi Portugal
+AND|ESP|0.1|AND|-|Andorra|Kepangeranan bersama
+CUW|CUB|0.3|CUW ABW SXM|BNL|Antillen Belanda|Koloni Belanda
+VIR|CUB|0.1|VIR|DNK|Hindia Barat Denmark|Koloni Denmark
+TON|NZL|0.1|TON|-|Tonga|Kerajaan Tonga

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/audio/sound_fx.dart';
 import '../../map/domain/map_event.dart';
+import '../../map/domain/atlas.dart';
 import '../../map/presentation/world_map_controller.dart';
 import '../../map/presentation/world_map_view.dart';
 import '../../tech_tree/presentation/tech_tree_controller.dart';
@@ -200,11 +201,12 @@ class MainGameScreen extends ConsumerWidget {
     if (ok == true && context.mounted) controller.selectOriginCountry(country.id);
   }
 
-  Future<void> _findOrigin(
+  Future<void> _findRegion(
     BuildContext context,
     GameState game,
     GameController controller,
   ) async {
+    final map = ProviderScope.containerOf(context,listen:false).read(worldMapControllerProvider);
     var search = '';
     final countries = game.countries.toList()..sort((a, b) => a.name.compareTo(b.name));
     final choice = await showDialog<Country>(
@@ -220,7 +222,7 @@ class MainGameScreen extends ConsumerWidget {
               builder: (context, refresh) {
                 final matches = countries.where(
                   (country) =>
-                      '${country.name} ${jurisdictions1900[country.id] ?? ""} ${historicNames[country.id] ?? ""}'
+                      '${country.name} ${country.id} ${atlas1900[country.id]?.freeName} ${atlas1900[country.id]?.name} ${game.world.jurisdiction(country,game.currentDate.year)} ${atlas1900[game.world.sovereign(country.id)]?.name}'
                           .toLowerCase()
                           .contains(search),
                 );
@@ -257,9 +259,7 @@ class MainGameScreen extends ConsumerWidget {
                               ListTile(
                                 title: Text(country.name),
                                 subtitle: Text(
-                                  jurisdictions1900[country.id] ??
-                                      historicNames[country.id] ??
-                                      country.nativeFamily.displayName,
+                                  game.world.jurisdiction(country,game.currentDate.year),
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () => Navigator.pop(context, country),
@@ -277,7 +277,12 @@ class MainGameScreen extends ConsumerWidget {
       ),
     );
     if (choice != null && context.mounted) {
-      await _confirmOrigin(context, game, controller, choice);
+      map.focus(choice);
+      if(game.status==GameStatus.selectingOrigin) {
+        await _confirmOrigin(context, game, controller, choice);
+      } else {
+        controller.selectCountryForInspection(choice.id);
+      }
     }
   }
 
@@ -337,6 +342,10 @@ class MainGameScreen extends ConsumerWidget {
                 Positioned.fill(
                   child: WorldMapView(
                     countries: gameState.countries,
+                    world: gameState.world, year: gameState.currentDate.year,
+                    onSearch: choosing ? null : () => _findRegion(context,gameState,controller),
+                    onClear: () => controller.selectCountryForInspection(null),
+                    onInspect: (country) => _openCountryDashboard(context,country),
                     playerFamily: gameState.playerFamily,
                     playerColor: gameState.playerColor,
                     writingScript: gameState.writingScript,
@@ -633,7 +642,7 @@ class MainGameScreen extends ConsumerWidget {
                     child: Center(
                       child: Frame(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                        onTap: () => _findOrigin(context, gameState, controller),
+                        onTap: () => _findRegion(context, gameState, controller),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1563,6 +1572,7 @@ class _LayerMenu extends StatelessWidget {
   const _LayerMenu({required this.mode, required this.accentColor, required this.onSelected});
 
   static const List<(MapColorMode, String, IconData)> _items = [
+    (MapColorMode.political, 'Politik', Icons.flag_rounded),
     (MapColorMode.hegemony, 'Sebaran', Icons.public_rounded),
     (MapColorMode.languageFamily, 'Rumpun', Icons.account_tree_rounded),
     (MapColorMode.regionalBloc, 'Blok', Icons.grid_view_rounded),

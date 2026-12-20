@@ -1,16 +1,95 @@
+import '../../map/domain/atlas.dart';
 import '../domain/country.dart';
 import '../domain/language_family.dart';
 
-final List<Country> initialCountries = [
+final List<Country> initialCountries = _buildCountries();
+
+List<Country> _buildCountries() {
+  // Split each legacy population pool exactly once. These are simulation
+  // weights inherited from the game, not census claims about 1900.
+  final result = <Country>[];
+  for (final entry in _profiles.entries) {
+    final p = entry.value;
+    final group = atlas1900.values.where((t) => t.profile == entry.key);
+    final total = group.fold<double>(0, (sum, t) => sum + t.weight);
+    var left = p.totalPopulation;
+    for (final t in group) {
+      final n = t == group.last
+          ? left
+          : (t.weight / total * p.totalPopulation).round();
+      left -= n;
+      result.add(
+        Country(
+          id: t.id,
+          name: t.name,
+          region: p.region,
+          rivalDominance:
+              const {
+                'USA': .92,
+                'GBR': .94,
+                'FRA': .88,
+                'RUS': .86,
+                'CHN': .92,
+              }[t.id] ??
+              .65,
+          nativeFamily: p.nativeFamily,
+          regionalBloc: p.regionalBloc,
+          totalPopulation: n,
+          neighbors: t.neighbors,
+          hasMajorAirport: p.hasMajorAirport,
+          hasMajorSeaport: p.hasMajorSeaport && !_inland.contains(t.id),
+          digitalIndex: p.digitalIndex,
+          economicPower: p.economicPower,
+          socialCohesion: p.socialCohesion,
+          linguisticPride: p.linguisticPride,
+          culturalOpenness: p.culturalOpenness,
+          labelCoord: t.anchor,
+          polygons: t.polygons,
+        ),
+      );
+    }
+  }
+  return result;
+}
+
+const _inland = {
+  'TRG',
+  'SUD',
+  'WAD',
+  'BIH',
+  'SAU',
+  'CHE',
+  'LUX',
+  'POL',
+  'SRB',
+  'BOL',
+  'PRY',
+  'UGA',
+  'ASH',
+  'SOK',
+  'NGN',
+  'RAB',
+  'MWI',
+  'RHO',
+  'BWA',
+  'OFS',
+  'TRV',
+  'LSO',
+  'KAZ',
+  'BUK',
+  'KHI',
+  'AFG',
+  'NPL',
+  'BTN',
+};
+
+const _profiles = {
   // ==================== AMERIKA UTARA & ARKTIK ====================
-  const Country(
-    id: 'GRL',
-    name: 'Greenland',
+  'GRL': (
     region: 'Arktik',
     nativeFamily: LanguageFamily.turkicUralic,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 60000,
-    neighbors: [],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.78,
@@ -18,22 +97,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.88,
     linguisticPride: 0.55,
     culturalOpenness: 0.72,
-    labelCoord: [72.0, -40.0],
-    polygons: [
-      [
-        [60.0, -44.0], [69.0, -54.0], [78.0, -70.0], [83.0, -35.0],
-        [76.0, -18.0], [68.0, -26.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'CAN',
-    name: 'Kanada',
+  'CAN': (
     region: 'Amerika Utara',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 40000000,
-    neighbors: ['USA'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.92,
@@ -41,24 +110,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.84,
     linguisticPride: 0.65,
     culturalOpenness: 0.82,
-    labelCoord: [57.0, -102.0],
-    polygons: [
-      [
-        [49.0, -124.0], [60.0, -141.0], [70.0, -141.0], [71.0, -125.0],
-        [74.0, -95.0], [68.0, -65.0], [52.0, -56.0], [45.0, -61.0],
-        [45.0, -67.0], [45.0, -75.0], [43.0, -79.0], [46.0, -84.0],
-        [49.0, -95.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'USA',
-    name: 'Amerika Serikat',
+  'USA': (
     region: 'Amerika Utara',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 336000000,
-    neighbors: ['CAN', 'MEX'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.95,
@@ -66,29 +123,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.72,
     linguisticPride: 0.88,
     culturalOpenness: 0.65,
-    rivalDominance: 0.92,
-    labelCoord: [39.0, -98.0],
-    polygons: [
-      [
-        [49.0, -124.0], [49.0, -95.0], [46.0, -84.0], [43.0, -79.0],
-        [45.0, -75.0], [45.0, -67.0], [41.5, -70.0], [35.5, -75.5],
-        [25.2, -80.3], [29.5, -85.0], [29.5, -94.0], [26.0, -97.2],
-        [31.5, -106.5], [32.5, -117.1], [40.0, -124.2],
-      ],
-      [
-        [60.0, -141.0], [70.0, -141.0], [71.2, -156.5], [65.5, -168.0],
-        [55.0, -163.0], [58.0, -152.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'MEX',
-    name: 'Meksiko',
+  'MEX': (
     region: 'Amerika Utara',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 129000000,
-    neighbors: ['USA', 'GTM'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.76,
@@ -96,23 +136,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.75,
     linguisticPride: 0.68,
     culturalOpenness: 0.78,
-    labelCoord: [23.5, -102.0],
-    polygons: [
-      [
-        [32.5, -117.1], [31.5, -106.5], [26.0, -97.2], [19.0, -96.0],
-        [21.5, -87.0], [18.0, -88.2], [14.5, -92.2], [16.5, -99.5],
-        [21.0, -105.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'GTM',
-    name: 'Guatemala & Kosta Rika',
+  'GTM': (
     region: 'Amerika Tengah',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 52000000,
-    neighbors: ['MEX', 'COL'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.68,
@@ -120,22 +149,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.70,
     linguisticPride: 0.58,
     culturalOpenness: 0.80,
-    labelCoord: [13.0, -86.0],
-    polygons: [
-      [
-        [18.0, -88.2], [15.5, -83.2], [8.5, -77.5], [7.5, -78.0],
-        [14.5, -92.2],
-      ]
-    ],
   ),
-  const Country(
-    id: 'CUB',
-    name: 'Kuba & Karibia',
+  'CUB': (
     region: 'Karibia',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 44000000,
-    neighbors: [],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.64,
@@ -143,26 +162,14 @@ final List<Country> initialCountries = [
     socialCohesion: 0.74,
     linguisticPride: 0.55,
     culturalOpenness: 0.84,
-    labelCoord: [21.5, -78.0],
-    polygons: [
-      [
-        [23.2, -84.5], [22.5, -77.0], [20.0, -74.2], [21.5, -82.0],
-      ],
-      [
-        [19.8, -73.0], [18.5, -68.4], [18.0, -72.0],
-      ]
-    ],
   ),
 
   // ==================== AMERIKA SELATAN ====================
-  const Country(
-    id: 'COL',
-    name: 'Kolombia',
+  'COL': (
     region: 'Amerika Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 52000000,
-    neighbors: ['GTM', 'VEN', 'BRA', 'PER'],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.74,
@@ -170,22 +177,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.72,
     linguisticPride: 0.60,
     culturalOpenness: 0.80,
-    labelCoord: [4.5, -73.5],
-    polygons: [
-      [
-        [8.5, -77.5], [12.0, -71.5], [7.0, -67.5], [1.5, -67.0],
-        [-2.0, -70.0], [-2.0, -79.5], [7.5, -78.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'VEN',
-    name: 'Venezuela',
+  'VEN': (
     region: 'Amerika Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 29000000,
-    neighbors: ['COL', 'BRA'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.66,
@@ -193,22 +190,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.68,
     linguisticPride: 0.60,
     culturalOpenness: 0.76,
-    labelCoord: [7.0, -64.5],
-    polygons: [
-      [
-        [12.0, -71.5], [10.5, -61.0], [6.0, -57.0], [1.5, -55.0],
-        [1.5, -67.0], [7.0, -67.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'BRA',
-    name: 'Brasil',
+  'BRA': (
     region: 'Amerika Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 216000000,
-    neighbors: ['COL', 'VEN', 'PER', 'ARG'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.82,
@@ -216,23 +203,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.76,
     linguisticPride: 0.64,
     culturalOpenness: 0.82,
-    labelCoord: [-11.0, -51.0],
-    polygons: [
-      [
-        [1.5, -67.0], [1.5, -55.0], [6.0, -57.0], [1.0, -50.0],
-        [-5.8, -35.2], [-13.0, -38.5], [-23.0, -43.2], [-33.0, -53.0],
-        [-25.5, -57.5], [-18.0, -58.0], [-10.0, -68.0], [-2.0, -70.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'PER',
-    name: 'Peru & Bolivia',
+  'PER': (
     region: 'Amerika Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 47000000,
-    neighbors: ['COL', 'BRA', 'CHL', 'ARG'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.68,
@@ -240,23 +216,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.72,
     linguisticPride: 0.58,
     culturalOpenness: 0.76,
-    labelCoord: [-13.5, -71.5],
-    polygons: [
-      [
-        [-2.0, -79.5], [-2.0, -70.0], [-10.0, -68.0], [-18.0, -58.0],
-        [-22.0, -62.5], [-22.0, -68.0], [-18.2, -70.5], [-12.0, -77.2],
-        [-5.0, -81.2],
-      ]
-    ],
   ),
-  const Country(
-    id: 'CHL',
-    name: 'Chili',
+  'CHL': (
     region: 'Amerika Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 20000000,
-    neighbors: ['PER', 'ARG'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.86,
@@ -264,22 +229,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.64,
     culturalOpenness: 0.78,
-    labelCoord: [-35.5, -71.5],
-    polygons: [
-      [
-        [-18.2, -70.5], [-22.0, -68.0], [-34.0, -69.5], [-52.0, -69.5],
-        [-55.0, -68.0], [-48.0, -75.0], [-33.0, -71.8],
-      ]
-    ],
   ),
-  const Country(
-    id: 'ARG',
-    name: 'Argentina & Uruguay',
+  'ARG': (
     region: 'Amerika Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 50000000,
-    neighbors: ['PER', 'BRA', 'CHL'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.84,
@@ -287,24 +242,14 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.68,
     culturalOpenness: 0.76,
-    labelCoord: [-34.0, -63.0],
-    polygons: [
-      [
-        [-22.0, -68.0], [-22.0, -62.5], [-18.0, -58.0], [-25.5, -57.5],
-        [-33.0, -53.0], [-38.5, -57.5], [-52.0, -69.5], [-34.0, -69.5],
-      ]
-    ],
   ),
 
   // ==================== EROPA ====================
-  const Country(
-    id: 'GBR',
-    name: 'Britania Raya & Irlandia',
+  'GBR': (
     region: 'Eropa Barat',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 73000000,
-    neighbors: ['FRA'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.95,
@@ -312,26 +257,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.82,
     linguisticPride: 0.90,
     culturalOpenness: 0.68,
-    rivalDominance: 0.94,
-    labelCoord: [54.0, -2.5],
-    polygons: [
-      [
-        [50.2, -5.2], [54.0, -3.2], [58.6, -3.2], [57.5, -1.8],
-        [52.8, 1.7], [51.0, 1.3],
-      ],
-      [
-        [51.5, -9.8], [55.2, -7.5], [54.5, -5.5], [52.2, -6.4],
-      ]
-    ],
   ),
-  const Country(
-    id: 'PRT',
-    name: 'Portugal',
+  'PRT': (
     region: 'Eropa Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 10500000,
-    neighbors: ['ESP'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.86,
@@ -339,21 +270,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.84,
     linguisticPride: 0.72,
     culturalOpenness: 0.78,
-    labelCoord: [39.5, -8.2],
-    polygons: [
-      [
-        [37.0, -9.0], [42.0, -8.8], [42.0, -6.5], [37.0, -7.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'ESP',
-    name: 'Spanyol',
+  'ESP': (
     region: 'Eropa Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 48500000,
-    neighbors: ['PRT', 'FRA'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.88,
@@ -361,22 +283,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.78,
     culturalOpenness: 0.72,
-    labelCoord: [40.2, -3.5],
-    polygons: [
-      [
-        [37.0, -7.0], [42.0, -6.5], [42.0, -8.8], [43.5, -8.5],
-        [43.4, -1.8], [42.4, 3.2], [38.8, 0.1], [36.0, -5.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'FRA',
-    name: 'Prancis',
+  'FRA': (
     region: 'Eropa Barat',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.francophone,
     totalPopulation: 68000000,
-    neighbors: ['GBR', 'BNL', 'ESP', 'DEU', 'ITA'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.92,
@@ -384,23 +296,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.92,
     culturalOpenness: 0.56,
-    rivalDominance: 0.88,
-    labelCoord: [46.8, 2.5],
-    polygons: [
-      [
-        [43.4, -1.8], [48.5, -4.5], [50.8, 2.0], [49.5, 6.0],
-        [49.0, 8.0], [46.0, 7.0], [43.7, 7.4], [42.4, 3.2],
-      ]
-    ],
   ),
-  const Country(
-    id: 'BNL',
-    name: 'Belanda & Belgia',
+  'BNL': (
     region: 'Eropa Barat',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 30000000,
-    neighbors: ['FRA', 'DEU'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.96,
@@ -408,21 +309,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.86,
     linguisticPride: 0.58,
     culturalOpenness: 0.90,
-    labelCoord: [51.8, 4.8],
-    polygons: [
-      [
-        [50.8, 2.0], [53.5, 5.0], [53.5, 7.2], [49.5, 6.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'DEU',
-    name: 'Jerman, Swiss & Austria',
+  'DEU': (
     region: 'Eropa Tengah',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 103000000,
-    neighbors: ['FRA', 'BNL', 'ITA', 'POL', 'NOR'],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.93,
@@ -430,22 +322,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.86,
     linguisticPride: 0.76,
     culturalOpenness: 0.72,
-    labelCoord: [50.5, 10.5],
-    polygons: [
-      [
-        [49.5, 6.0], [53.5, 7.2], [54.8, 9.5], [54.4, 14.5],
-        [50.0, 15.0], [48.0, 17.0], [46.5, 13.8], [46.0, 7.0], [49.0, 8.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'ITA',
-    name: 'Italia',
+  'ITA': (
     region: 'Eropa Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 59000000,
-    neighbors: ['FRA', 'DEU', 'ROU'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.86,
@@ -453,25 +335,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.78,
     culturalOpenness: 0.68,
-    labelCoord: [42.8, 12.5],
-    polygons: [
-      [
-        [43.7, 7.4], [46.0, 7.0], [46.5, 13.8], [40.2, 18.5],
-        [38.0, 15.6], [41.5, 12.5],
-      ],
-      [
-        [38.2, 12.5], [38.2, 15.5], [36.7, 15.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'POL',
-    name: 'Polandia & Baltik',
+  'POL': (
     region: 'Eropa Tengah',
     nativeFamily: LanguageFamily.indoEuroSlavic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 48000000,
-    neighbors: ['DEU', 'FIN', 'UKR', 'ROU', 'RUS'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.87,
@@ -479,22 +348,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.84,
     linguisticPride: 0.74,
     culturalOpenness: 0.70,
-    labelCoord: [52.5, 20.0],
-    polygons: [
-      [
-        [54.4, 14.5], [57.5, 22.0], [59.5, 25.0], [56.0, 28.0],
-        [52.0, 23.8], [49.0, 22.5], [48.0, 17.0], [50.0, 15.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'ROU',
-    name: 'Rumania, Hungaria & Balkan',
+  'ROU': (
     region: 'Eropa Timur',
     nativeFamily: LanguageFamily.indoEuroSlavic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 45000000,
-    neighbors: ['POL', 'UKR', 'GRC', 'ITA', 'TUR'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.83,
@@ -502,22 +361,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.70,
     culturalOpenness: 0.72,
-    labelCoord: [45.0, 22.5],
-    polygons: [
-      [
-        [46.5, 13.8], [48.0, 17.0], [49.0, 22.5], [48.2, 28.5],
-        [44.0, 29.0], [41.5, 26.2], [41.5, 20.0], [42.5, 18.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'GRC',
-    name: 'Yunani',
+  'GRC': (
     region: 'Eropa Selatan',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 10500000,
-    neighbors: ['ROU', 'TUR'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.80,
@@ -525,21 +374,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.80,
     culturalOpenness: 0.70,
-    labelCoord: [39.0, 22.0],
-    polygons: [
-      [
-        [41.5, 20.0], [41.5, 26.2], [38.0, 24.0], [36.5, 22.0], [39.5, 20.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'UKR',
-    name: 'Ukraina & Belarus',
+  'UKR': (
     region: 'Eropa Timur',
     nativeFamily: LanguageFamily.indoEuroSlavic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 47000000,
-    neighbors: ['POL', 'ROU', 'RUS'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.82,
@@ -547,22 +387,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.82,
     linguisticPride: 0.78,
     culturalOpenness: 0.68,
-    labelCoord: [50.0, 31.0],
-    polygons: [
-      [
-        [56.0, 28.0], [54.0, 32.0], [50.5, 38.0], [46.5, 37.5],
-        [45.5, 30.0], [48.2, 28.5], [49.0, 22.5], [52.0, 23.8],
-      ]
-    ],
   ),
-  const Country(
-    id: 'NOR',
-    name: 'Swedia & Norwegia',
+  'NOR': (
     region: 'Eropa Utara',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 22000000,
-    neighbors: ['DEU', 'FIN'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.97,
@@ -570,22 +400,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.92,
     linguisticPride: 0.50,
     culturalOpenness: 0.92,
-    labelCoord: [63.0, 14.0],
-    polygons: [
-      [
-        [58.0, 6.5], [63.0, 6.0], [71.0, 24.0], [69.0, 24.0],
-        [66.0, 24.0], [56.0, 16.0], [55.5, 13.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'FIN',
-    name: 'Finlandia',
+  'FIN': (
     region: 'Eropa Utara',
     nativeFamily: LanguageFamily.turkicUralic,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 5600000,
-    neighbors: ['NOR', 'RUS', 'POL'], // Ditambahkan POL agar simetris
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.97,
@@ -593,21 +413,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.93,
     linguisticPride: 0.62,
     culturalOpenness: 0.88,
-    labelCoord: [64.0, 26.5],
-    polygons: [
-      [
-        [66.0, 24.0], [69.0, 24.0], [70.0, 29.0], [60.5, 29.0], [60.5, 21.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'RUS',
-    name: 'Rusia',
+  'RUS': (
     region: 'Eurasia',
     nativeFamily: LanguageFamily.indoEuroSlavic,
     regionalBloc: LinguaFrancaBloc.russophone,
     totalPopulation: 145000000,
-    neighbors: ['FIN', 'POL', 'UKR', 'TUR', 'KAZ', 'CHN'],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.84,
@@ -615,29 +426,14 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.85,
     culturalOpenness: 0.46,
-    rivalDominance: 0.86,
-    labelCoord: [61.5, 88.0],
-    polygons: [
-      [
-        [60.5, 29.0], [70.0, 29.0], [69.0, 55.0], [75.0, 90.0],
-        [71.0, 140.0], [66.5, 178.0], [60.0, 162.0], [52.0, 140.0],
-        [43.0, 132.0], [48.5, 134.0], [53.0, 121.0], [50.0, 119.0],
-        [51.5, 100.0], [49.0, 87.0], [51.0, 80.0], [54.5, 60.0],
-        [51.0, 48.0], [42.5, 47.5], [43.0, 40.0], [46.5, 37.5],
-        [50.5, 38.0], [54.0, 32.0], [56.0, 28.0],
-      ]
-    ],
   ),
 
   // ==================== AFRIKA & TIMUR TENGAH ====================
-  const Country(
-    id: 'MAR',
-    name: 'Maroko',
+  'MAR': (
     region: 'Afrika Utara',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.arabophone,
     totalPopulation: 38000000,
-    neighbors: ['DZA', 'SEN'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.74,
@@ -645,21 +441,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.70,
     culturalOpenness: 0.68,
-    labelCoord: [30.5, -8.0],
-    polygons: [
-      [
-        [35.8, -5.8], [35.0, -2.0], [28.0, -8.5], [21.0, -17.0], [28.0, -13.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'DZA',
-    name: 'Aljazair & Tunisia',
+  'DZA': (
     region: 'Afrika Utara',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.francophone,
     totalPopulation: 58000000,
-    neighbors: ['MAR', 'EGY', 'NGA', 'SEN'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.72,
@@ -667,22 +454,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.76,
     linguisticPride: 0.72,
     culturalOpenness: 0.62,
-    labelCoord: [28.0, 3.5],
-    polygons: [
-      [
-        [35.0, -2.0], [37.0, 10.8], [32.5, 11.5], [23.5, 12.0],
-        [19.0, 4.0], [21.0, -17.0], [28.0, -8.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'EGY',
-    name: 'Mesir & Libya',
+  'EGY': (
     region: 'Afrika Utara',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.arabophone,
     totalPopulation: 120000000,
-    neighbors: ['DZA', 'SAU', 'SDN', 'IRQ'], // Ditambahkan IRQ agar simetris
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.75,
@@ -690,21 +467,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.76,
     culturalOpenness: 0.62,
-    labelCoord: [27.0, 24.5],
-    polygons: [
-      [
-        [32.5, 11.5], [31.5, 34.5], [22.0, 36.5], [22.0, 20.0], [23.5, 12.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'SDN',
-    name: 'Sudan & Chad',
+  'SDN': (
     region: 'Afrika Utara',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.arabophone,
     totalPopulation: 68000000,
-    neighbors: ['EGY', 'ETH', 'COD', 'NGA'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.54,
@@ -712,22 +480,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.64,
     linguisticPride: 0.68,
     culturalOpenness: 0.60,
-    labelCoord: [15.0, 24.0],
-    polygons: [
-      [
-        [23.5, 12.0], [22.0, 20.0], [22.0, 36.5], [15.0, 38.5],
-        [4.5, 34.0], [5.0, 15.0], [14.0, 14.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'SEN',
-    name: 'Senegal, Pantai Gading & Mali',
+  'SEN': (
     region: 'Afrika Barat',
     nativeFamily: LanguageFamily.nigerCongo,
     regionalBloc: LinguaFrancaBloc.francophone,
     totalPopulation: 145000000,
-    neighbors: ['MAR', 'DZA', 'NGA'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.62,
@@ -735,21 +493,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.70,
     linguisticPride: 0.48,
     culturalOpenness: 0.82,
-    labelCoord: [13.5, -8.0],
-    polygons: [
-      [
-        [21.0, -17.0], [19.0, 4.0], [5.0, 2.0], [4.5, -8.0], [14.5, -17.4],
-      ]
-    ],
   ),
-  const Country(
-    id: 'NGA',
-    name: 'Nigeria & Afrika Barat Tengah',
+  'NGA': (
     region: 'Afrika Barat',
     nativeFamily: LanguageFamily.nigerCongo,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 285000000,
-    neighbors: ['SEN', 'DZA', 'SDN', 'COD'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.68,
@@ -757,22 +506,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.66,
     linguisticPride: 0.45,
     culturalOpenness: 0.86,
-    labelCoord: [10.0, 8.5],
-    polygons: [
-      [
-        [19.0, 4.0], [23.5, 12.0], [14.0, 14.0], [5.0, 15.0],
-        [4.0, 9.5], [5.0, 2.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'ETH',
-    name: 'Etiopia, Somalia & Kenya',
+  'ETH': (
     region: 'Afrika Timur',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 210000000,
-    neighbors: ['SDN', 'COD', 'TZA'],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.62,
@@ -780,22 +519,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.70,
     linguisticPride: 0.58,
     culturalOpenness: 0.76,
-    labelCoord: [5.5, 41.5],
-    polygons: [
-      [
-        [15.0, 38.5], [11.8, 51.2], [2.0, 45.5], [-4.5, 39.5],
-        [-4.0, 30.0], [4.5, 34.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'COD',
-    name: 'Kongo & Cekungan Afrika Tengah',
+  'COD': (
     region: 'Afrika Tengah',
     nativeFamily: LanguageFamily.nigerCongo,
     regionalBloc: LinguaFrancaBloc.francophone,
     totalPopulation: 165000000,
-    neighbors: ['NGA', 'SDN', 'ETH', 'AGO', 'TZA'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.52,
@@ -803,22 +532,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.62,
     linguisticPride: 0.48,
     culturalOpenness: 0.78,
-    labelCoord: [-2.0, 22.0],
-    polygons: [
-      [
-        [4.0, 9.5], [5.0, 15.0], [4.5, 34.0], [-4.0, 30.0],
-        [-11.0, 28.0], [-11.0, 13.5], [-2.0, 9.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'AGO',
-    name: 'Angola & Namibia',
+  'AGO': (
     region: 'Afrika Barat Daya',
     nativeFamily: LanguageFamily.nigerCongo,
     regionalBloc: LinguaFrancaBloc.hispanophone,
     totalPopulation: 42000000,
-    neighbors: ['COD', 'ZAF', 'TZA'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.60,
@@ -826,21 +545,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.72,
     linguisticPride: 0.50,
     culturalOpenness: 0.78,
-    labelCoord: [-16.5, 17.5],
-    polygons: [
-      [
-        [-11.0, 13.5], [-11.0, 28.0], [-22.0, 25.0], [-28.5, 16.5], [-18.0, 12.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'TZA',
-    name: 'Tanzania & Mozambik',
+  'TZA': (
     region: 'Afrika Tenggara',
     nativeFamily: LanguageFamily.nigerCongo,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 135000000,
-    neighbors: ['ETH', 'COD', 'AGO', 'ZAF'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.60,
@@ -848,22 +558,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.74,
     linguisticPride: 0.54,
     culturalOpenness: 0.80,
-    labelCoord: [-12.0, 35.0],
-    polygons: [
-      [
-        [-4.0, 30.0], [-4.5, 39.5], [-11.0, 40.5], [-24.0, 35.5],
-        [-22.0, 25.0], [-11.0, 28.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'ZAF',
-    name: 'Afrika Selatan',
+  'ZAF': (
     region: 'Afrika Selatan',
     nativeFamily: LanguageFamily.nigerCongo,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 72000000,
-    neighbors: ['AGO', 'TZA'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.78,
@@ -871,21 +571,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.70,
     linguisticPride: 0.52,
     culturalOpenness: 0.82,
-    labelCoord: [-28.5, 24.5],
-    polygons: [
-      [
-        [-28.5, 16.5], [-22.0, 25.0], [-24.0, 35.5], [-34.2, 25.5], [-34.8, 18.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'MDG',
-    name: 'Madagaskar',
+  'MDG': (
     region: 'Samudra Hindia',
     nativeFamily: LanguageFamily.austronesian,
     regionalBloc: LinguaFrancaBloc.francophone,
     totalPopulation: 31000000,
-    neighbors: [],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.55,
@@ -893,22 +584,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.76,
     linguisticPride: 0.42,
     culturalOpenness: 0.82,
-    labelCoord: [-19.5, 46.8],
-    polygons: [
-      [
-        [-12.0, 49.3], [-15.5, 50.2], [-25.0, 47.0], [-25.5, 45.0],
-        [-20.0, 44.2], [-15.0, 46.3],
-      ]
-    ],
   ),
-  const Country(
-    id: 'TUR',
-    name: 'Turki & Kaukasus',
+  'TUR': (
     region: 'Timur Tengah',
     nativeFamily: LanguageFamily.turkicUralic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 102000000,
-    neighbors: ['GRC', 'ROU', 'RUS', 'IRN', 'IRQ'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.82,
@@ -916,22 +597,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.78,
     culturalOpenness: 0.65,
-    labelCoord: [39.2, 35.0],
-    polygons: [
-      [
-        [41.5, 26.2], [43.0, 40.0], [42.5, 47.5], [38.5, 48.0],
-        [37.0, 43.5], [36.5, 36.0], [37.0, 27.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'IRQ',
-    name: 'Irak & Suriah',
+  'IRQ': (
     region: 'Timur Tengah',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.arabophone,
     totalPopulation: 68000000,
-    neighbors: ['TUR', 'SAU', 'IRN', 'EGY'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.68,
@@ -939,21 +610,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.68,
     linguisticPride: 0.78,
     culturalOpenness: 0.56,
-    labelCoord: [33.5, 41.5],
-    polygons: [
-      [
-        [36.5, 36.0], [37.0, 43.5], [30.0, 48.0], [31.5, 34.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'SAU',
-    name: 'Arab Saudi & UEA',
+  'SAU': (
     region: 'Timur Tengah',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.arabophone,
     totalPopulation: 85000000,
-    neighbors: ['EGY', 'IRQ', 'YEM'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.92,
@@ -961,22 +623,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.84,
     linguisticPride: 0.86,
     culturalOpenness: 0.58,
-    labelCoord: [24.5, 44.5],
-    polygons: [
-      [
-        [31.5, 34.5], [30.0, 48.0], [25.0, 55.5], [20.0, 55.0],
-        [18.0, 42.5], [28.0, 34.8],
-      ]
-    ],
   ),
-  const Country(
-    id: 'YEM',
-    name: 'Yaman & Oman',
+  'YEM': (
     region: 'Timur Tengah',
     nativeFamily: LanguageFamily.afroasiatic,
     regionalBloc: LinguaFrancaBloc.arabophone,
     totalPopulation: 40000000,
-    neighbors: ['SAU'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.62,
@@ -984,21 +636,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.68,
     linguisticPride: 0.78,
     culturalOpenness: 0.58,
-    labelCoord: [17.0, 51.0],
-    polygons: [
-      [
-        [18.0, 42.5], [20.0, 55.0], [22.5, 59.8], [16.5, 53.0], [12.8, 43.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'IRN',
-    name: 'Iran',
+  'IRN': (
     region: 'Asia Barat',
     nativeFamily: LanguageFamily.indoEuroIranian,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 90000000,
-    neighbors: ['TUR', 'IRQ', 'AFG', 'PAK'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.75,
@@ -1006,24 +649,14 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.82,
     culturalOpenness: 0.50,
-    labelCoord: [32.5, 53.5],
-    polygons: [
-      [
-        [37.0, 43.5], [38.5, 48.0], [38.0, 58.0], [33.0, 61.5],
-        [25.2, 61.5], [27.0, 56.2], [30.0, 48.0],
-      ]
-    ],
   ),
 
   // ==================== ASIA TENGAH, SELATAN & TIMUR ====================
-  const Country(
-    id: 'KAZ',
-    name: 'Kazakhstan',
+  'KAZ': (
     region: 'Asia Tengah',
     nativeFamily: LanguageFamily.turkicUralic,
     regionalBloc: LinguaFrancaBloc.russophone,
     totalPopulation: 32000000,
-    neighbors: ['RUS', 'AFG', 'CHN'],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.78,
@@ -1031,22 +664,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.65,
     culturalOpenness: 0.64,
-    labelCoord: [47.5, 67.0],
-    polygons: [
-      [
-        [51.0, 48.0], [54.5, 60.0], [51.0, 80.0], [49.0, 87.0],
-        [43.0, 80.0], [43.0, 54.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'AFG',
-    name: 'Uzbekistan & Afghanistan',
+  'AFG': (
     region: 'Asia Tengah',
     nativeFamily: LanguageFamily.turkicUralic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 95000000,
-    neighbors: ['KAZ', 'IRN', 'PAK', 'CHN'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.62,
@@ -1054,21 +677,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.70,
     linguisticPride: 0.72,
     culturalOpenness: 0.58,
-    labelCoord: [38.5, 66.0],
-    polygons: [
-      [
-        [43.0, 54.0], [43.0, 80.0], [36.5, 75.0], [33.0, 61.5], [38.0, 58.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'PAK',
-    name: 'Pakistan',
+  'PAK': (
     region: 'Asia Selatan',
     nativeFamily: LanguageFamily.indoEuroIranian,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 242000000,
-    neighbors: ['IRN', 'AFG', 'IND', 'CHN'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.65,
@@ -1076,21 +690,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.70,
     linguisticPride: 0.66,
     culturalOpenness: 0.68,
-    labelCoord: [29.5, 68.5],
-    polygons: [
-      [
-        [33.0, 61.5], [36.5, 75.0], [29.5, 73.5], [24.0, 68.5], [25.2, 61.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'IND',
-    name: 'India',
+  'IND': (
     region: 'Asia Selatan',
     nativeFamily: LanguageFamily.indoEuroIranian,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 1435000000,
-    neighbors: ['PAK', 'CHN', 'BGD'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.76,
@@ -1098,22 +703,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.72,
     linguisticPride: 0.64,
     culturalOpenness: 0.78,
-    labelCoord: [21.5, 78.5],
-    polygons: [
-      [
-        [36.5, 75.0], [30.0, 81.0], [27.5, 88.0], [21.5, 88.0],
-        [16.5, 82.2], [8.1, 77.5], [19.0, 72.8], [24.0, 68.5], [29.5, 73.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'BGD',
-    name: 'Bangladesh & Nepal',
+  'BGD': (
     region: 'Asia Selatan',
     nativeFamily: LanguageFamily.indoEuroIranian,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 205000000,
-    neighbors: ['IND', 'MMR', 'CHN'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.68,
@@ -1121,21 +716,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.76,
     linguisticPride: 0.66,
     culturalOpenness: 0.74,
-    labelCoord: [24.5, 90.0],
-    polygons: [
-      [
-        [27.5, 88.0], [27.5, 95.0], [21.5, 92.5], [21.5, 88.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'LKA',
-    name: 'Sri Lanka',
+  'LKA': (
     region: 'Asia Selatan',
     nativeFamily: LanguageFamily.dravidianConlang,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 23000000,
-    neighbors: [],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.72,
@@ -1143,21 +729,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.76,
     linguisticPride: 0.58,
     culturalOpenness: 0.80,
-    labelCoord: [7.5, 80.8],
-    polygons: [
-      [
-        [9.8, 80.0], [7.5, 81.8], [6.0, 80.5], [8.0, 79.8],
-      ]
-    ],
   ),
-  const Country(
-    id: 'CHN',
-    name: 'Tiongkok',
+  'CHN': (
     region: 'Asia Timur',
     nativeFamily: LanguageFamily.sinoTibetan,
     regionalBloc: LinguaFrancaBloc.sinophone,
     totalPopulation: 1412000000,
-    neighbors: ['RUS', 'KAZ', 'AFG', 'PAK', 'IND', 'BGD', 'MMR', 'VNM', 'KOR'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.90,
@@ -1165,25 +742,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.86,
     linguisticPride: 0.90,
     culturalOpenness: 0.42,
-    rivalDominance: 0.92,
-    labelCoord: [35.5, 104.0],
-    polygons: [
-      [
-        [49.0, 87.0], [51.5, 100.0], [50.0, 119.0], [53.0, 121.0],
-        [48.5, 134.0], [42.2, 130.0], [39.8, 124.2], [38.8, 117.8],
-        [31.2, 121.8], [24.5, 118.2], [21.5, 108.0], [22.5, 100.0],
-        [27.5, 95.0], [27.5, 88.0], [30.0, 81.0], [36.5, 75.0], [43.0, 80.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'TWN',
-    name: 'Taiwan',
+  'TWN': (
     region: 'Asia Timur',
     nativeFamily: LanguageFamily.sinoTibetan,
     regionalBloc: LinguaFrancaBloc.sinophone,
     totalPopulation: 24000000,
-    neighbors: [],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.94,
@@ -1191,21 +755,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.85,
     linguisticPride: 0.62,
     culturalOpenness: 0.84,
-    labelCoord: [23.7, 121.0],
-    polygons: [
-      [
-        [25.3, 121.5], [24.5, 121.9], [21.9, 120.8], [23.5, 120.1],
-      ]
-    ],
   ),
-  const Country(
-    id: 'KOR',
-    name: 'Semenanjung Korea',
+  'KOR': (
     region: 'Asia Timur',
     nativeFamily: LanguageFamily.japonicKoreanic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 77000000,
-    neighbors: ['CHN'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.96,
@@ -1213,21 +768,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.88,
     linguisticPride: 0.78,
     culturalOpenness: 0.74,
-    labelCoord: [37.5, 127.5],
-    polygons: [
-      [
-        [39.8, 124.2], [42.2, 130.0], [35.1, 129.1], [34.4, 126.2],
-      ]
-    ],
   ),
-  const Country(
-    id: 'JPN',
-    name: 'Jepang',
+  'JPN': (
     region: 'Asia Timur',
     nativeFamily: LanguageFamily.japonicKoreanic,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 124000000,
-    neighbors: [],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.94,
@@ -1235,30 +781,14 @@ final List<Country> initialCountries = [
     socialCohesion: 0.92,
     linguisticPride: 0.84,
     culturalOpenness: 0.60,
-    labelCoord: [36.5, 138.5],
-    polygons: [
-      [
-        [45.5, 141.9], [44.0, 145.2], [42.0, 143.2], [41.5, 140.2],
-      ],
-      [
-        [41.2, 140.8], [39.5, 142.0], [35.6, 140.8], [34.6, 135.5],
-        [34.0, 131.0], [37.5, 137.2],
-      ],
-      [
-        [33.9, 130.9], [33.5, 134.5], [31.2, 130.6], [32.8, 129.8],
-      ]
-    ],
   ),
 
   // ==================== ASIA TENGGARA & OSEANIA ====================
-  const Country(
-    id: 'MMR',
-    name: 'Myanmar',
+  'MMR': (
     region: 'Asia Tenggara',
     nativeFamily: LanguageFamily.sinoTibetan,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 55000000,
-    neighbors: ['BGD', 'CHN', 'THA'],
     hasMajorAirport: false,
     hasMajorSeaport: false,
     digitalIndex: 0.60,
@@ -1266,21 +796,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.66,
     linguisticPride: 0.64,
     culturalOpenness: 0.70,
-    labelCoord: [20.5, 96.5],
-    polygons: [
-      [
-        [27.5, 95.0], [22.5, 100.0], [15.5, 98.5], [16.5, 94.2], [21.5, 92.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'THA',
-    name: 'Thailand',
+  'THA': (
     region: 'Asia Tenggara',
     nativeFamily: LanguageFamily.kraDaiAustro,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 72000000,
-    neighbors: ['MMR', 'VNM', 'MYS'],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.84,
@@ -1288,22 +809,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.62,
     culturalOpenness: 0.82,
-    labelCoord: [15.0, 101.0],
-    polygons: [
-      [
-        [22.5, 100.0], [18.0, 104.0], [13.5, 102.8], [12.5, 100.2],
-        [6.5, 100.2], [8.0, 98.3], [15.5, 98.5],
-      ]
-    ],
   ),
-  const Country(
-    id: 'VNM',
-    name: 'Vietnam, Kamboja & Laos',
+  'VNM': (
     region: 'Asia Tenggara',
     nativeFamily: LanguageFamily.kraDaiAustro,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 124000000,
-    neighbors: ['CHN', 'THA'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.78,
@@ -1311,22 +822,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.80,
     linguisticPride: 0.64,
     culturalOpenness: 0.76,
-    labelCoord: [14.5, 106.5],
-    polygons: [
-      [
-        [22.5, 100.0], [21.5, 108.0], [16.0, 108.2], [11.8, 109.2],
-        [8.6, 104.8], [10.5, 103.5], [13.5, 102.8], [18.0, 104.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'MYS',
-    name: 'Malaysia, Singapura & Brunei',
+  'MYS': (
     region: 'Asia Tenggara',
     nativeFamily: LanguageFamily.austronesian,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 42000000,
-    neighbors: ['THA', 'IDN'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.88,
@@ -1334,24 +835,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.82,
     linguisticPride: 0.42,
     culturalOpenness: 0.88,
-    labelCoord: [3.8, 102.2],
-    polygons: [
-      [
-        [6.5, 100.2], [6.2, 102.2], [1.3, 104.2], [1.2, 103.6], [3.2, 101.3],
-      ],
-      [
-        [1.8, 109.6], [4.9, 115.0], [7.0, 116.8], [4.2, 117.8], [1.0, 110.2],
-      ]
-    ],
   ),
-  const Country(
-    id: 'PHL',
-    name: 'Filipina',
+  'PHL': (
     region: 'Asia Tenggara',
     nativeFamily: LanguageFamily.austronesian,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 117000000,
-    neighbors: [],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.82,
@@ -1359,24 +848,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.78,
     linguisticPride: 0.38,
     culturalOpenness: 0.88,
-    labelCoord: [12.5, 122.2],
-    polygons: [
-      [
-        [18.5, 120.6], [18.2, 122.2], [14.0, 124.2], [12.8, 124.0], [14.5, 120.2],
-      ],
-      [
-        [11.5, 122.0], [11.2, 125.0], [6.2, 126.2], [5.6, 125.2], [7.0, 122.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'IDN',
-    name: 'Indonesia',
+  'IDN': (
     region: 'Asia Tenggara',
     nativeFamily: LanguageFamily.austronesian,
     regionalBloc: LinguaFrancaBloc.indigenous,
     totalPopulation: 280000000,
-    neighbors: ['MYS', 'PNG'],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.80,
@@ -1384,38 +861,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.84,
     linguisticPride: 0.38,
     culturalOpenness: 0.86,
-    labelCoord: [-2.5, 118.0],
-    polygons: [
-      [
-        [5.8, 95.3], [4.0, 98.5], [1.2, 102.5], [-2.8, 106.0],
-        [-5.9, 105.8], [-5.2, 103.8], [-0.9, 100.3], [3.5, 96.0],
-      ],
-      [
-        [-6.0, 105.8], [-6.8, 110.5], [-7.2, 112.8], [-8.4, 115.5],
-        [-8.6, 124.5], [-9.8, 124.0], [-8.8, 116.0], [-7.8, 108.5],
-        [-6.8, 105.5],
-      ],
-      [
-        [1.0, 110.2], [4.2, 117.8], [1.0, 118.8], [-3.5, 116.2],
-        [-3.5, 111.5], [-1.5, 109.2],
-      ],
-      [
-        [1.5, 120.8], [1.6, 125.1], [0.5, 124.0], [-1.5, 123.2],
-        [-5.5, 122.8], [-5.6, 119.4], [-1.2, 119.0],
-      ],
-      [
-        [-0.8, 131.2], [-2.5, 141.0], [-8.4, 141.0], [-4.5, 135.0], [-2.5, 132.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'PNG',
-    name: 'Papua Nugini',
+  'PNG': (
     region: 'Oseania',
     nativeFamily: LanguageFamily.austronesian,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 14000000,
-    neighbors: ['IDN'],
     hasMajorAirport: false,
     hasMajorSeaport: true,
     digitalIndex: 0.50,
@@ -1423,22 +874,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.62,
     linguisticPride: 0.40,
     culturalOpenness: 0.84,
-    labelCoord: [-6.0, 145.5],
-    polygons: [
-      [
-        [-2.5, 141.0], [-5.0, 145.8], [-6.5, 147.8], [-10.2, 150.5],
-        [-9.0, 143.0], [-8.4, 141.0],
-      ]
-    ],
   ),
-  const Country(
-    id: 'AUS',
-    name: 'Australia',
+  'AUS': (
     region: 'Oseania',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 26800000,
-    neighbors: [],
     hasMajorAirport: true,
     hasMajorSeaport: true,
     digitalIndex: 0.94,
@@ -1446,27 +887,12 @@ final List<Country> initialCountries = [
     socialCohesion: 0.86,
     linguisticPride: 0.76,
     culturalOpenness: 0.74,
-    labelCoord: [-25.0, 134.5],
-    polygons: [
-      [
-        [-12.2, 130.8], [-12.0, 136.5], [-16.5, 139.5], [-11.0, 142.5],
-        [-19.2, 147.0], [-28.0, 153.5], [-37.5, 150.0], [-38.8, 143.5],
-        [-35.0, 137.0], [-32.0, 128.0], [-34.5, 115.0], [-26.0, 113.5],
-        [-21.8, 114.2], [-16.5, 123.0],
-      ],
-      [
-        [-40.8, 144.8], [-41.0, 148.2], [-43.5, 146.8],
-      ]
-    ],
   ),
-  const Country(
-    id: 'NZL',
-    name: 'Selandia Baru',
+  'NZL': (
     region: 'Oseania',
     nativeFamily: LanguageFamily.indoEuroWest,
     regionalBloc: LinguaFrancaBloc.anglophone,
     totalPopulation: 5300000,
-    neighbors: [],
     hasMajorAirport: true,
     hasMajorSeaport: false,
     digitalIndex: 0.95,
@@ -1474,14 +900,5 @@ final List<Country> initialCountries = [
     socialCohesion: 0.90,
     linguisticPride: 0.68,
     culturalOpenness: 0.82,
-    labelCoord: [-41.5, 173.0],
-    polygons: [
-      [
-        [-34.5, 172.8], [-37.8, 178.5], [-41.5, 175.2], [-39.0, 174.0],
-      ],
-      [
-        [-40.8, 172.8], [-42.5, 174.0], [-46.5, 168.0], [-45.0, 167.0],
-      ]
-    ],
   ),
-];
+};

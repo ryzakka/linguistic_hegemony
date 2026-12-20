@@ -337,7 +337,9 @@ const List<_Chapter> _chapters = [
       ),
       _H('Mode peta'),
       _L([
-        '**Sebaran**: seberapa merah negara karena bahasamu.',
+        '**Politik** menunjukkan penguasa dan wilayah administrasinya. Arsiran menandai wilayah dependensi. Buka legenda dengan ikon buku di kanan bawah.',
+        'Pakai kaca pembesar untuk mencari wilayah dan memusatkan peta. Pilih wilayah untuk melihat status dan kemajuan gerakan kemerdekaan.',
+        '**Sebaran** menunjukkan seberapa luas bahasamu dipakai.',
         '**Rumpun**: kedekatan rumpun bahasa.',
         '**Blok**: blok bahasa dunia (Inggris, Mandarin, dsb).',
         '**Purisme**: seberapa keras warga menolak.',

@@ -1,4 +1,6 @@
 import 'dart:math';
+import '../../map/domain/atlas.dart';
+
 import 'bases.dart';
 import 'country.dart';
 import 'difficulty_profile.dart';
@@ -823,6 +825,10 @@ class RivalWorld {
       inf[id] = m;
     });
     if (inf.isEmpty) return RivalWorld.initial(fallbackCountries);
+    for (final c in fallbackCountries) {
+      final inherited = inf[atlas1900[c.id]?.profile];
+      if (inherited != null) inf.putIfAbsent(c.id, () => {...inherited});
+    }
     final nets = _defaultNetworks(fallbackCountries);
     final rawNets = json['networks'] as Map<String, dynamic>? ?? {};
     rawNets.forEach((blocName, value) {
