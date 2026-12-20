@@ -334,6 +334,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         Column(
           children: [
             SizedBox(
+              width: double.infinity,
               height: 155,
               child: Stack(
                 alignment: Alignment.bottomCenter,
@@ -753,7 +754,7 @@ class _Seats extends CustomPainter {
               center +
               Offset(-math.cos(angle), -math.sin(angle)) *
                   unit *
-                  (.42 + row * .13),
+                  (.49 + row * .115),
         ));
       }
     }

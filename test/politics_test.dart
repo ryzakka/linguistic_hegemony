@@ -276,6 +276,15 @@ void main() {
           expect(t.takeException(), isNull);
         }
 
+        // The semicircle needs space around its central seat count.
+        final benches = find.ancestor(
+          of: find.text('KURSI'),
+          matching: find.byWidgetPredicate(
+            (w) => w is Stack && w.alignment == Alignment.bottomCenter,
+          ),
+        );
+        expect(t.getSize(benches).width, greaterThanOrEqualTo(220));
+
         await tap('Daftar pemilihan');
         expect(game().commonwealth!.life.running, false);
         await tap('Putuskan');

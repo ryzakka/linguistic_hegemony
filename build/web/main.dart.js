@@ -107649,7 +107649,7 @@ if(B.f.O(o,5)===0&&o>1900||e.a.z===o)s.push(new A.an(B.Vg,A.q(B.b.gN(A.eu(e.a.dy
 e=h.x
 s.push(A.q(e.x.tQ(q,e.y.c),g,g,g,B.bK,g,g))
 s.push(B.cE)
-e=A.ab(A.b([A.by(A.dI(B.ct,A.b([A.fd(0,A.e_(g,g,g,new A.a2j(r,g),B.K)),A.ab(A.b([A.q(""+r,g,g,g,A.aq(g,g,B.m,g,g,g,g,g,f,g,g,30,g,g,B.q,g,1.18,!0,g,g,g,g,g,g,g,g),g,g),A.bA("Kursi",B.m)],p),B.l,B.i,B.L,0)],p),B.V,B.aP,g),155,g),B.al,A.q("Proyeksi dari 100 kursi   \xb7   Kini "+h.x.y.a.x,g,g,g,B.bK,B.aG,g)],p),B.l,B.i,B.j,0)
+e=A.ab(A.b([A.by(A.dI(B.ct,A.b([A.fd(0,A.e_(g,g,g,new A.a2j(r,g),B.K)),A.ab(A.b([A.q(""+r,g,g,g,A.aq(g,g,B.m,g,g,g,g,g,f,g,g,30,g,g,B.q,g,1.18,!0,g,g,g,g,g,g,g,g),g,g),A.bA("Kursi",B.m)],p),B.l,B.i,B.L,0)],p),B.V,B.aP,g),155,1/0),B.al,A.q("Proyeksi dari 100 kursi   \xb7   Kini "+h.x.y.a.x,g,g,g,B.bK,B.aG,g)],p),B.l,B.i,B.j,0)
 o=h.x.y.a
 n=o.gqC()?"Terdaftar":"Belum terdaftar"
 n=A.bA(n,o.gqC()?B.a3:B.aj)
@@ -107938,7 +107938,7 @@ $S:256}
 A.a2j.prototype={
 ar(a,b){var s,r,q,p,o,n,m,l,k,j,i,h=b.a/2,g=b.b,f=Math.min(h,g),e=A.b([],t.pZ)
 for(s=0;s<5;++s){r=12+s*4
-for(q=0.42+s*0.13,p=0;p<r;++p){o=3.141592653589793*(p+0.5)/r
+for(q=0.49+s*0.115,p=0;p<r;++p){o=3.141592653589793*(p+0.5)/r
 e.push(new A.a10(o,new A.h(h+-Math.cos(o)*f*q,g+-Math.sin(o)*f*q)))}}B.b.dT(e,new A.aJr())
 $.R()
 n=A.a9()
