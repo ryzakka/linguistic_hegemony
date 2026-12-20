@@ -1,11 +1,11 @@
 {
-    "name": "Linguistic Hegemony",
-    "short_name": "Linguistic Hegemony",
+    "name": "The Age of Ambition",
+    "short_name": "The Age of Ambition",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#09191c",
     "theme_color": "#09191c",
-    "description": "Dirikan organisasi bahasa pada 1900 dan pimpin lima keluarga melintasi pergolakan politik dunia.",
+    "description": "Bangun karier politik, perebutkan kekuasaan, dan wariskan dinasti dari tahun 1900.",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [
