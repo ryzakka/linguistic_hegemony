@@ -194,8 +194,8 @@ class _WorldMapViewState extends State<WorldMapView>
     final dy = (size.height - WorldMapView.mapHeight * scale) / 2;
 
     _transformController.value = Matrix4.identity()
-      ..translate(dx, dy)
-      ..scale(scale);
+      ..translateByDouble(dx, dy, 0, 1)
+      ..scaleByDouble(scale, scale, scale, 1);
     _currentZoom = scale;
   }
 
@@ -446,19 +446,19 @@ class _WorldMapViewState extends State<WorldMapView>
 class _MapPalette {
   const _MapPalette._();
 
-  static const Color oceanTop = Color(0xFF17617F);
-  static const Color oceanMid = Color(0xFF2185AE);
-  static const Color oceanBottom = Color(0xFF124B6E);
-  static const Color oceanDeep = Color(0xFF0B3553);
-  static const Color oceanEdge = Color(0xFF0F3A55);
-  static const Color shallow = Color(0xFF5EE0E8);
+  static const Color oceanTop = Color(0xFF173F4A);
+  static const Color oceanMid = Color(0xFF23626B);
+  static const Color oceanBottom = Color(0xFF102F3B);
+  static const Color oceanDeep = Color(0xFF071C26);
+  static const Color oceanEdge = Color(0xFF0A242B);
+  static const Color shallow = Color(0xFFA4D8C8);
 
-  static const Color ice = Color(0xFFE6EEF5);
-  static const Color desert = Color(0xFFD2BC85);
-  static const Color boreal = Color(0xFF5E8B63);
-  static const Color temperate = Color(0xFF5C9150);
-  static const Color tropical = Color(0xFF3F9150);
-  static const Color savanna = Color(0xFFA3AA58);
+  static const Color ice = Color(0xFFD6D6C8);
+  static const Color desert = Color(0xFFDAB77C);
+  static const Color boreal = Color(0xFF8C986F);
+  static const Color temperate = Color(0xFF9EAC70);
+  static const Color tropical = Color(0xFF708C60);
+  static const Color savanna = Color(0xFFBCAD66);
 
   static const Set<String> iceIds = {'GRL'};
   static const Set<String> desertIds = {
@@ -700,6 +700,7 @@ class _StaticLandPainter extends CustomPainter {
       case _LandLayer.base:
         _paintOcean(canvas, size);
         _paintGraticule(canvas, size);
+        _paintAtlas(canvas);
         _paintLandBase(canvas);
       case _LandLayer.fills:
         _paintCountries(canvas);
@@ -711,6 +712,59 @@ class _StaticLandPainter extends CustomPainter {
         _paintMarkersAndLabels(canvas);
         _paintFrame(canvas, size);
     }
+  }
+
+  void _paintAtlas(Canvas canvas) {
+    for (final (label, lat, lon) in const [
+      ('PASIFIK', -14.0, -126.0),
+      ('ATLANTIK', 22.0, -41.0),
+      ('HINDIA', -26.0, 76.0),
+    ]) {
+      final p = WorldMapView.latLonToOffset(lat, lon);
+      final text = TextPainter(
+        text: TextSpan(
+          text: label,
+          style: const TextStyle(
+            fontFamily: 'Cinzel',
+            fontSize: 23,
+            letterSpacing: 6,
+            color: Color(0x99ffe6ae),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      text.paint(canvas, p - Offset(text.width / 2, 0));
+      text.dispose();
+    }
+    canvas.save();
+    final point = WorldMapView.latLonToOffset(-44, -141);
+    canvas.translate(point.dx, point.dy);
+    final pen = Paint()
+      ..color = const Color(0x99ebcb90)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final radius in [52.0, 60.0, 63.0]) {
+      canvas.drawCircle(Offset.zero, radius, pen);
+    }
+    for (var i = 0; i < 8; i++) {
+      final r = i.isEven ? 82.0 : 44.0;
+      canvas.drawPath(
+        Path()
+          ..moveTo(-10, -10)
+          ..lineTo(0, -r)
+          ..lineTo(10, -10),
+        pen,
+      );
+      canvas.drawPath(
+        Path()
+          ..lineTo(0, -r)
+          ..lineTo(10, -10)
+          ..close(),
+        Paint()..color = pen.color,
+      );
+      canvas.rotate(pi / 4);
+    }
+    canvas.restore();
   }
 
   void _paintOcean(Canvas canvas, Size size) {
@@ -1246,7 +1300,7 @@ class _StaticLandPainter extends CustomPainter {
         ? '$statusTag$displayTitle (${ratioPct.toStringAsFixed(0)}%)'
         : '$statusTag$displayTitle';
 
-    final fontSize = isZoomedIn ? 9.5 : 8.5;
+    final fontSize = isZoomedIn ? 11.0 : 13.0;
     final active = country.totalSpeakers > 0;
     final isCoOfficial =
         country.officialStatus == OfficialLanguageStatus.coOfficialState;

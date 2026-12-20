@@ -1,3 +1,4 @@
+import 'atlas_ui.dart' as atlas;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,40 +15,37 @@ import '../domain/doctrine_balance.dart';
 class _Palette {
   const _Palette._();
 
-  static const Color ink = Color(0xFF1E293B);
+  static const Color ink = Color(0xFFFFF0CE);
   static const Color inkDeep = Color(0xFF0F172A);
-  static const Color slate = Color(0xFF475569);
-  static const Color muted = Color(0xFF64748B);
-  static const Color faint = Color(0xFF94A3B8);
-  static const Color line = Color(0xFFE2E8F0);
-  static const Color surface = Color(0xFFF1F5F9);
-  static const Color surfaceDim = Color(0xFFF1F5F9);
+  static const Color slate = Color(0xFFD7DFD7);
+  static const Color muted = Color(0xFFB9CDC6);
+  static const Color faint = Color(0xFF99B1AE);
+  static const Color line = Color(0xFF615B46);
+  static const Color surfaceDim = Color(0xFF213F40);
 
-  static const Color unaware = Color(0xFF0288D1);
-  static const Color passive = Color(0xFFFFB300);
-  static const Color fluent = Color(0xFFE53935);
-  static const Color native = Color(0xFF43A047);
+  static const Color unaware = Color(0xFF8DBEDA);
+  static const Color passive = Color(0xFFE6BD78);
+  static const Color fluent = Color(0xFFF19A82);
 
-  static const Color positive = Color(0xFF2E7D32);
-  static const Color negative = Color(0xFFD32F2F);
-  static const Color warning = Color(0xFFEF6C00);
+  static const Color positive = Color(0xFF85DBB6);
+  static const Color negative = Color(0xFFFFA88B);
+  static const Color warning = Color(0xFFEEB975);
 }
 
 final NumberFormat _compactFmt = NumberFormat.compact();
 
-String _pct(double v, [int digits = 1]) =>
-    '${(v * 100).toStringAsFixed(digits)}%';
+String _pct(double v, [int digits = 1]) => '${(v * 100).toStringAsFixed(digits)}%';
 
 Color _statusBadgeColor(OfficialLanguageStatus s) {
   switch (s) {
     case OfficialLanguageStatus.unrecognized:
-      return const Color(0xFF64748B);
+      return const Color(0xFFB9CDC6);
     case OfficialLanguageStatus.commercialAccess:
-      return const Color(0xFF00897B);
+      return const Color(0xFF75CCB6);
     case OfficialLanguageStatus.electiveCurriculum:
-      return const Color(0xFF1E88E5);
+      return const Color(0xFF8CC9E3);
     case OfficialLanguageStatus.coOfficialState:
-      return const Color(0xFF2E7D32);
+      return const Color(0xFF85DBB6);
   }
 }
 
@@ -71,18 +69,13 @@ class _FitTop extends StatelessWidget {
 class CountryDashboardDialog extends ConsumerStatefulWidget {
   final String countryId;
 
-  const CountryDashboardDialog({
-    super.key,
-    required this.countryId,
-  });
+  const CountryDashboardDialog({super.key, required this.countryId});
 
   @override
-  ConsumerState<CountryDashboardDialog> createState() =>
-      _CountryDashboardDialogState();
+  ConsumerState<CountryDashboardDialog> createState() => _CountryDashboardDialogState();
 }
 
-class _CountryDashboardDialogState
-    extends ConsumerState<CountryDashboardDialog> {
+class _CountryDashboardDialogState extends ConsumerState<CountryDashboardDialog> {
   int _mainTab = 0;
   int _dataTab = 0;
 
@@ -93,36 +86,39 @@ class _CountryDashboardDialogState
     final controller = ref.read(gameControllerProvider.notifier);
 
     final country = gameState.countries.firstWhere(
-          (c) => c.id == widget.countryId,
+      (c) => c.id == widget.countryId,
       orElse: () => gameState.countries.first,
     );
 
-    final hasTier1Tech = techNodes.any((t) =>
-    t.isUnlocked &&
-        (t.id == 'inst_academic_journals' ||
-            t.id == 'inst_code_llm_corpus')) ||
+    final hasTier1Tech =
+        techNodes.any(
+          (t) =>
+              t.isUnlocked &&
+              (t.id == 'inst_academic_journals' || t.id == 'inst_code_llm_corpus'),
+        ) ||
         gameState.doctrine == LanguageDoctrine.technocratic ||
         (gameState.writingScript == WritingScript.logographic &&
             gameState.globalPrestige >= 36.0);
 
-    final hasUnTreaty =
-    techNodes.any((t) => t.isUnlocked && t.id == 'inst_un_treaty');
+    final hasUnTreaty = techNodes.any((t) => t.isUnlocked && t.id == 'inst_un_treaty');
     final rawCeiling = country.calculateAdoptionCeiling(
       gameState.globalPrestige,
       hasTier1Tech,
       difficulty: gameState.difficulty,
     );
-    final ceiling =
-    (hasUnTreaty && !country.isBorderClosed) ? 1.0 : rawCeiling;
+    final ceiling = (hasUnTreaty && !country.isBorderClosed) ? 1.0 : rawCeiling;
 
     final balance = DoctrineBalance.of(gameState.doctrine);
-    final hasCoexistenceCharter = techNodes
-        .any((t) => t.isUnlocked && t.id == 'soc_heritage_coexistence');
-    final hasLoanwordMatrix =
-    techNodes.any((t) => t.isUnlocked && t.id == 'ling_loanword_matrix');
+    final hasCoexistenceCharter = techNodes.any(
+      (t) => t.isUnlocked && t.id == 'soc_heritage_coexistence',
+    );
+    final hasLoanwordMatrix = techNodes.any(
+      (t) => t.isUnlocked && t.id == 'ling_loanword_matrix',
+    );
 
-    final lobbyCost =
-    hasCoexistenceCharter ? max(3, balance.lobbyCost - 2) : balance.lobbyCost;
+    final lobbyCost = hasCoexistenceCharter
+        ? max(3, balance.lobbyCost - 2)
+        : balance.lobbyCost;
     final crisisCost = hasCoexistenceCharter ? 4 : 6;
     final coerceCost = balance.coerceCost;
     final mediaCost = gameState.mediaExpeditionCost;
@@ -149,11 +145,11 @@ class _CountryDashboardDialogState
     const inset = 12.0;
     final availW = size.width - inset * 2;
     final availH = size.height - inset * 2;
-    final landscape = size.width >= 700 && size.width > size.height * 1.05;
+    final landscape = availW >= 760 && size.width > size.height * 1.05;
 
     final double designW = landscape
         ? availW.clamp(860.0, 920.0).toDouble()
-        : availW.clamp(340.0, 440.0).toDouble();
+        : availW.clamp(340.0, 550.0).toDouble();
     final double designH = landscape
         ? availH.clamp(470.0, 520.0).toDouble()
         : availH.clamp(560.0, 700.0).toDouble();
@@ -244,9 +240,9 @@ class _CountryDashboardDialogState
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: _SegmentedTabs(
-              index: _mainTab,
-              onChanged: (i) => setState(() => _mainTab = i),
+            child: atlas.AtlasTabs(
+              selected: _mainTab,
+              onSelect: (i) => setState(() => _mainTab = i),
               items: const [
                 (Icons.map_rounded, 'Peta'),
                 (Icons.insights_rounded, 'Data'),
@@ -255,31 +251,15 @@ class _CountryDashboardDialogState
             ),
           ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(10),
-              child: content,
-            ),
+            child: Padding(padding: const EdgeInsets.all(10), child: content),
           ),
         ],
       );
     }
 
-    final card = Container(
+    return atlas.AtlasReport(
       width: designW,
       height: designH,
-      decoration: BoxDecoration(
-        color: _Palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.32),
-            blurRadius: 26,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           _HudHeader(
@@ -293,33 +273,25 @@ class _CountryDashboardDialogState
         ],
       ),
     );
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(inset),
-      child: FittedBox(fit: BoxFit.scaleDown, child: card),
-    );
   }
 }
 
 class _Card extends StatelessWidget {
   final Widget child;
-  final EdgeInsetsGeometry padding;
 
-  const _Card({required this.child, this.padding = const EdgeInsets.all(10)});
+  const _Card({required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding,
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: atlas.pine,
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: _Palette.line),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.19),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -343,90 +315,21 @@ class _TagChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
-            const SizedBox(width: 3),
-          ],
+          if (icon != null) ...[Icon(icon, size: 11, color: color), const SizedBox(width: 3)],
           Flexible(
             child: Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentedTabs extends StatelessWidget {
-  final int index;
-  final ValueChanged<int> onChanged;
-  final List<(IconData, String)> items;
-
-  const _SegmentedTabs({
-    required this.index,
-    required this.onChanged,
-    required this.items,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _Palette.line),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: i == index ? _Palette.ink : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        items[i].$1,
-                        size: 14,
-                        color: i == index ? Colors.white : _Palette.muted,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        items[i].$2,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: i == index ? Colors.white : _Palette.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -459,7 +362,7 @@ class _HudHeader extends StatelessWidget {
       color = _Palette.warning;
       icon = Icons.warning_amber_rounded;
     } else {
-      color = Color.lerp(playerColor, Colors.black, 0.20)!;
+      color = Color.lerp(playerColor, atlas.ivory, 0.54)!;
       icon = Icons.insights_rounded;
     }
 
@@ -468,7 +371,7 @@ class _HudHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: atlas.night,
         border: Border(bottom: BorderSide(color: _Palette.line)),
       ),
       child: Row(
@@ -479,12 +382,9 @@ class _HudHeader extends StatelessWidget {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(playerColor, _Palette.inkDeep, 0.35)!,
-                  _Palette.inkDeep,
-                ],
+                colors: [Color.lerp(playerColor, _Palette.inkDeep, 0.35)!, _Palette.inkDeep],
               ),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(5),
             ),
             child: Text(
               country.id,
@@ -510,6 +410,7 @@ class _HudHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
+                          fontFamily: "Cinzel",
                           fontSize: compact ? 14.5 : 16.5,
                           fontWeight: FontWeight.w900,
                           color: _Palette.ink,
@@ -520,13 +421,11 @@ class _HudHeader extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
                         color: stColor.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                            color: stColor.withValues(alpha: 0.55)),
+                        border: Border.all(color: stColor.withValues(alpha: 0.55)),
                       ),
                       child: Text(
                         country.officialStatus.label.toUpperCase(),
@@ -572,11 +471,7 @@ class _HudHeader extends StatelessWidget {
                 color: _Palette.surfaceDim,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 18,
-                color: _Palette.ink,
-              ),
+              child: const Icon(Icons.close_rounded, size: 18, color: _Palette.ink),
             ),
           ),
         ],
@@ -590,16 +485,12 @@ class _MapPanel extends StatelessWidget {
   final List<Country> all;
   final Color playerColor;
 
-  const _MapPanel({
-    required this.country,
-    required this.all,
-    required this.playerColor,
-  });
+  const _MapPanel({required this.country, required this.all, required this.playerColor});
 
   Widget _onMap(Widget child) => DecoratedBox(
     decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: 0.92),
-      borderRadius: BorderRadius.circular(8),
+      color: atlas.night.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(5),
     ),
     child: child,
   );
@@ -612,7 +503,7 @@ class _MapPanel extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: _Palette.line),
         boxShadow: [
           BoxShadow(
@@ -642,35 +533,43 @@ class _MapPanel extends StatelessWidget {
               spacing: 4,
               runSpacing: 4,
               children: [
-                _onMap(_TagChip(
-                  label: country.officialStatus.label,
-                  color: stColor,
-                  icon: Icons.verified_user_rounded,
-                )),
-                _onMap(_TagChip(
-                  label: country.regionalBloc.label,
-                  color: const Color(0xFF0288D1),
-                  icon: Icons.groups_rounded,
-                )),
-                _onMap(_TagChip(
-                  label: country.resistanceStageLabel,
-                  color: resistanceHot
-                      ? _Palette.negative
-                      : const Color(0xFF7E57C2),
-                  icon: Icons.shield_moon_rounded,
-                )),
+                _onMap(
+                  _TagChip(
+                    label: country.officialStatus.label,
+                    color: stColor,
+                    icon: Icons.verified_user_rounded,
+                  ),
+                ),
+                _onMap(
+                  _TagChip(
+                    label: country.regionalBloc.label,
+                    color: const Color(0xFF8DBEDA),
+                    icon: Icons.groups_rounded,
+                  ),
+                ),
+                _onMap(
+                  _TagChip(
+                    label: country.resistanceStageLabel,
+                    color: resistanceHot ? _Palette.negative : const Color(0xFF7E57C2),
+                    icon: Icons.shield_moon_rounded,
+                  ),
+                ),
                 if (country.hasCulturalWonder)
-                  _onMap(const _TagChip(
-                    label: 'Landmark',
-                    color: Color(0xFFF57C00),
-                    icon: Icons.account_balance_rounded,
-                  )),
+                  _onMap(
+                    const _TagChip(
+                      label: 'Landmark',
+                      color: Color(0xFFEFB66B),
+                      icon: Icons.account_balance_rounded,
+                    ),
+                  ),
                 if (country.isBorderClosed)
-                  _onMap(const _TagChip(
-                    label: 'Embargo',
-                    color: _Palette.negative,
-                    icon: Icons.block_rounded,
-                  )),
+                  _onMap(
+                    const _TagChip(
+                      label: 'Embargo',
+                      color: _Palette.negative,
+                      icon: Icons.block_rounded,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -683,8 +582,7 @@ class _MapPanel extends StatelessWidget {
               children: [
                 _onMap(
                   Padding(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -693,9 +591,7 @@ class _MapPanel extends StatelessWidget {
                           height: 6,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(3),
-                            gradient: LinearGradient(
-                              colors: [lightTint, playerColor],
-                            ),
+                            gradient: LinearGradient(colors: [lightTint, playerColor]),
                           ),
                         ),
                         const SizedBox(width: 5),
@@ -714,28 +610,36 @@ class _MapPanel extends StatelessWidget {
                 const Spacer(),
                 _onMap(
                   Padding(
-                    padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (country.hasMajorAirport)
                           const Padding(
                             padding: EdgeInsets.only(right: 4),
-                            child: Icon(Icons.flight_rounded,
-                                size: 14, color: Color(0xFF0288D1)),
+                            child: Icon(
+                              Icons.flight_rounded,
+                              size: 14,
+                              color: Color(0xFF8DBEDA),
+                            ),
                           ),
                         if (country.hasMajorSeaport)
                           const Padding(
                             padding: EdgeInsets.only(right: 4),
-                            child: Icon(Icons.directions_boat_rounded,
-                                size: 14, color: Color(0xFF00897B)),
+                            child: Icon(
+                              Icons.directions_boat_rounded,
+                              size: 14,
+                              color: Color(0xFF75CCB6),
+                            ),
                           ),
                         if (country.hasLandTransit)
                           const Padding(
                             padding: EdgeInsets.only(right: 4),
-                            child: Icon(Icons.train_rounded,
-                                size: 14, color: Color(0xFFE65100)),
+                            child: Icon(
+                              Icons.train_rounded,
+                              size: 14,
+                              color: Color(0xFFF3AD68),
+                            ),
                           ),
                         if (!country.hasMajorAirport &&
                             !country.hasMajorSeaport &&
@@ -817,9 +721,7 @@ class _KpiGrid extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _KpiTile(
-                    icon: delta < 0
-                        ? Icons.trending_down_rounded
-                        : Icons.trending_up_rounded,
+                    icon: delta < 0 ? Icons.trending_down_rounded : Icons.trending_up_rounded,
                     value: '$sign${_compactFmt.format(delta)}',
                     caption: 'Pertumbuhan / tick',
                     color: deltaColor,
@@ -852,8 +754,8 @@ class _KpiTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        color: atlas.pine,
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: _Palette.line),
       ),
       child: Row(
@@ -863,7 +765,7 @@ class _KpiTile extends StatelessWidget {
             height: 28,
             decoration: BoxDecoration(
               color: color.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(5),
             ),
             child: Icon(icon, size: 16, color: color),
           ),
@@ -981,10 +883,7 @@ class _DataPanel extends StatelessWidget {
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
-              child: KeyedSubtree(
-                key: ValueKey(tabIndex),
-                child: content,
-              ),
+              child: KeyedSubtree(key: ValueKey(tabIndex), child: content),
             ),
           ),
         ],
@@ -998,11 +897,7 @@ class _ChipTabs extends StatelessWidget {
   final List<(IconData, String)> items;
   final ValueChanged<int> onChanged;
 
-  const _ChipTabs({
-    required this.index,
-    required this.items,
-    required this.onChanged,
-  });
+  const _ChipTabs({required this.index, required this.items, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -1010,7 +905,7 @@ class _ChipTabs extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: _Palette.surfaceDim,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(5),
       ),
       child: Row(
         children: [
@@ -1023,16 +918,16 @@ class _ChipTabs extends StatelessWidget {
                   duration: const Duration(milliseconds: 160),
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   decoration: BoxDecoration(
-                    color: i == index ? Colors.white : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
+                    color: i == index ? const Color(0xff32564e) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(5),
                     boxShadow: i == index
                         ? [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
+                            ),
+                          ]
                         : null,
                   ),
                   child: Column(
@@ -1167,19 +1062,17 @@ class _SpeakersView extends StatelessWidget {
       ),
     );
 
-    return LayoutBuilder(builder: (context, c) {
-      const legendH = 4 * 32.0;
-      final byHeight = c.maxHeight - legendH - 10;
-      final side = min(c.maxWidth, byHeight).clamp(90.0, 260.0).toDouble();
-      return Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          donut(side),
-          const SizedBox(height: 10),
-          legend,
-        ],
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        const legendH = 4 * 32.0;
+        final byHeight = c.maxHeight - legendH - 10;
+        final side = min(c.maxWidth, byHeight).clamp(90.0, 260.0).toDouble();
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [donut(side), const SizedBox(height: 10), legend],
+        );
+      },
+    );
   }
 }
 
@@ -1205,10 +1098,7 @@ class _StatRow extends StatelessWidget {
           Container(
             width: 10,
             height: 10,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(3),
-            ),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
           ),
           const SizedBox(width: 7),
           Expanded(
@@ -1242,11 +1132,7 @@ class _StatRow extends StatelessWidget {
             ),
             child: Text(
               _pct(share),
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: color),
             ),
           ),
         ],
@@ -1278,7 +1164,7 @@ class _DynamicsView extends StatelessWidget {
         children: [
           _MarkerBar(
             title:
-            '$languageName (${country.officialStatus.shortBadge} • Atap ${(ceiling * 100).round()}%)',
+                '$languageName (${country.officialStatus.shortBadge} • Atap ${(ceiling * 100).round()}%)',
             ratio: country.adoptionRatio,
             color: _Palette.passive,
             markers: [(ceiling, 'Atap ${(ceiling * 100).round()}%')],
@@ -1288,10 +1174,7 @@ class _DynamicsView extends StatelessWidget {
             title: 'Kefasihan mendalam (Fasih + L1)',
             ratio: country.deepFluencyRatio,
             color: playerColor,
-            markers: const [
-              (0.38, 'Sekutu 38%'),
-              (0.50, 'Dominan 50%'),
-            ],
+            markers: const [(0.38, 'Sekutu 38%'), (0.50, 'Dominan 50%')],
           ),
           const SizedBox(height: 12),
           const Divider(height: 1, color: _Palette.line),
@@ -1300,17 +1183,17 @@ class _DynamicsView extends StatelessWidget {
             _MiniMetricBar(
               label: 'Tekanan Bahasa Pesaing',
               ratio: rivals!.pressureOn(country.id),
-              color: const Color(0xFF5C6BC0),
+              color: const Color(0xFFA9ADE3),
             ),
           _MiniMetricBar(
             label: 'Gejolak Bawah Tanah (revolt @100%)',
             ratio: country.undergroundResistance,
-            color: const Color(0xFFD32F2F),
+            color: const Color(0xFFFFA88B),
           ),
           _MiniMetricBar(
             label: 'Ketahanan Nasionalisme / Purisme',
             ratio: country.linguisticPride,
-            color: const Color(0xFFE65100),
+            color: const Color(0xFFF3AD68),
           ),
           _MiniMetricBar(
             label: 'Fragmentasi Dialek Lokal',
@@ -1359,84 +1242,77 @@ class _MarkerBar extends StatelessWidget {
             ),
             Text(
               _pct(r),
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: color),
             ),
           ],
         ),
         const SizedBox(height: 5),
-        LayoutBuilder(builder: (context, c) {
-          final w = c.maxWidth;
-          return SizedBox(
-            height: 32,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: Container(
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: _Palette.line,
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(end: r),
-                      duration: const Duration(milliseconds: 600),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, v, _) => FractionallySizedBox(
-                        alignment: Alignment.centerLeft,
-                        widthFactor: v,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(5),
-                            gradient: LinearGradient(colors: [
-                              Color.lerp(color, Colors.white, 0.35)!,
-                              color,
-                            ]),
+        LayoutBuilder(
+          builder: (context, c) {
+            final w = c.maxWidth;
+            return SizedBox(
+              height: 32,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: _Palette.line,
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: r),
+                        duration: const Duration(milliseconds: 600),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, v, _) => FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: v,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(5),
+                              gradient: LinearGradient(
+                                colors: [Color.lerp(color, Colors.white, 0.35)!, color],
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                for (final (v, label) in markers) ...[
-                  Positioned(
-                    left: (v.clamp(0.0, 1.0).toDouble() * w) - 1,
-                    top: -2,
-                    child: Container(
-                      width: 2,
-                      height: 14,
-                      color: _Palette.inkDeep,
+                  for (final (v, label) in markers) ...[
+                    Positioned(
+                      left: (v.clamp(0.0, 1.0).toDouble() * w) - 1,
+                      top: -2,
+                      child: Container(width: 2, height: 14, color: _Palette.inkDeep),
                     ),
-                  ),
-                  Positioned(
-                    left: (v.clamp(0.0, 1.0).toDouble() * w - 45)
-                        .clamp(0.0, max(0.0, w - 90))
-                        .toDouble(),
-                    top: 15,
-                    width: 90,
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: _Palette.muted,
+                    Positioned(
+                      left: (v.clamp(0.0, 1.0).toDouble() * w - 45)
+                          .clamp(0.0, max(0.0, w - 90))
+                          .toDouble(),
+                      top: 15,
+                      width: 90,
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                          color: _Palette.muted,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
-          );
-        }),
+              ),
+            );
+          },
+        ),
       ],
     );
   }
@@ -1482,11 +1358,7 @@ class _MiniMetricBar extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '${(ratio * 100).round()}%',
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w900,
-                  color: color,
-                ),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: color),
               ),
             ],
           ),
@@ -1508,10 +1380,7 @@ class _MiniMetricBar extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(4),
                     gradient: LinearGradient(
-                      colors: [
-                        Color.lerp(color, Colors.white, 0.35)!,
-                        color,
-                      ],
+                      colors: [Color.lerp(color, Colors.white, 0.35)!, color],
                     ),
                   ),
                 ),
@@ -1552,11 +1421,7 @@ class _StructureView extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, t, _) => CustomPaint(
         size: Size.infinite,
-        painter: _RadarPainter(
-          axes: axes,
-          accentColor: playerColor,
-          progress: t,
-        ),
+        painter: _RadarPainter(axes: axes, accentColor: playerColor, progress: t),
       ),
     );
 
@@ -1571,28 +1436,27 @@ class _StructureView extends StatelessWidget {
         _FactRow(label: 'Kawasan', value: country.macroRegion),
         _FactRow(
           label: 'Rumpun',
-          value:
-          '${country.nativeFamily.displayName} (${distance.toStringAsFixed(1)}x)',
+          value: '${country.nativeFamily.displayName} (${distance.toStringAsFixed(1)}x)',
         ),
         _FactRow(
           label: 'Tetangga',
-          value: country.neighbors.isEmpty
-              ? 'Tidak ada'
-              : country.neighbors.join(' · '),
+          value: country.neighbors.isEmpty ? 'Tidak ada' : country.neighbors.join(' · '),
           isLast: true,
         ),
       ],
     );
 
-    return LayoutBuilder(builder: (context, c) {
-      return Column(
-        children: [
-          Expanded(child: radar),
-          const SizedBox(height: 6),
-          _FitTop(child: facts),
-        ],
-      );
-    });
+    return LayoutBuilder(
+      builder: (context, c) {
+        return Column(
+          children: [
+            Expanded(child: radar),
+            const SizedBox(height: 6),
+            _FitTop(child: facts),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -1614,9 +1478,7 @@ class _FactRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        border: isLast
-            ? null
-            : const Border(bottom: BorderSide(color: _Palette.surfaceDim)),
+        border: isLast ? null : const Border(bottom: BorderSide(color: _Palette.surfaceDim)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1660,9 +1522,9 @@ class _SeriesDef {
 }
 
 List<_SeriesDef> _buildTimelineSeries(Color playerColor) => [
-  _SeriesDef('Simpatisan+', const Color(0xFFF59E0B), (s) => s.exposureRatio),
+  _SeriesDef('Simpatisan+', const Color(0xFFDCAA61), (s) => s.exposureRatio),
   _SeriesDef('Fasih + L1', playerColor, (s) => s.deepFluencyRatio),
-  _SeriesDef('Riset AI', const Color(0xFFE53935), (s) => s.aiProgress),
+  _SeriesDef('Riset AI', const Color(0xFFF19A82), (s) => s.aiProgress),
 ];
 
 class _TimelineView extends StatefulWidget {
@@ -1722,36 +1584,36 @@ class _TimelineViewState extends State<_TimelineView> {
         Expanded(
           child: history.length < 2
               ? const Center(
-            child: Text(
-              'Belum ada cukup data riwayat',
-              style: TextStyle(fontSize: 12, color: _Palette.faint),
-            ),
-          )
-              : LayoutBuilder(builder: (context, c) {
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (d) =>
-                  _updateHover(d.localPosition.dx, c.maxWidth),
-              onHorizontalDragStart: (d) =>
-                  _updateHover(d.localPosition.dx, c.maxWidth),
-              onHorizontalDragUpdate: (d) =>
-                  _updateHover(d.localPosition.dx, c.maxWidth),
-              child: MouseRegion(
-                onHover: (e) =>
-                    _updateHover(e.localPosition.dx, c.maxWidth),
-                onExit: (_) => setState(() => _hover = null),
-                child: CustomPaint(
-                  size: Size(c.maxWidth, c.maxHeight),
-                  painter: _TimelinePainter(
-                    history: history,
-                    series: series,
-                    hidden: _hidden,
-                    hover: _hover,
+                  child: Text(
+                    'Belum ada cukup data riwayat',
+                    style: TextStyle(fontSize: 12, color: _Palette.faint),
                   ),
+                )
+              : LayoutBuilder(
+                  builder: (context, c) {
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (d) => _updateHover(d.localPosition.dx, c.maxWidth),
+                      onHorizontalDragStart: (d) =>
+                          _updateHover(d.localPosition.dx, c.maxWidth),
+                      onHorizontalDragUpdate: (d) =>
+                          _updateHover(d.localPosition.dx, c.maxWidth),
+                      child: MouseRegion(
+                        onHover: (e) => _updateHover(e.localPosition.dx, c.maxWidth),
+                        onExit: (_) => setState(() => _hover = null),
+                        child: CustomPaint(
+                          size: Size(c.maxWidth, c.maxHeight),
+                          painter: _TimelinePainter(
+                            history: history,
+                            series: series,
+                            hidden: _hidden,
+                            hover: _hover,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ),
-            );
-          }),
         ),
         const SizedBox(height: 4),
         const Text(
@@ -1787,10 +1649,8 @@ class _LegendToggle extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: active ? color.withValues(alpha: 0.12) : _Palette.surfaceDim,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: active ? color.withValues(alpha: 0.5) : _Palette.line,
-          ),
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: active ? color.withValues(alpha: 0.5) : _Palette.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1870,18 +1730,15 @@ class _OperationsPanel extends StatelessWidget {
       required Color color,
       required bool enabled,
       required VoidCallback onTap,
-      bool wide = false,
-    }) =>
-        _OpTile(
-          icon: icon,
-          title: title,
-          subtitle: subtitle,
-          cost: cost,
-          color: color,
-          enabled: enabled,
-          onTap: onTap,
-          wide: wide,
-        );
+    }) => _OpTile(
+      icon: icon,
+      title: title,
+      subtitle: subtitle,
+      cost: cost,
+      color: color,
+      enabled: enabled,
+      onTap: onTap,
+    );
 
     final busy = country.isCampaignRunning;
     final st = country.officialStatus;
@@ -1894,10 +1751,9 @@ class _OperationsPanel extends StatelessWidget {
             title: country.activeCrisis.title,
             subtitle: 'Padamkan krisis & turunkan gejolak bawah tanah',
             cost: crisisCost,
-            color: const Color(0xFFE53935),
+            color: const Color(0xFFF19A82),
             enabled: culturalPoints >= crisisCost,
             onTap: onResolveCrisis,
-            wide: true,
           ),
         ]
       else
@@ -1907,22 +1763,19 @@ class _OperationsPanel extends StatelessWidget {
             title: st.nextTreatyTitle,
             subtitle: treatyCheck.reason,
             cost: treatyCheck.cost,
-            color: const Color(0xFF00897B),
+            color: const Color(0xFF75CCB6),
             enabled: treatyCheck.ok,
             onTap: onAdvanceTreaty,
-            wide: true,
           ),
         ],
       [
         tile(
           icon: Icons.campaign_rounded,
           title: 'Ekspedisi Media',
-          subtitle:
-          mediaBlockReason ?? '25 tick · perluas simpatisan & buka izin niaga',
+          subtitle: mediaBlockReason ?? '25 tick · perluas simpatisan & buka izin niaga',
           cost: mediaCost,
-          color: const Color(0xFF0288D1),
-          enabled:
-          culturalPoints >= mediaCost && !busy && mediaBlockReason == null,
+          color: const Color(0xFF8DBEDA),
+          enabled: culturalPoints >= mediaCost && !busy && mediaBlockReason == null,
           onTap: onBoostMedia,
         ),
         tile(
@@ -1930,7 +1783,7 @@ class _OperationsPanel extends StatelessWidget {
           title: 'Diplomasi Parlemen',
           subtitle: '30 tick · redakan purisme, gejolak & embargo',
           cost: lobbyCost,
-          color: const Color(0xFF43A047),
+          color: const Color(0xFF74C69D),
           enabled: culturalPoints >= lobbyCost && !busy,
           onTap: onLobby,
         ),
@@ -1941,10 +1794,8 @@ class _OperationsPanel extends StatelessWidget {
           title: 'Sertifikasi Baku',
           subtitle: '25 tick · cetak komunitas fasih & redam dialek liar',
           cost: standardizeCost,
-          color: const Color(0xFFF59E0B),
-          enabled: culturalPoints >= standardizeCost &&
-              !busy &&
-              country.passiveLearners > 0,
+          color: const Color(0xFFDCAA61),
+          enabled: culturalPoints >= standardizeCost && !busy && country.passiveLearners > 0,
           onTap: onStandardize,
         ),
         tile(
@@ -1952,7 +1803,7 @@ class _OperationsPanel extends StatelessWidget {
           title: 'Gugatan Korpus AI',
           subtitle: '35 tick · hambat riset AI Translator global -7%',
           cost: 15,
-          color: const Color(0xFF5C6BC0),
+          color: const Color(0xFFA9ADE3),
           enabled: culturalPoints >= 15 && !busy,
           onTap: onSabotage,
         ),
@@ -1960,22 +1811,20 @@ class _OperationsPanel extends StatelessWidget {
       [
         tile(
           icon: country.isCoerced ? Icons.undo_rounded : Icons.gavel_rounded,
-          title: country.isCoerced
-              ? 'Cabut Dekrit Pemaksaan'
-              : 'Dekrit Asimilasi Paksa',
+          title: country.isCoerced ? 'Cabut Dekrit Pemaksaan' : 'Dekrit Asimilasi Paksa',
           subtitle: country.isCoerced
               ? 'Hentikan paksaan agar tidak meletus pemberontakan'
               : (country.coercionCooldown > 0
-              ? 'Jeda ${country.coercionCooldown} tick sebelum dekrit bisa dipasang lagi'
-              : 'L1 melonjak 4x & jebol atap, tapi memicu gejolak & sanksi!'),
+                    ? 'Jeda ${country.coercionCooldown} tick sebelum dekrit bisa dipasang lagi'
+                    : 'L1 melonjak 4x & jebol atap, tapi memicu gejolak & sanksi!'),
           cost: country.isCoerced ? 0 : coerceCost,
-          color: const Color(0xFFB71C1C),
-          enabled: country.isCoerced ||
+          color: const Color(0xFFFF977B),
+          enabled:
+              country.isCoerced ||
               (culturalPoints >= coerceCost &&
                   country.totalSpeakers > 0 &&
                   country.coercionCooldown == 0),
           onTap: onToggleCoerce,
-          wide: true,
         ),
       ],
     ];
@@ -1990,8 +1839,9 @@ class _OperationsPanel extends StatelessWidget {
               const SizedBox(width: 5),
               const Expanded(
                 child: Text(
-                  'TRAKTAT & OPERASI',
+                  'Traktat & operasi',
                   style: TextStyle(
+                    fontFamily: 'Cinzel',
                     fontSize: 11,
                     fontWeight: FontWeight.w900,
                     color: _Palette.muted,
@@ -2000,27 +1850,23 @@ class _OperationsPanel extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F5E9),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: const Color(0xFF388E3C).withValues(alpha: 0.3),
-                  ),
+                  color: const Color(0xFF21473C),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: const Color(0xFF83C8A4).withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.auto_awesome,
-                        size: 12, color: Color(0xFF388E3C)),
+                    const Icon(Icons.auto_awesome, size: 12, color: Color(0xFF83C8A4)),
                     const SizedBox(width: 4),
                     Text(
                       '$culturalPoints CIP',
                       style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF388E3C),
+                        color: Color(0xFF83C8A4),
                       ),
                     ),
                   ],
@@ -2033,16 +1879,13 @@ class _OperationsPanel extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFFE0F2F1),
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(
-                  color: const Color(0xFF00695C).withValues(alpha: 0.25),
-                ),
+                color: const Color(0xFF1E453F),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: const Color(0xFF80D1BD).withValues(alpha: 0.25)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.timelapse_rounded,
-                      size: 14, color: Color(0xFF00695C)),
+                  const Icon(Icons.timelapse_rounded, size: 14, color: Color(0xFF80D1BD)),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -2052,7 +1895,7 @@ class _OperationsPanel extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF00695C),
+                        color: Color(0xFF80D1BD),
                       ),
                     ),
                   ),
@@ -2062,21 +1905,10 @@ class _OperationsPanel extends StatelessWidget {
           ],
           const SizedBox(height: 8),
           Expanded(
-            child: Column(
+            child: ListView(
               children: [
-                for (var r = 0; r < rows.length; r++) ...[
-                  if (r > 0) const SizedBox(height: 6),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < rows[r].length; i++) ...[
-                          if (i > 0) const SizedBox(width: 6),
-                          Expanded(child: rows[r][i]),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
+                for (final tile in rows.expand((row) => row))
+                  Padding(padding: const EdgeInsets.only(bottom: 6), child: tile),
               ],
             ),
           ),
@@ -2088,14 +1920,11 @@ class _OperationsPanel extends StatelessWidget {
 
 class _OpTile extends StatelessWidget {
   final IconData icon;
-  final String title;
-  final String subtitle;
+  final String title, subtitle;
   final int cost;
   final Color color;
   final bool enabled;
-  final bool wide;
   final VoidCallback onTap;
-
   const _OpTile({
     required this.icon,
     required this.title,
@@ -2104,133 +1933,60 @@ class _OpTile extends StatelessWidget {
     required this.color,
     required this.enabled,
     required this.onTap,
-    this.wide = false,
   });
-
   @override
-  Widget build(BuildContext context) {
-    final iconBox = Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: enabled ? color.withValues(alpha: 0.14) : _Palette.line,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(icon, size: 16, color: enabled ? color : _Palette.faint),
-    );
-
-    final costChip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: enabled ? color : const Color(0xFFCBD5E1),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        cost == 0 ? 'PENUH' : '$cost CIP',
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          color: Colors.white,
-        ),
-      ),
-    );
-
-    final titleText = Text(
-      title,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w800,
-        height: 1.15,
-        color: enabled ? _Palette.ink : _Palette.faint,
-      ),
-    );
-
-    Text subText(int lines) => Text(
-      subtitle,
-      maxLines: lines,
-      overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
-        fontSize: 9.5,
-        height: 1.25,
-        color: _Palette.muted,
-      ),
-    );
-
-    return Material(
-      color: enabled ? Colors.white : _Palette.surfaceDim,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(
-          color: enabled ? color.withValues(alpha: 0.6) : Colors.black12,
-          width: enabled ? 1.2 : 1,
-        ),
-      ),
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        splashColor: color.withValues(alpha: 0.12),
-        highlightColor: color.withValues(alpha: 0.06),
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: wide
-              ? Row(
-            children: [
-              iconBox,
-              const SizedBox(width: 8),
-              Expanded(
-                child: ClipRect(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      titleText,
-                      const SizedBox(height: 2),
-                      Flexible(child: subText(2)),
-                    ],
+  Widget build(BuildContext context) => Material(
+    color: enabled ? const Color(0xff21443f) : atlas.night,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: enabled ? atlas.rim : const Color(0xff284448)),
+      borderRadius: BorderRadius.circular(4),
+    ),
+    child: InkWell(
+      onTap: enabled ? onTap : null,
+      child: Padding(
+        padding: const EdgeInsets.all(9),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  enabled ? icon : Icons.lock_outline,
+                  color: enabled ? color : atlas.muted,
+                  size: 16,
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: enabled ? atlas.ivory : atlas.muted,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              costChip,
-            ],
-          )
-              : LayoutBuilder(builder: (context, c) {
-            final roomy = c.maxHeight >= 96;
-            final head = Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [iconBox, costChip],
-            );
-            if (roomy) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  head,
-                  const SizedBox(height: 6),
-                  titleText,
-                  const SizedBox(height: 2),
-                  Expanded(child: ClipRect(child: subText(3))),
-                ],
-              );
-            }
-            return FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topLeft,
-              child: SizedBox(
-                width: c.maxWidth,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [head, const SizedBox(height: 6), titleText],
+                const SizedBox(width: 4),
+                Text(
+                  cost == 0 ? (enabled ? 'Gratis' : '—') : '$cost CIP',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: enabled ? atlas.brass : atlas.muted,
+                  ),
                 ),
-              ),
-            );
-          }),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              style: const TextStyle(color: atlas.muted, fontSize: 12, height: 1.21),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _CountryMapPainter extends CustomPainter {
@@ -2238,11 +1994,7 @@ class _CountryMapPainter extends CustomPainter {
   final List<Country> all;
   final Color playerColor;
 
-  _CountryMapPainter({
-    required this.country,
-    required this.all,
-    required this.playerColor,
-  });
+  _CountryMapPainter({required this.country, required this.all, required this.playerColor});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2253,7 +2005,7 @@ class _CountryMapPainter extends CustomPainter {
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFE6F1F9), Color(0xFFD6E8F4)],
+          colors: [Color(0xff24636a), Color(0xff133943)],
         ).createShader(bg),
     );
     canvas.save();
@@ -2276,13 +2028,10 @@ class _CountryMapPainter extends CustomPainter {
     final spanLon = max(maxLon - minLon, 5.0);
     final cLat = (minLat + maxLat) / 2;
     final cLon = (minLon + maxLon) / 2;
-    final scale =
-    min(size.width / (spanLon * 1.55), size.height / (spanLat * 1.55));
+    final scale = min(size.width / (spanLon * 1.55), size.height / (spanLat * 1.55));
 
-    Offset proj(double lat, double lon) => Offset(
-      size.width / 2 + (lon - cLon) * scale,
-      size.height / 2 - (lat - cLat) * scale,
-    );
+    Offset proj(double lat, double lon) =>
+        Offset(size.width / 2 + (lon - cLon) * scale, size.height / 2 - (lat - cLat) * scale);
 
     Path pathFor(Country c) {
       final path = Path();
@@ -2303,19 +2052,23 @@ class _CountryMapPainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: 0.55)
       ..strokeWidth = 0.8;
     final step = spanLon > 60 ? 30.0 : (spanLon > 20 ? 10.0 : 5.0);
-    for (double lon = (minLon / step).floor() * step - step * 4;
-    lon <= maxLon + step * 4;
-    lon += step) {
+    for (
+      double lon = (minLon / step).floor() * step - step * 4;
+      lon <= maxLon + step * 4;
+      lon += step
+    ) {
       canvas.drawLine(proj(90, lon), proj(-90, lon), gridPaint);
     }
-    for (double lat = (minLat / step).floor() * step - step * 4;
-    lat <= maxLat + step * 4;
-    lat += step) {
+    for (
+      double lat = (minLat / step).floor() * step - step * 4;
+      lat <= maxLat + step * 4;
+      lat += step
+    ) {
       canvas.drawLine(proj(lat, -180), proj(lat, 180), gridPaint);
     }
 
     final neighborIds = country.neighbors.toSet();
-    final landPaint = Paint()..color = const Color(0xFFDDE5EC);
+    final landPaint = Paint()..color = const Color(0xFFBDAA7D);
     final neighborPaint = Paint()..color = const Color(0xFFC7D3DF);
     final borderPaint = Paint()
       ..color = Colors.white
@@ -2332,8 +2085,7 @@ class _CountryMapPainter extends CustomPainter {
     }
 
     final selPath = pathFor(country);
-    final intensity =
-    pow(country.adoptionRatio.clamp(0.0, 1.0), 0.6).toDouble();
+    final intensity = pow(country.adoptionRatio.clamp(0.0, 1.0), 0.6).toDouble();
     final lightTint = Color.lerp(Colors.white, playerColor, 0.22)!;
     final fill = Color.lerp(lightTint, playerColor, intensity)!;
     canvas.drawShadow(selPath, Colors.black.withValues(alpha: 0.5), 3, false);
@@ -2355,20 +2107,12 @@ class _CountryMapPainter extends CustomPainter {
         canvas,
         c.id,
         pos,
-        const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          color: Color(0xFF64748B),
-        ),
+        const TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFFB9CDC6)),
       );
     }
 
     final pin = proj(country.labelCoord[0], country.labelCoord[1]);
-    canvas.drawCircle(
-      pin,
-      9,
-      Paint()..color = Colors.white.withValues(alpha: 0.9),
-    );
+    canvas.drawCircle(pin, 9, Paint()..color = Colors.white.withValues(alpha: 0.9));
     canvas.drawCircle(pin, 5, Paint()..color = playerColor);
     final label = TextPainter(
       text: TextSpan(
@@ -2389,10 +2133,7 @@ class _CountryMapPainter extends CustomPainter {
       Rect.fromLTWH(lx - 5, ly - 2, label.width + 10, label.height + 4),
       const Radius.circular(6),
     );
-    canvas.drawRRect(
-      tagRect,
-      Paint()..color = Colors.white.withValues(alpha: 0.92),
-    );
+    canvas.drawRRect(tagRect, Paint()..color = Colors.white.withValues(alpha: 0.92));
     label.paint(canvas, Offset(lx, ly));
 
     canvas.restore();
@@ -2415,9 +2156,7 @@ class _CountryMapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CountryMapPainter old) =>
-      old.country != country ||
-          old.all != all ||
-          old.playerColor != playerColor;
+      old.country != country || old.all != all || old.playerColor != playerColor;
 }
 
 class _PopulationDonutPainter extends CustomPainter {
@@ -2486,9 +2225,7 @@ class _PopulationDonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PopulationDonutPainter old) =>
-      old.progress != progress ||
-          old.country != country ||
-          old.nativeColor != nativeColor;
+      old.progress != progress || old.country != country || old.nativeColor != nativeColor;
 }
 
 class _RadarPainter extends CustomPainter {
@@ -2496,11 +2233,7 @@ class _RadarPainter extends CustomPainter {
   final Color accentColor;
   final double progress;
 
-  _RadarPainter({
-    required this.axes,
-    required this.accentColor,
-    required this.progress,
-  });
+  _RadarPainter({required this.axes, required this.accentColor, required this.progress});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2538,10 +2271,7 @@ class _RadarPainter extends CustomPainter {
       i == 0 ? data.moveTo(p.dx, p.dy) : data.lineTo(p.dx, p.dy);
     }
     data.close();
-    canvas.drawPath(
-      data,
-      Paint()..color = accentColor.withValues(alpha: 0.22),
-    );
+    canvas.drawPath(data, Paint()..color = accentColor.withValues(alpha: 0.22));
     canvas.drawPath(
       data,
       Paint()
@@ -2551,7 +2281,7 @@ class _RadarPainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    final deepAccent = Color.lerp(accentColor, Colors.black, 0.25)!;
+    final deepAccent = Color.lerp(accentColor, atlas.ivory, 0.54)!;
 
     for (var i = 0; i < n; i++) {
       final double v = axes[i].$2.clamp(0.0, 1.0).toDouble();
@@ -2572,11 +2302,7 @@ class _RadarPainter extends CustomPainter {
             ),
             TextSpan(
               text: '${(v * 100).round()}%',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w900,
-                color: deepAccent,
-              ),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: deepAccent),
             ),
           ],
         ),
@@ -2595,9 +2321,7 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RadarPainter old) =>
-      old.progress != progress ||
-          old.axes != axes ||
-          old.accentColor != accentColor;
+      old.progress != progress || old.axes != axes || old.accentColor != accentColor;
 }
 
 class _TimelinePainter extends CustomPainter {
@@ -2653,10 +2377,7 @@ class _TimelinePainter extends CustomPainter {
         ),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(
-        canvas,
-        Offset(alignRight ? x - tp.width : x, chart.bottom + 6),
-      );
+      tp.paint(canvas, Offset(alignRight ? x - tp.width : x, chart.bottom + 6));
     }
 
     xLabel('1900', chart.left);
@@ -2665,8 +2386,7 @@ class _TimelinePainter extends CustomPainter {
     if (history.length < 2) return;
 
     double xAt(int i) => chart.left + (i / (history.length - 1)) * chart.width;
-    double yAt(double v) =>
-        chart.bottom - v.clamp(0.0, 1.0).toDouble() * chart.height;
+    double yAt(double v) => chart.bottom - v.clamp(0.0, 1.0).toDouble() * chart.height;
 
     for (var s = 0; s < series.length; s++) {
       if (hidden.contains(s)) continue;
@@ -2689,10 +2409,7 @@ class _TimelinePainter extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              def.color.withValues(alpha: 0.18),
-              def.color.withValues(alpha: 0.0),
-            ],
+            colors: [def.color.withValues(alpha: 0.18), def.color.withValues(alpha: 0.0)],
           ).createShader(chart),
       );
       canvas.drawPath(
@@ -2704,11 +2421,7 @@ class _TimelinePainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = 2.4,
       );
-      canvas.drawCircle(
-        last,
-        5,
-        Paint()..color = def.color.withValues(alpha: 0.25),
-      );
+      canvas.drawCircle(last, 5, Paint()..color = def.color.withValues(alpha: 0.25));
       canvas.drawCircle(last, 3, Paint()..color = def.color);
     }
 
@@ -2728,11 +2441,7 @@ class _TimelinePainter extends CustomPainter {
         if (hidden.contains(s)) continue;
         final def = series[s];
         final v = def.selector(history[h]);
-        canvas.drawCircle(
-          Offset(x, yAt(v)),
-          4.5,
-          Paint()..color = Colors.white,
-        );
+        canvas.drawCircle(Offset(x, yAt(v)), 4.5, Paint()..color = Colors.white);
         canvas.drawCircle(Offset(x, yAt(v)), 3.2, Paint()..color = def.color);
         lines.add(('${def.label}  ${_pct(v)}', def.color));
       }
@@ -2742,11 +2451,7 @@ class _TimelinePainter extends CustomPainter {
           TextPainter(
             text: TextSpan(
               text: l.$1,
-              style: TextStyle(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w800,
-                color: l.$2,
-              ),
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: l.$2),
             ),
             textDirection: TextDirection.ltr,
           )..layout(),
@@ -2758,17 +2463,11 @@ class _TimelinePainter extends CustomPainter {
       bx = max(bx, 2.0);
       final by = chart.top + 2;
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(bx, by, boxW, boxH),
-          const Radius.circular(8),
-        ),
-        Paint()..color = Colors.white.withValues(alpha: 0.96),
+        RRect.fromRectAndRadius(Rect.fromLTWH(bx, by, boxW, boxH), const Radius.circular(8)),
+        Paint()..color = atlas.night.withValues(alpha: 0.96),
       );
       canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(bx, by, boxW, boxH),
-          const Radius.circular(8),
-        ),
+        RRect.fromRectAndRadius(Rect.fromLTWH(bx, by, boxW, boxH), const Radius.circular(8)),
         Paint()
           ..color = _Palette.line
           ..style = PaintingStyle.stroke,

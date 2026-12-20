@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../map/domain/map_event.dart';
 import 'bases.dart';
+import 'commonwealth.dart';
 import 'country.dart';
 import 'language_family.dart';
+import 'regional_politics.dart';
 import 'rival_language.dart';
 
 enum GameStatus {
@@ -172,6 +174,8 @@ class GameState {
   final int playerColorValue;
   final String difficulty;
   final int culturalPoints;
+  final WorldPolitics world;
+  final Commonwealth? commonwealth;
   final DateTime currentDate;
   final bool isPaused;
   final int gameSpeed;
@@ -229,6 +233,8 @@ class GameState {
     this.playerColorValue = 0xFF00ADB5,
     this.difficulty = 'Normal',
     this.culturalPoints = 15,
+    this.world = const WorldPolitics(),
+    this.commonwealth,
     required this.currentDate,
     this.isPaused = true,
     this.gameSpeed = 1,
@@ -313,7 +319,7 @@ class GameState {
         final tCount = treatyCountriesCount;
         final reachCount = infectedCountriesCount;
         final prog =
-        ((tCount / 3.0) * 0.6 + (reachCount / 4.0) * 0.4).clamp(0.0, 1.0);
+        (((tCount / 3.0).clamp(0.0, 1.0)) * 0.6 + (reachCount / 4.0).clamp(0.0, 1.0) * 0.4).clamp(0.0, 1.0);
         return EraMandateStatus(
           id: id,
           title: 'MANDAT ERA I: JARINGAN REGIONAL',
@@ -332,7 +338,7 @@ class GameState {
         final curCount = curriculumOrHigherCount;
         final allies = councilAllyVotes;
         final prog =
-        ((curCount / 4.0) * 0.5 + (allies / 6.0) * 0.5).clamp(0.0, 1.0);
+        ((curCount / 4.0).clamp(0.0, 1.0) * 0.5 + (allies / 6.0).clamp(0.0, 1.0) * 0.5).clamp(0.0, 1.0);
         return EraMandateStatus(
           id: id,
           title: 'MANDAT ERA II: POROS MARITIM & PBB',
@@ -351,7 +357,7 @@ class GameState {
         final coCount = coOfficialCountriesCount;
         final wings = playerWings.length;
         final prog =
-        ((coCount / 3.0) * 0.6 + (wings / 1.0) * 0.4).clamp(0.0, 1.0);
+        ((coCount / 3.0).clamp(0.0, 1.0) * 0.6 + wings.clamp(0, 1) * 0.4).clamp(0.0, 1.0);
         return EraMandateStatus(
           id: id,
           title: 'MANDAT ERA III: ARUS GLOBALISASI',
@@ -554,6 +560,8 @@ class GameState {
     int? playerColorValue,
     String? difficulty,
     int? culturalPoints,
+    WorldPolitics? world,
+    Commonwealth? commonwealth,
     DateTime? currentDate,
     bool? isPaused,
     int? gameSpeed,
@@ -602,6 +610,8 @@ class GameState {
       playerColorValue: playerColorValue ?? this.playerColorValue,
       difficulty: difficulty ?? this.difficulty,
       culturalPoints: culturalPoints ?? this.culturalPoints,
+      world: world ?? this.world,
+      commonwealth: commonwealth ?? this.commonwealth,
       currentDate: currentDate ?? this.currentDate,
       isPaused: isPaused ?? this.isPaused,
       gameSpeed: gameSpeed ?? this.gameSpeed,

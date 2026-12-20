@@ -1,3 +1,4 @@
+import 'features/simulation/presentation/atlas_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,11 +14,7 @@ void main() {
 
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
-  runApp(
-    const ProviderScope(
-      child: LinguisticHegemonyApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: LinguisticHegemonyApp()));
 }
 
 class LinguisticHegemonyApp extends StatelessWidget {
@@ -28,14 +25,7 @@ class LinguisticHegemonyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Linguistic Hegemony',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData.light().copyWith(
-        scaffoldBackgroundColor: const Color(0xFFF2F6FA),
-        colorScheme: const ColorScheme.light(
-          primary: Color(0xFF2ECC71),
-          secondary: Color(0xFF29B6F6),
-          surface: Colors.white,
-        ),
-      ),
+      theme: atlasTheme,
       home: const GameSetupScreen(),
     );
   }

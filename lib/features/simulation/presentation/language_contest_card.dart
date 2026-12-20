@@ -6,19 +6,19 @@ import '../domain/rival_language.dart';
 Color rivalBlocColor(LinguaFrancaBloc bloc) {
   switch (bloc) {
     case LinguaFrancaBloc.anglophone:
-      return const Color(0xFF29B6F6);
+      return const Color(0xFF79B7CB);
     case LinguaFrancaBloc.sinophone:
-      return const Color(0xFFEF5350);
+      return const Color(0xFFE58573);
     case LinguaFrancaBloc.hispanophone:
-      return const Color(0xFFFFB300);
+      return const Color(0xFFE6BD78);
     case LinguaFrancaBloc.francophone:
-      return const Color(0xFF5C6BC0);
+      return const Color(0xFFA9ADE3);
     case LinguaFrancaBloc.arabophone:
-      return const Color(0xFF26A69A);
+      return const Color(0xFF6BC5BC);
     case LinguaFrancaBloc.russophone:
-      return const Color(0xFFAB47BC);
+      return const Color(0xFFCF90C1);
     case LinguaFrancaBloc.indigenous:
-      return const Color(0xFF66BB6A);
+      return const Color(0xFF94B878);
   }
 }
 
@@ -41,20 +41,19 @@ class LanguageContestCard extends StatelessWidget {
     required this.country,
     required this.rivals,
     required this.languageName,
-    this.playerColor = const Color(0xFF2E7D32),
+    this.playerColor = const Color(0xFF85DBB6),
   });
 
   static const int _maxRivals = 5;
 
-  static const Color _ink = Color(0xFF1E293B);
-  static const Color _muted = Color(0xFF64748B);
-  static const Color _line = Color(0xFFE2E8F0);
+  static const Color _ink = Color(0xFFFFF0CE);
+  static const Color _muted = Color(0xFFB9CDC6);
+  static const Color _line = Color(0xFF615B46);
 
   @override
   Widget build(BuildContext context) {
     final playerDeep = country.deepFluencyRatio;
-    final playerPassive =
-    (country.adoptionRatio - playerDeep).clamp(0.0, 1.0).toDouble();
+    final playerPassive = (country.adoptionRatio - playerDeep).clamp(0.0, 1.0).toDouble();
 
     final passiveColor = Color.lerp(playerColor, Colors.white, 0.42)!;
 
@@ -63,35 +62,32 @@ class LanguageContestCard extends StatelessWidget {
       _Segment(languageName, playerPassive, passiveColor, tag: 'pemula'),
     ];
 
-    final rivalEntries = (rivals.influence[country.id] ?? {})
-        .entries
-        .where((e) => e.value >= 0.01)
-        .toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final rivalEntries =
+        (rivals.influence[country.id] ?? {}).entries.where((e) => e.value >= 0.01).toList()
+          ..sort((a, b) => b.value.compareTo(a.value));
 
     for (final e in rivalEntries.take(_maxRivals)) {
       final lang = rivals.languages[e.key];
       final isLocal = e.key == LinguaFrancaBloc.indigenous;
-      segments.add(_Segment(
-        isLocal ? 'Bahasa lokal / nasional' : (lang?.name ?? e.key.label),
-        e.value,
-        rivalBlocColor(e.key),
-        tag: e.key == country.regionalBloc && !isLocal ? 'blok asal' : null,
-      ));
+      segments.add(
+        _Segment(
+          isLocal ? 'Bahasa lokal / nasional' : (lang?.name ?? e.key.label),
+          e.value,
+          rivalBlocColor(e.key),
+          tag: e.key == country.regionalBloc && !isLocal ? 'blok asal' : null,
+        ),
+      );
     }
 
-    final restShare =
-    rivalEntries.skip(_maxRivals).fold<double>(0.0, (a, e) => a + e.value);
+    final restShare = rivalEntries.skip(_maxRivals).fold<double>(0.0, (a, e) => a + e.value);
     if (restShare >= 0.005) {
-      segments.add(_Segment('Bahasa lain', restShare, const Color(0xFF94A3B8)));
+      segments.add(_Segment('Bahasa lain', restShare, const Color(0xFF99B1AE)));
     }
 
     final sum = segments.fold(0.0, (a, s) => a + s.share);
     final remainder = 1.0 - sum;
     if (remainder > 0.005) {
-      segments.add(
-        _Segment('Belum terpapar', remainder, const Color(0xFFCBD5E1)),
-      );
+      segments.add(_Segment('Belum terpapar', remainder, const Color(0xFFCBD5E1)));
     }
     final scale = sum > 1.0 ? sum : 1.0;
     final visible = segments.where((s) => s.share >= 0.005).toList();
@@ -106,7 +102,7 @@ class LanguageContestCard extends StatelessWidget {
       verdictColor = _muted;
     } else if (diff > 0.05) {
       verdict = '$languageName unggul';
-      verdictColor = playerColor;
+      verdictColor = Color.lerp(playerColor, Colors.white, 0.4)!;
     } else if (diff < -0.05 && topBloc != null) {
       final n = topBloc == LinguaFrancaBloc.indigenous
           ? 'Bahasa lokal'
@@ -115,7 +111,7 @@ class LanguageContestCard extends StatelessWidget {
       verdictColor = rivalBlocColor(topBloc);
     } else {
       verdict = 'Diperebutkan ketat';
-      verdictColor = const Color(0xFFF57C00);
+      verdictColor = const Color(0xFFEFB66B);
     }
 
     return Column(
@@ -124,8 +120,7 @@ class LanguageContestCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Icon(Icons.swap_horiz_rounded,
-                size: 15, color: Color(0xFF94A3B8)),
+            const Icon(Icons.swap_horiz_rounded, size: 15, color: Color(0xFF99B1AE)),
             const SizedBox(width: 5),
             const Expanded(
               child: Text(
@@ -140,13 +135,11 @@ class LanguageContestCard extends StatelessWidget {
             ),
             Flexible(
               child: Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: verdictColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                  border:
-                  Border.all(color: verdictColor.withValues(alpha: 0.45)),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: verdictColor.withValues(alpha: 0.45)),
                 ),
                 child: Text(
                   verdict,
@@ -172,10 +165,7 @@ class LanguageContestCard extends StatelessWidget {
                 for (var i = 0; i < visible.length; i++) ...[
                   if (i > 0) const SizedBox(width: 1.5),
                   Expanded(
-                    flex: ((visible[i].share / scale) * 1000)
-                        .round()
-                        .clamp(1, 1000)
-                        .toInt(),
+                    flex: ((visible[i].share / scale) * 1000).round().clamp(1, 1000).toInt(),
                     child: Container(color: visible[i].color),
                   ),
                 ],
@@ -184,19 +174,24 @@ class LanguageContestCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        LayoutBuilder(builder: (context, c) {
-          const gap = 12.0;
-          final twoCols = c.maxWidth >= 360;
-          final w = twoCols ? (c.maxWidth - gap) / 2 : c.maxWidth;
-          return Wrap(
-            spacing: gap,
-            runSpacing: 4,
-            children: [
-              for (final s in visible)
-                SizedBox(width: w, child: _LegendRow(segment: s)),
-            ],
-          );
-        }),
+        LayoutBuilder(
+          builder: (context, c) {
+            const gap = 12.0;
+            final twoCols = c.maxWidth >= 360;
+            final w = twoCols ? (c.maxWidth - gap) / 2 : c.maxWidth;
+            return Wrap(
+              spacing: gap,
+              runSpacing: 4,
+              children: [
+                for (final s in visible)
+                  SizedBox(
+                    width: w,
+                    child: _LegendRow(segment: s),
+                  ),
+              ],
+            );
+          },
+        ),
         const SizedBox(height: 8),
         const Divider(height: 1, color: _line),
         const SizedBox(height: 6),
@@ -222,10 +217,7 @@ class _LegendRow extends StatelessWidget {
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(
-            color: s.color,
-            borderRadius: BorderRadius.circular(3),
-          ),
+          decoration: BoxDecoration(color: s.color, borderRadius: BorderRadius.circular(3)),
         ),
         const SizedBox(width: 6),
         Expanded(
@@ -254,7 +246,7 @@ class _LegendRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w900,
-              color: Color.lerp(s.color, Colors.black, 0.35),
+              color: Color.lerp(s.color, Colors.white, 0.45),
             ),
           ),
         ),

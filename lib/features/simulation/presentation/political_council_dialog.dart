@@ -1,3 +1,4 @@
+import 'atlas_ui.dart' as atlas;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,22 +14,22 @@ import '../domain/bases.dart';
 class _Palette {
   const _Palette._();
 
-  static const Color ink = Color(0xFF1E293B);
-  static const Color slate = Color(0xFF475569);
-  static const Color muted = Color(0xFF64748B);
-  static const Color faint = Color(0xFF94A3B8);
-  static const Color line = Color(0xFFE2E8F0);
-  static const Color surface = Color(0xFFF1F5F9);
+  static const Color ink = Color(0xFFFFF0CE);
+  static const Color slate = Color(0xFFD7DFD7);
+  static const Color muted = Color(0xFFB9CDC6);
+  static const Color faint = Color(0xFF99B1AE);
+  static const Color line = Color(0xFF615B46);
+  static const Color surface = Color(0xFF0B1F22);
 
-  static const Color indigo = Color(0xFF3949AB);
-  static const Color indigoSoft = Color(0xFFE8EAF6);
+  static const Color indigo = Color(0xFFE6BD78);
+  static const Color indigoSoft = Color(0xFF2E4947);
 
-  static const Color ally = Color(0xFF43A047);
-  static const Color allyDeep = Color(0xFF2E7D32);
-  static const Color swing = Color(0xFFFFB300);
-  static const Color swingDeep = Color(0xFFF57C00);
-  static const Color hostile = Color(0xFFE53935);
-  static const Color hostileDeep = Color(0xFFD32F2F);
+  static const Color ally = Color(0xFF74C69D);
+  static const Color allyDeep = Color(0xFF85DBB6);
+  static const Color swing = Color(0xFFE6BD78);
+  static const Color swingDeep = Color(0xFFEFB66B);
+  static const Color hostile = Color(0xFFF19A82);
+  static const Color hostileDeep = Color(0xFFFFA88B);
 }
 
 Color _stanceColor(CouncilStance s) {
@@ -45,19 +46,19 @@ Color _stanceColor(CouncilStance s) {
 Color _blocColor(LinguaFrancaBloc bloc) {
   switch (bloc) {
     case LinguaFrancaBloc.anglophone:
-      return const Color(0xFF29B6F6);
+      return const Color(0xFF79B7CB);
     case LinguaFrancaBloc.sinophone:
-      return const Color(0xFFEF5350);
+      return const Color(0xFFE58573);
     case LinguaFrancaBloc.hispanophone:
-      return const Color(0xFFFFB300);
+      return const Color(0xFFE6BD78);
     case LinguaFrancaBloc.francophone:
-      return const Color(0xFF5C6BC0);
+      return const Color(0xFFA9ADE3);
     case LinguaFrancaBloc.arabophone:
-      return const Color(0xFF26A69A);
+      return const Color(0xFF6BC5BC);
     case LinguaFrancaBloc.russophone:
-      return const Color(0xFFAB47BC);
+      return const Color(0xFFCF90C1);
     case LinguaFrancaBloc.indigenous:
-      return const Color(0xFF66BB6A);
+      return const Color(0xFF94B878);
   }
 }
 
@@ -106,12 +107,10 @@ class PoliticalCouncilDialog extends ConsumerStatefulWidget {
   const PoliticalCouncilDialog({super.key});
 
   @override
-  ConsumerState<PoliticalCouncilDialog> createState() =>
-      _PoliticalCouncilDialogState();
+  ConsumerState<PoliticalCouncilDialog> createState() => _PoliticalCouncilDialogState();
 }
 
-class _PoliticalCouncilDialogState
-    extends ConsumerState<PoliticalCouncilDialog> {
+class _PoliticalCouncilDialogState extends ConsumerState<PoliticalCouncilDialog> {
   _CouncilTab _tab = _CouncilTab.sidang;
   LinguaFrancaBloc _selectedBloc = LinguaFrancaBloc.values.first;
 
@@ -124,11 +123,11 @@ class _PoliticalCouncilDialogState
     const inset = 12.0;
     final availW = size.width - inset * 2;
     final availH = size.height - inset * 2;
-    final landscape = size.width >= 700 && size.width > size.height * 1.05;
+    final landscape = availW >= 760 && size.width > size.height * 1.05;
 
     final double designW = landscape
         ? availW.clamp(860.0, 920.0).toDouble()
-        : availW.clamp(340.0, 440.0).toDouble();
+        : availW.clamp(340.0, 550.0).toDouble();
     final double designH = landscape
         ? availH.clamp(470.0, 520.0).toDouble()
         : availH.clamp(560.0, 700.0).toDouble();
@@ -137,11 +136,11 @@ class _PoliticalCouncilDialogState
     final tabs = landscape
         ? const [_CouncilTab.sidang, _CouncilTab.kaukus, _CouncilTab.landmark]
         : const [
-      _CouncilTab.sidang,
-      _CouncilTab.p5,
-      _CouncilTab.kaukus,
-      _CouncilTab.landmark,
-    ];
+            _CouncilTab.sidang,
+            _CouncilTab.p5,
+            _CouncilTab.kaukus,
+            _CouncilTab.landmark,
+          ];
     var tab = _tab;
     if (!tabs.contains(tab)) {
       tab = tab == _CouncilTab.p5 ? _CouncilTab.sidang : _CouncilTab.sidang;
@@ -165,11 +164,7 @@ class _PoliticalCouncilDialogState
         content = _WondersView(state: state, ctrl: ctrl);
         break;
       default:
-        content = _SessionView(
-          state: state,
-          ctrl: ctrl,
-          landscape: landscape,
-        );
+        content = _SessionView(state: state, ctrl: ctrl, landscape: landscape);
     }
 
     String labelOf(_CouncilTab t) {
@@ -198,22 +193,9 @@ class _PoliticalCouncilDialogState
       }
     }
 
-    final card = Container(
+    return atlas.AtlasReport(
       width: designW,
       height: designH,
-      decoration: BoxDecoration(
-        color: _Palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.32),
-            blurRadius: 26,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           _Header(
@@ -223,9 +205,9 @@ class _PoliticalCouncilDialogState
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: _SegmentedTabs(
-              index: tabs.indexOf(tab),
-              onChanged: (i) => setState(() => _tab = tabs[i]),
+            child: atlas.AtlasTabs(
+              selected: tabs.indexOf(tab),
+              onSelect: (i) => setState(() => _tab = tabs[i]),
               items: [for (final t in tabs) (iconOf(t), labelOf(t))],
             ),
           ),
@@ -241,13 +223,6 @@ class _PoliticalCouncilDialogState
         ],
       ),
     );
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(inset),
-      child: FittedBox(fit: BoxFit.scaleDown, child: card),
-    );
   }
 }
 
@@ -258,27 +233,20 @@ class _PoliticalCouncilDialogState
 class _Card extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
-  final Color? color;
-  final Color? borderColor;
 
-  const _Card({
-    required this.child,
-    this.padding = const EdgeInsets.all(10),
-    this.color,
-    this.borderColor,
-  });
+  const _Card({required this.child, this.padding = const EdgeInsets.all(10)});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor ?? _Palette.line),
+        color: atlas.pine,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: _Palette.line),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.19),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -321,72 +289,6 @@ class _CardTitle extends StatelessWidget {
   }
 }
 
-class _SegmentedTabs extends StatelessWidget {
-  final int index;
-  final ValueChanged<int> onChanged;
-  final List<(IconData, String)> items;
-
-  const _SegmentedTabs({
-    required this.index,
-    required this.onChanged,
-    required this.items,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _Palette.line),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding:
-                  const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
-                  decoration: BoxDecoration(
-                    color: i == index ? _Palette.indigo : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          items[i].$1,
-                          size: 14,
-                          color: i == index ? Colors.white : _Palette.muted,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          items[i].$2,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            color: i == index ? Colors.white : _Palette.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Pill extends StatelessWidget {
   final String text;
   final Color color;
@@ -410,7 +312,7 @@ class _Pill extends StatelessWidget {
         style: TextStyle(
           fontSize: 9.5,
           fontWeight: FontWeight.w900,
-          color: solid ? Colors.white : color,
+          color: solid ? atlas.night : color,
         ),
       ),
     );
@@ -426,18 +328,14 @@ class _Header extends StatelessWidget {
   final bool compact;
   final VoidCallback onClose;
 
-  const _Header({
-    required this.state,
-    required this.compact,
-    required this.onClose,
-  });
+  const _Header({required this.state, required this.compact, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: atlas.night,
         border: Border(bottom: BorderSide(color: _Palette.line)),
       ),
       child: Row(
@@ -446,7 +344,7 @@ class _Header extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: _Palette.indigoSoft,
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(5),
             ),
             child: const Icon(
               Icons.account_balance_rounded,
@@ -461,12 +359,11 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  compact
-                      ? 'DEWAN HEGEMONI'
-                      : 'DEWAN HEGEMONI BANGSA-BANGSA',
+                  compact ? 'DEWAN HEGEMONI' : 'DEWAN HEGEMONI BANGSA-BANGSA',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
+                    fontFamily: "Cinzel",
                     fontSize: compact ? 14 : 16,
                     fontWeight: FontWeight.w900,
                     color: _Palette.ink,
@@ -474,7 +371,9 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 3),
-                _FitLeft(
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
                   child: Row(
                     children: [
                       _VoteDot(
@@ -501,17 +400,14 @@ class _Header extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: _Palette.ally.withValues(alpha: 0.5),
-              ),
+              color: const Color(0xFF21473C),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: _Palette.ally.withValues(alpha: 0.5)),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.auto_awesome,
-                    size: 12, color: _Palette.allyDeep),
+                const Icon(Icons.auto_awesome, size: 12, color: _Palette.allyDeep),
                 const SizedBox(width: 4),
                 Text(
                   '${state.culturalPoints} CIP',
@@ -535,11 +431,7 @@ class _Header extends StatelessWidget {
                 color: _Palette.surface,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 18,
-                color: _Palette.ink,
-              ),
+              child: const Icon(Icons.close_rounded, size: 18, color: _Palette.ink),
             ),
           ),
         ],
@@ -587,11 +479,7 @@ class _SessionView extends StatelessWidget {
   final GameController ctrl;
   final bool landscape;
 
-  const _SessionView({
-    required this.state,
-    required this.ctrl,
-    required this.landscape,
-  });
+  const _SessionView({required this.state, required this.ctrl, required this.landscape});
 
   @override
   Widget build(BuildContext context) {
@@ -599,7 +487,10 @@ class _SessionView extends StatelessWidget {
       children: [
         Expanded(flex: 11, child: _SeatsCard(state: state)),
         const SizedBox(height: 8),
-        Expanded(flex: 10, child: _ResolutionCard(state: state, ctrl: ctrl)),
+        Expanded(
+          flex: 10,
+          child: _ResolutionCard(state: state, ctrl: ctrl),
+        ),
       ],
     );
 
@@ -639,57 +530,59 @@ class _SeatsCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Expanded(
-            child: LayoutBuilder(builder: (context, c) {
-              return Stack(
-                alignment: Alignment.bottomCenter,
-                children: [
-                  Positioned.fill(
-                    child: TweenAnimationBuilder<double>(
-                      tween: Tween<double>(begin: 0, end: 1),
-                      duration: const Duration(milliseconds: 900),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, p, _) => CustomPaint(
-                        painter: _HemicyclePainter(
-                          ally: ally,
-                          swing: swing,
-                          hostile: hostile,
-                          progress: p,
+            child: LayoutBuilder(
+              builder: (context, c) {
+                return Stack(
+                  alignment: Alignment.bottomCenter,
+                  children: [
+                    Positioned.fill(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 900),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, p, _) => CustomPaint(
+                          painter: _HemicyclePainter(
+                            ally: ally,
+                            swing: swing,
+                            hostile: hostile,
+                            progress: p,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 2),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '$ally',
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                              color: _Palette.allyDeep,
-                              height: 1.0,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 2),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$ally',
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                color: _Palette.allyDeep,
+                                height: 1.0,
+                              ),
                             ),
-                          ),
-                          const Text(
-                            'SUARA SEKUTU',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: _Palette.muted,
-                              letterSpacing: 0.8,
+                            const Text(
+                              'SUARA SEKUTU',
+                              style: TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w800,
+                                color: _Palette.muted,
+                                letterSpacing: 0.8,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              );
-            }),
+                  ],
+                );
+              },
+            ),
           ),
           const SizedBox(height: 6),
           Row(
@@ -755,11 +648,7 @@ class _SeatLegend extends StatelessWidget {
             '$label: $value',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: deep,
-            ),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: deep),
           ),
         ),
       ],
@@ -799,9 +688,7 @@ class _HemicyclePainter extends CustomPainter {
     ];
     final sumR = radii.fold<double>(0, (a, b) => a + b);
 
-    final perRow = <int>[
-      for (final r in radii) max(1, (total * r / sumR).round()),
-    ];
+    final perRow = <int>[for (final r in radii) max(1, (total * r / sumR).round())];
     // Selaraskan jumlah kursi dengan total
     var diff = total - perRow.fold<int>(0, (a, b) => a + b);
     var idx = rows - 1;
@@ -847,9 +734,9 @@ class _HemicyclePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _HemicyclePainter old) =>
       old.ally != ally ||
-          old.swing != swing ||
-          old.hostile != hostile ||
-          old.progress != progress;
+      old.swing != swing ||
+      old.hostile != hostile ||
+      old.progress != progress;
 }
 
 class _ResolutionCard extends StatelessWidget {
@@ -872,96 +759,98 @@ class _ResolutionCard extends StatelessWidget {
             trailing: res == null
                 ? null
                 : _Pill(
-              text: 'Voting ${res.daysUntilVote} hr',
-              color: _Palette.hostileDeep,
-              solid: true,
-            ),
+                    text: 'Voting ${res.daysUntilVote} hr',
+                    color: _Palette.hostileDeep,
+                    solid: true,
+                  ),
           ),
           const SizedBox(height: 6),
           Expanded(
             child: res == null
                 ? const Center(
-              child: Text(
-                'Majelis sedang reses. Resolusi berikutnya akan diajukan dalam beberapa minggu.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  color: _Palette.muted,
-                  height: 1.35,
-                ),
-              ),
-            )
+                    child: Text(
+                      'Majelis sedang reses. Resolusi berikutnya akan diajukan dalam beberapa minggu.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11.5, color: _Palette.muted, height: 1.35),
+                    ),
+                  )
                 : Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF8E1),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: _Palette.swing),
-              ),
-              child: _FitTop(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      res.title,
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w900,
-                        color: _Palette.ink,
-                      ),
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3C3628),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: _Palette.swing),
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      res.description,
-                      style: const TextStyle(
-                        fontSize: 10.5,
-                        height: 1.3,
-                        color: _Palette.slate,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.check_circle_rounded,
-                            size: 13, color: _Palette.allyDeep),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            'Menang: ${res.passEffectText}',
+                    child: _FitTop(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            res.title,
                             style: const TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: _Palette.allyDeep,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w900,
+                              color: _Palette.ink,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Icon(Icons.cancel_rounded,
-                            size: 13, color: _Palette.hostileDeep),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            'Kalah: ${res.failEffectText}',
+                          const SizedBox(height: 3),
+                          Text(
+                            res.description,
                             style: const TextStyle(
                               fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              color: _Palette.hostileDeep,
+                              height: 1.3,
+                              color: _Palette.slate,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 6),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.check_circle_rounded,
+                                size: 13,
+                                color: _Palette.allyDeep,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  'Menang: ${res.passEffectText}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: _Palette.allyDeep,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(
+                                Icons.cancel_rounded,
+                                size: 13,
+                                color: _Palette.hostileDeep,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  'Kalah: ${res.failEffectText}',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: _Palette.hostileDeep,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
           ),
           const SizedBox(height: 8),
           SizedBox(
@@ -969,14 +858,12 @@ class _ResolutionCard extends StatelessWidget {
             child: ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: _Palette.indigo,
-                foregroundColor: Colors.white,
+                foregroundColor: atlas.night,
                 disabledBackgroundColor: _Palette.line,
                 disabledForegroundColor: _Palette.faint,
                 elevation: 0,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
               ),
               onPressed: state.culturalPoints >= 12
                   ? () => ctrl.holdGlobalDiplomaticReception()
@@ -1008,17 +895,13 @@ class _P5Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final superpowers =
-    state.countries.where((c) => c.isSuperpowerHub).toList();
+    final superpowers = state.countries.where((c) => c.isSuperpowerHub).toList();
 
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _CardTitle(
-            icon: Icons.gavel_rounded,
-            text: 'PEMEGANG HAK VETO (P5)',
-          ),
+          const _CardTitle(icon: Icons.gavel_rounded, text: 'PEMEGANG HAK VETO (P5)'),
           const SizedBox(height: 4),
           const Text(
             'Sekutu bila fasih ≥38% atau dilobi. Di atas 45% dihitung "direbut" untuk syarat kemenangan.',
@@ -1033,9 +916,7 @@ class _P5Card extends StatelessWidget {
                   Expanded(
                     child: _P5Row(
                       country: superpowers[i],
-                      stance: superpowers[i].getCouncilStance(
-                        state.globalThreat,
-                      ),
+                      stance: superpowers[i].getCouncilStance(state.globalThreat),
                     ),
                   ),
                 ],
@@ -1066,11 +947,9 @@ class _P5Row extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: isAlly ? const Color(0xFFE8F5E9) : _Palette.surface,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: isAlly ? _Palette.ally : const Color(0xFFCBD5E1),
-        ),
+        color: isAlly ? const Color(0xFF21473C) : _Palette.surface,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: isAlly ? _Palette.ally : const Color(0xFF526465)),
       ),
       child: Row(
         children: [
@@ -1100,47 +979,42 @@ class _P5Row extends StatelessWidget {
                   // Bilah kefasihan dengan penanda ambang 45%
                   SizedBox(
                     height: 8,
-                    child: LayoutBuilder(builder: (context, c) {
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: _Palette.line,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                          ),
-                          FractionallySizedBox(
-                            widthFactor: fluency,
-                            child: Container(
+                    child: LayoutBuilder(
+                      builder: (context, c) {
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
                               decoration: BoxDecoration(
-                                color: color,
+                                color: _Palette.line,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                             ),
-                          ),
-                          Positioned(
-                            left: c.maxWidth * 0.38 - 1,
-                            top: -2,
-                            child: Container(
-                              width: 2,
-                              height: 12,
-                              color: _Palette.ink,
+                            FractionallySizedBox(
+                              widthFactor: fluency,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      );
-                    }),
+                            Positioned(
+                              left: c.maxWidth * 0.38 - 1,
+                              top: -2,
+                              child: Container(width: 2, height: 12, color: _Palette.ink),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'Fasih ${(fluency * 100).toStringAsFixed(1)}% · ${country.regionalBloc.label}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 9.5,
-                      color: _Palette.muted,
-                    ),
+                    style: const TextStyle(fontSize: 9.5, color: _Palette.muted),
                   ),
                 ],
               ),
@@ -1231,8 +1105,7 @@ class _BlocRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final members =
-    state.countries.where((c) => c.regionalBloc == bloc).toList();
+    final members = state.countries.where((c) => c.regionalBloc == bloc).toList();
     var ally = 0, swing = 0, hostile = 0;
     for (final c in members) {
       switch (c.getCouncilStance(state.globalThreat)) {
@@ -1254,11 +1127,8 @@ class _BlocRow extends StatelessWidget {
       color: selected ? color.withValues(alpha: 0.10) : _Palette.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: selected ? color : _Palette.line,
-          width: selected ? 1.6 : 1,
-        ),
+        borderRadius: BorderRadius.circular(5),
+        side: BorderSide(color: selected ? color : _Palette.line, width: selected ? 1.6 : 1),
       ),
       child: InkWell(
         onTap: onTap,
@@ -1274,8 +1144,7 @@ class _BlocRow extends StatelessWidget {
                     Container(
                       width: 9,
                       height: 9,
-                      decoration:
-                      BoxDecoration(color: color, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -1309,24 +1178,24 @@ class _BlocRow extends StatelessWidget {
                     child: total == 0
                         ? Container(color: _Palette.line)
                         : Row(
-                      children: [
-                        if (ally > 0)
-                          Expanded(
-                            flex: ally,
-                            child: Container(color: _Palette.ally),
+                            children: [
+                              if (ally > 0)
+                                Expanded(
+                                  flex: ally,
+                                  child: Container(color: _Palette.ally),
+                                ),
+                              if (swing > 0)
+                                Expanded(
+                                  flex: swing,
+                                  child: Container(color: _Palette.swing),
+                                ),
+                              if (hostile > 0)
+                                Expanded(
+                                  flex: hostile,
+                                  child: Container(color: _Palette.hostile),
+                                ),
+                            ],
                           ),
-                        if (swing > 0)
-                          Expanded(
-                            flex: swing,
-                            child: Container(color: _Palette.swing),
-                          ),
-                        if (hostile > 0)
-                          Expanded(
-                            flex: hostile,
-                            child: Container(color: _Palette.hostile),
-                          ),
-                      ],
-                    ),
                   ),
                 ),
               ],
@@ -1343,21 +1212,14 @@ class _MembersCard extends StatelessWidget {
   final GameController ctrl;
   final LinguaFrancaBloc bloc;
 
-  const _MembersCard({
-    required this.state,
-    required this.ctrl,
-    required this.bloc,
-  });
+  const _MembersCard({required this.state, required this.ctrl, required this.bloc});
 
   @override
   Widget build(BuildContext context) {
-    final members = state.countries
-        .where((c) => c.regionalBloc == bloc)
-        .toList()
+    final members = state.countries.where((c) => c.regionalBloc == bloc).toList()
       ..sort((a, b) => b.deepFluencyRatio.compareTo(a.deepFluencyRatio));
     final allyCount = members
-        .where((c) =>
-    c.getCouncilStance(state.globalThreat) == CouncilStance.ally)
+        .where((c) => c.getCouncilStance(state.globalThreat) == CouncilStance.ally)
         .length;
 
     return _Card(
@@ -1369,7 +1231,7 @@ class _MembersCard extends StatelessWidget {
             text: bloc.label.toUpperCase(),
             trailing: _Pill(
               text: 'Sekutu $allyCount/${members.length}',
-              color: const Color(0xFF0288D1),
+              color: const Color(0xFF8DBEDA),
             ),
           ),
           const SizedBox(height: 4),
@@ -1425,12 +1287,12 @@ class _MemberChip extends StatelessWidget {
 
     return InkWell(
       onTap: active ? onLobby : null,
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(5),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(9),
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(color: color.withValues(alpha: 0.65)),
         ),
         child: Row(
@@ -1455,7 +1317,7 @@ class _MemberChip extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
-                  color: active ? _Palette.indigo : const Color(0xFFCBD5E1),
+                  color: active ? _Palette.indigo : const Color(0xFF526465),
                   borderRadius: BorderRadius.circular(5),
                 ),
                 child: const Text(
@@ -1501,11 +1363,7 @@ class _WondersView extends StatelessWidget {
                   if (k > 0) const SizedBox(width: 8),
                   Expanded(
                     child: r * 2 + k < wonders.length
-                        ? _WonderTile(
-                      state: state,
-                      ctrl: ctrl,
-                      wonder: wonders[r * 2 + k],
-                    )
+                        ? _WonderTile(state: state, ctrl: ctrl, wonder: wonders[r * 2 + k])
                         : const SizedBox.shrink(),
                   ),
                 ],
@@ -1523,11 +1381,7 @@ class _WonderTile extends StatelessWidget {
   final GameController ctrl;
   final dynamic wonder;
 
-  const _WonderTile({
-    required this.state,
-    required this.ctrl,
-    required this.wonder,
-  });
+  const _WonderTile({required this.state, required this.ctrl, required this.wonder});
 
   @override
   Widget build(BuildContext context) {
@@ -1537,26 +1391,22 @@ class _WonderTile extends StatelessWidget {
     final double avgFluency = regionCountries.isEmpty
         ? 0.0
         : regionCountries.fold<double>(0.0, (s, c) => s + c.deepFluencyRatio) /
-        regionCountries.length;
+              regionCountries.length;
 
     final bool isBuilt = wonder.isBuilt as bool;
     final int cost = wonder.cipCost as int;
     final meets = avgFluency >= wonderMinAvgFluency;
     final canBuild = !isBuilt && meets && state.culturalPoints >= cost;
-    final double progress =
-    (avgFluency / wonderMinAvgFluency).clamp(0.0, 1.0).toDouble();
+    final double progress = (avgFluency / wonderMinAvgFluency).clamp(0.0, 1.0).toDouble();
 
-    const gold = Color(0xFFFFB300);
+    const gold = Color(0xFFE6BD78);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: isBuilt ? const Color(0xFFFFF8E1) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isBuilt ? gold : _Palette.line,
-          width: isBuilt ? 1.8 : 1.0,
-        ),
+        color: isBuilt ? const Color(0xFF3C3628) : atlas.pine,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: isBuilt ? gold : _Palette.line, width: isBuilt ? 1.8 : 1.0),
       ),
       child: Row(
         children: [
@@ -1570,7 +1420,7 @@ class _WonderTile extends StatelessWidget {
             child: Icon(
               isBuilt ? Icons.auto_awesome_rounded : Icons.fort_rounded,
               size: 17,
-              color: isBuilt ? Colors.white : _Palette.slate,
+              color: isBuilt ? atlas.night : _Palette.slate,
             ),
           ),
           const SizedBox(width: 8),
@@ -1587,7 +1437,7 @@ class _WonderTile extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF0288D1),
+                      color: Color(0xFF8DBEDA),
                     ),
                   ),
                   Text(
@@ -1634,9 +1484,7 @@ class _WonderTile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 9.5,
                             fontWeight: FontWeight.w800,
-                            color: meets
-                                ? _Palette.allyDeep
-                                : _Palette.swingDeep,
+                            color: meets ? _Palette.allyDeep : _Palette.swingDeep,
                           ),
                         ),
                       ],
@@ -1654,27 +1502,21 @@ class _WonderTile extends StatelessWidget {
               height: 28,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                  canBuild ? _Palette.swingDeep : _Palette.line,
-                  foregroundColor: canBuild ? Colors.white : _Palette.faint,
+                  backgroundColor: canBuild ? _Palette.swingDeep : _Palette.line,
+                  foregroundColor: canBuild ? atlas.night : _Palette.faint,
                   disabledBackgroundColor: _Palette.line,
                   disabledForegroundColor: _Palette.faint,
                   padding: const EdgeInsets.symmetric(horizontal: 9),
                   minimumSize: Size.zero,
                   elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
                 ),
                 onPressed: canBuild
                     ? () => ctrl.buildMacroRegionalWonder(wonder.macroRegion)
                     : null,
                 child: Text(
                   '$cost CIP',
-                  style: const TextStyle(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900),
                 ),
               ),
             ),

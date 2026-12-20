@@ -1,11 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
+import '../domain/commonwealth.dart';
+import 'save_file.dart' if (dart.library.js_interop) 'save_web.dart';
 import '../../map/domain/map_event.dart';
 import '../domain/bases.dart';
 import '../domain/country.dart';
 import '../domain/game_state.dart';
 import '../domain/language_family.dart';
+import '../domain/regional_politics.dart';
 import '../domain/rival_language.dart';
 
 class SavedCampaignSummary {
@@ -27,12 +28,7 @@ class SavedCampaignSummary {
 class CampaignSaveStorage {
   static const String _fileName = 'linguistic_hegemony_autosave.json';
 
-  static Future<File> _file() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/$_fileName');
-  }
-
-  static Future<void> saveCampaign({
+  static Future<bool> saveCampaign({
     required GameState state,
     required List<String> unlockedTechIds,
     required int daysElapsed,
@@ -43,6 +39,8 @@ class CampaignSaveStorage {
     try {
       final data = {
         'languageName': state.languageName,
+        'commonwealth': state.commonwealth?.toJson(),
+        'world': state.world.toJson(),
         'playerFamily': state.playerFamily.name,
         'doctrine': state.doctrine.name,
         'writingScript': state.writingScript.name,
@@ -120,18 +118,17 @@ class CampaignSaveStorage {
         })
             .toList(),
       };
-      final file = await _file();
-      final tmp = File('${file.path}.tmp');
-      await tmp.writeAsString(jsonEncode(data), flush: true);
-      await tmp.rename(file.path);
-    } catch (_) {}
+      await writeSave(_fileName, jsonEncode(data));
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<SavedCampaignSummary?> peekSavedCampaign() async {
     try {
-      final file = await _file();
-      if (!await file.exists()) return null;
-      final content = await file.readAsString();
+      final content = await readSave(_fileName);
+      if (content == null) return null;
       final map = jsonDecode(content) as Map<String, dynamic>;
       return SavedCampaignSummary(
         languageName: map['languageName'] as String? ?? 'Neo-Nusantara',
@@ -148,10 +145,7 @@ class CampaignSaveStorage {
 
   static Future<void> clearSave() async {
     try {
-      final file = await _file();
-      if (await file.exists()) await file.delete();
-      final tmp = File('${file.path}.tmp');
-      if (await tmp.exists()) await tmp.delete();
+      await clearSaveFile(_fileName);
     } catch (_) {}
   }
 
@@ -287,7 +281,12 @@ class CampaignSaveStorage {
       if (list.length >= 5) restoredTechApplied[k] = list;
     });
 
+    final date = DateTime.tryParse(map['currentDate'] as String? ?? '') ?? DateTime(1900);
     return GameState(
+      world: map['world'] == null ? const WorldPolitics() : WorldPolitics.fromJson(map['world']),
+      commonwealth: map['commonwealth'] == null
+          ? Commonwealth.found().advance(date.year)
+          : Commonwealth.fromJson(map['commonwealth']),
       languageName: map['languageName'] as String? ?? 'Neo-Nusantara',
       playerFamily: family,
       doctrine: doctrine,
@@ -296,8 +295,7 @@ class CampaignSaveStorage {
       playerColorValue: playerColorValue,
       difficulty: map['difficulty'] as String? ?? 'Normal',
       culturalPoints: (map['culturalPoints'] as num?)?.toInt() ?? 15,
-      currentDate: DateTime.tryParse(map['currentDate'] as String? ?? '') ??
-          DateTime(1900, 1, 1),
+      currentDate: date,
       isPaused: true,
       activeResolution: restoredResolution,
       colorMode: restoredColorMode,

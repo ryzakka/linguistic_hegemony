@@ -1,3 +1,4 @@
+import 'atlas_ui.dart' as atlas;
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
@@ -7,18 +8,18 @@ import '../domain/game_state.dart';
 class _Palette {
   const _Palette._();
 
-  static const Color ink = Color(0xFF1E293B);
-  static const Color slate = Color(0xFF475569);
-  static const Color muted = Color(0xFF64748B);
-  static const Color faint = Color(0xFF94A3B8);
-  static const Color line = Color(0xFFE2E8F0);
-  static const Color surface = Color(0xFFF1F5F9);
+  static const Color ink = Color(0xFFFFF0CE);
+  static const Color slate = Color(0xFFD7DFD7);
+  static const Color muted = Color(0xFFB9CDC6);
+  static const Color faint = Color(0xFF99B1AE);
+  static const Color line = Color(0xFF615B46);
+  static const Color surface = Color(0xFF0B1F22);
 
-  static const Color gold = Color(0xFFFFB300);
+  static const Color gold = Color(0xFFE6BD78);
   static const Color silver = Color(0xFF90A4AE);
   static const Color bronze = Color(0xFFBF7B4A);
-  static const Color neutralRank = Color(0xFFCBD5E1);
-  static const Color neutralRankText = Color(0xFF334155);
+  static const Color neutralRank = Color(0xFF526465);
+  static const Color neutralRankText = Color(0xFFFFF0CE);
 }
 
 final NumberFormat _compactFmt = NumberFormat.compact();
@@ -28,19 +29,19 @@ String _pct(double v) => '${(v * 100).toStringAsFixed(1)}%';
 Color _blocColor(LinguaFrancaBloc bloc) {
   switch (bloc) {
     case LinguaFrancaBloc.anglophone:
-      return const Color(0xFF29B6F6);
+      return const Color(0xFF79B7CB);
     case LinguaFrancaBloc.sinophone:
-      return const Color(0xFFEF5350);
+      return const Color(0xFFE58573);
     case LinguaFrancaBloc.hispanophone:
-      return const Color(0xFFFFB300);
+      return const Color(0xFFE6BD78);
     case LinguaFrancaBloc.francophone:
-      return const Color(0xFF5C6BC0);
+      return const Color(0xFFA9ADE3);
     case LinguaFrancaBloc.arabophone:
-      return const Color(0xFF26A69A);
+      return const Color(0xFF6BC5BC);
     case LinguaFrancaBloc.russophone:
-      return const Color(0xFFAB47BC);
+      return const Color(0xFFCF90C1);
     case LinguaFrancaBloc.indigenous:
-      return const Color(0xFF66BB6A);
+      return const Color(0xFF94B878);
   }
 }
 
@@ -87,8 +88,7 @@ class LanguageLeaderboardDialog extends StatefulWidget {
   const LanguageLeaderboardDialog({super.key, required this.gameState});
 
   @override
-  State<LanguageLeaderboardDialog> createState() =>
-      _LanguageLeaderboardDialogState();
+  State<LanguageLeaderboardDialog> createState() => _LanguageLeaderboardDialogState();
 }
 
 class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
@@ -98,11 +98,8 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
     final totalPop = gameState.totalGlobalPopulation;
     final rivals = gameState.rivals;
 
-    final playerKey =
-        '${gameState.languageName} [${gameState.identityBadge}]';
-    final Map<String, int> standings = {
-      playerKey: gameState.totalFluentAndNative,
-    };
+    final playerKey = '${gameState.languageName} [${gameState.identityBadge}]';
+    final Map<String, int> standings = {playerKey: gameState.totalFluentAndNative};
     final Map<String, Color> barColors = {};
     final Map<String, String> trendByName = {};
 
@@ -121,10 +118,8 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
         }
       } else {
         blocSpeakers = 0;
-        for (final c
-        in gameState.countries.where((c) => c.regionalBloc == bloc)) {
-          blocSpeakers +=
-              (c.totalPopulation - c.deepSpeakers).clamp(0, c.totalPopulation);
+        for (final c in gameState.countries.where((c) => c.regionalBloc == bloc)) {
+          blocSpeakers += (c.totalPopulation - c.deepSpeakers).clamp(0, c.totalPopulation);
         }
         rowName = bloc.label;
       }
@@ -133,11 +128,9 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
       barColors[rowName] = _blocColor(bloc);
     }
 
-    final sorted = standings.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
+    final sorted = standings.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
 
-    double ratioOf(int v) =>
-        totalPop == 0 ? 0.0 : (v / totalPop).clamp(0.0, 1.0).toDouble();
+    double ratioOf(int v) => totalPop == 0 ? 0.0 : (v / totalPop).clamp(0.0, 1.0).toDouble();
 
     return [
       for (var i = 0; i < sorted.length; i++)
@@ -149,7 +142,7 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
           isPlayer: sorted[i].key == playerKey,
           color: sorted[i].key == playerKey
               ? gameState.playerColor
-              : (barColors[sorted[i].key] ?? const Color(0xFF0288D1)),
+              : (barColors[sorted[i].key] ?? const Color(0xFF8DBEDA)),
           trend: trendByName[sorted[i].key],
         ),
     ];
@@ -165,11 +158,11 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
     const inset = 12.0;
     final availW = size.width - inset * 2;
     final availH = size.height - inset * 2;
-    final landscape = size.width >= 700 && size.width > size.height * 1.05;
+    final landscape = availW >= 760 && size.width > size.height * 1.05;
 
     final double designW = landscape
         ? availW.clamp(700.0, 760.0).toDouble()
-        : availW.clamp(340.0, 440.0).toDouble();
+        : availW.clamp(340.0, 550.0).toDouble();
     final double designH = landscape
         ? availH.clamp(440.0, 480.0).toDouble()
         : availH.clamp(540.0, 680.0).toDouble();
@@ -209,9 +202,9 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: _SegmentedTabs(
-              index: _tab,
-              onChanged: (i) => setState(() => _tab = i),
+            child: atlas.AtlasTabs(
+              selected: _tab,
+              onSelect: (i) => setState(() => _tab = i),
               items: const [
                 (Icons.format_list_numbered_rounded, 'Peringkat'),
                 (Icons.donut_large_rounded, 'Grafik'),
@@ -223,145 +216,59 @@ class _LanguageLeaderboardDialogState extends State<LanguageLeaderboardDialog> {
               padding: const EdgeInsets.all(10),
               child: _tab == 0
                   ? Column(
-                children: [
-                  summary,
-                  const SizedBox(height: 8),
-                  Expanded(child: list),
-                ],
-              )
+                      children: [
+                        summary,
+                        const SizedBox(height: 8),
+                        Expanded(child: list),
+                      ],
+                    )
                   : _InsightPanel(
-                entries: entries,
-                player: player,
-                totalPop: gameState.totalGlobalPopulation,
-                showLegend: true,
-              ),
+                      entries: entries,
+                      player: player,
+                      totalPop: gameState.totalGlobalPopulation,
+                      showLegend: true,
+                    ),
             ),
           ),
         ],
       );
     }
 
-    final card = Container(
+    return atlas.AtlasReport(
       width: designW,
       height: designH,
-      decoration: BoxDecoration(
-        color: _Palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white, width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.32),
-            blurRadius: 26,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          _Header(
-            compact: !landscape,
-            onClose: () => Navigator.of(context).pop(),
-          ),
+          _Header(compact: !landscape, onClose: () => Navigator.of(context).pop()),
           Expanded(child: body),
         ],
       ),
-    );
-
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.all(inset),
-      child: FittedBox(fit: BoxFit.scaleDown, child: card),
     );
   }
 }
 
 class _Card extends StatelessWidget {
   final Widget child;
-  final EdgeInsetsGeometry padding;
 
-  const _Card({required this.child, this.padding = const EdgeInsets.all(10)});
+  const _Card({required this.child});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: padding,
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: atlas.pine,
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: _Palette.line),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: 0.19),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: child,
-    );
-  }
-}
-
-class _SegmentedTabs extends StatelessWidget {
-  final int index;
-  final ValueChanged<int> onChanged;
-  final List<(IconData, String)> items;
-
-  const _SegmentedTabs({
-    required this.index,
-    required this.onChanged,
-    required this.items,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _Palette.line),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: i == index ? _Palette.ink : Colors.transparent,
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        items[i].$1,
-                        size: 14,
-                        color: i == index ? Colors.white : _Palette.muted,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        items[i].$2,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: i == index ? Colors.white : _Palette.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }
@@ -377,7 +284,7 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: atlas.night,
         border: Border(bottom: BorderSide(color: _Palette.line)),
       ),
       child: Row(
@@ -388,9 +295,9 @@ class _Header extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFFFFE082), Color(0xFFFFB300)],
+                colors: [Color(0xFFFFE082), Color(0xFFE6BD78)],
               ),
-              borderRadius: BorderRadius.circular(11),
+              borderRadius: BorderRadius.circular(5),
               boxShadow: [
                 BoxShadow(
                   color: _Palette.gold.withValues(alpha: 0.45),
@@ -399,11 +306,7 @@ class _Header extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.emoji_events_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
+            child: const Icon(Icons.emoji_events_rounded, color: atlas.night, size: 22),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -412,12 +315,11 @@ class _Header extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  compact
-                      ? 'HEGEMONI BAHASA DUNIA'
-                      : 'PERINGKAT HEGEMONI BAHASA DUNIA',
+                  compact ? 'HEGEMONI BAHASA DUNIA' : 'PERINGKAT HEGEMONI BAHASA DUNIA',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
+                    fontFamily: "Cinzel",
                     fontSize: compact ? 14 : 16,
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.3,
@@ -446,11 +348,7 @@ class _Header extends StatelessWidget {
                 color: _Palette.surface,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 18,
-                color: _Palette.ink,
-              ),
+              child: const Icon(Icons.close_rounded, size: 18, color: _Palette.ink),
             ),
           ),
         ],
@@ -477,13 +375,13 @@ class _PlayerSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLeader = rank == 1;
-    final deep = Color.lerp(playerColor, Colors.black, 0.35)!;
+    final deep = Color.lerp(playerColor, atlas.ivory, 0.54)!;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: playerColor.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(5),
         border: Border.all(color: playerColor.withValues(alpha: 0.45)),
       ),
       child: Row(
@@ -501,11 +399,7 @@ class _PlayerSummary extends StatelessWidget {
                   : '$languageName di posisi #$rank dari $total',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-                color: deep,
-              ),
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: deep),
             ),
           ),
           const SizedBox(width: 6),
@@ -513,7 +407,7 @@ class _PlayerSummary extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
             decoration: BoxDecoration(
               color: playerColor,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(5),
             ),
             child: Text(
               _pct(ratio),
@@ -537,8 +431,7 @@ class _RankList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final maxRatio =
-    entries.fold<double>(0.0, (m, e) => max(m, e.ratio)).clamp(0.01, 1.0);
+    final maxRatio = entries.fold<double>(0.0, (m, e) => max(m, e.ratio)).clamp(0.01, 1.0);
 
     return Column(
       children: [
@@ -579,7 +472,7 @@ class _RankRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final medal = e.rank <= 3 || e.isPlayer;
-    final playerDeep = Color.lerp(e.color, Colors.black, 0.35)!;
+    final playerDeep = Color.lerp(e.color, atlas.ivory, 0.54)!;
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
@@ -587,16 +480,13 @@ class _RankRow extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, t, child) => Opacity(
         opacity: t,
-        child: Transform.translate(
-          offset: Offset(0, (1 - t) * 8),
-          child: child,
-        ),
+        child: Transform.translate(offset: Offset(0, (1 - t) * 8), child: child),
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
-          color: e.isPlayer ? e.color.withValues(alpha: 0.12) : Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          color: e.isPlayer ? e.color.withValues(alpha: 0.20) : atlas.pine,
+          borderRadius: BorderRadius.circular(5),
           border: Border.all(
             color: e.isPlayer ? e.color : _Palette.line,
             width: e.isPlayer ? 1.8 : 1.0,
@@ -613,12 +503,12 @@ class _RankRow extends StatelessWidget {
                 shape: BoxShape.circle,
                 boxShadow: e.rank <= 3
                     ? [
-                  BoxShadow(
-                    color: _rankColor.withValues(alpha: 0.5),
-                    blurRadius: 5,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
+                        BoxShadow(
+                          color: _rankColor.withValues(alpha: 0.5),
+                          blurRadius: 5,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
                     : null,
               ),
               child: Text(
@@ -626,7 +516,7 @@ class _RankRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w900,
-                  color: medal ? Colors.white : _Palette.neutralRankText,
+                  color: medal ? atlas.night : _Palette.neutralRankText,
                 ),
               ),
             ),
@@ -657,11 +547,7 @@ class _RankRow extends StatelessWidget {
                         ],
                         if (!e.isPlayer && e.trend != null) ...[
                           const SizedBox(width: 5),
-                          _MiniBadge(
-                            label: e.trend!,
-                            color: e.color,
-                            soft: true,
-                          ),
+                          _MiniBadge(label: e.trend!, color: e.color, soft: true),
                         ],
                       ],
                     ),
@@ -707,11 +593,7 @@ class _MiniBadge extends StatelessWidget {
   final Color color;
   final bool soft;
 
-  const _MiniBadge({
-    required this.label,
-    required this.color,
-    this.soft = false,
-  });
+  const _MiniBadge({required this.label, required this.color, this.soft = false});
 
   @override
   Widget build(BuildContext context) {
@@ -727,7 +609,7 @@ class _MiniBadge extends StatelessWidget {
         style: TextStyle(
           fontSize: 8.5,
           fontWeight: FontWeight.w900,
-          color: soft ? color : Colors.white,
+          color: soft ? color : atlas.night,
           letterSpacing: soft ? 0 : 0.5,
         ),
       ),
@@ -746,10 +628,7 @@ class _RatioBar extends StatelessWidget {
     final double target = ratio.clamp(0.0, 1.0).toDouble();
     return Container(
       height: 7,
-      decoration: BoxDecoration(
-        color: _Palette.line,
-        borderRadius: BorderRadius.circular(4),
-      ),
+      decoration: BoxDecoration(color: _Palette.line, borderRadius: BorderRadius.circular(4)),
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0, end: target),
         duration: const Duration(milliseconds: 700),
@@ -788,7 +667,7 @@ class _InsightPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final leader = entries.first;
     final second = entries.length > 1 ? entries[1] : null;
-    final playerDeep = Color.lerp(player.color, Colors.black, 0.25)!;
+    final playerDeep = Color.lerp(player.color, atlas.ivory, 0.54)!;
 
     final String gapLabel;
     final String gapValue;
@@ -800,7 +679,7 @@ class _InsightPanel extends StatelessWidget {
     } else {
       gapLabel = 'Selisih ke #1';
       gapValue = '-${_compactFmt.format(max(0, leader.value - player.value))}';
-      gapColor = const Color(0xFFD32F2F);
+      gapColor = const Color(0xFFFFA88B);
     }
 
     final stats = Column(
@@ -825,8 +704,8 @@ class _InsightPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: const [
+          const Row(
+            children: [
               Icon(Icons.donut_large_rounded, size: 15, color: _Palette.faint),
               SizedBox(width: 5),
               Text(
@@ -842,70 +721,69 @@ class _InsightPanel extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: LayoutBuilder(builder: (context, c) {
-              final side = min(c.maxWidth, c.maxHeight).clamp(80.0, 300.0);
-              return Center(
-                child: SizedBox(
-                  width: side.toDouble(),
-                  height: side.toDouble(),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Positioned.fill(
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(begin: 0, end: 1),
-                          duration: const Duration(milliseconds: 800),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, p, _) => CustomPaint(
-                            painter: _SharePainter(
-                              entries: entries,
-                              progress: p,
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final side = min(c.maxWidth, c.maxHeight).clamp(80.0, 300.0);
+                return Center(
+                  child: SizedBox(
+                    width: side.toDouble(),
+                    height: side.toDouble(),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(begin: 0, end: 1),
+                            duration: const Duration(milliseconds: 800),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, p, _) => CustomPaint(
+                              painter: _SharePainter(entries: entries, progress: p),
                             ),
                           ),
                         ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.all(side * 0.22),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text(
-                                'POSISI ANDA',
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  color: _Palette.muted,
-                                  letterSpacing: 0.8,
+                        Padding(
+                          padding: EdgeInsets.all(side * 0.22),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  'POSISI ANDA',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    color: _Palette.muted,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '#${player.rank}',
-                                style: TextStyle(
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.w900,
-                                  color: playerDeep,
-                                  height: 1.1,
+                                Text(
+                                  '#${player.rank}',
+                                  style: TextStyle(
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                    color: playerDeep,
+                                    height: 1.1,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${_pct(player.ratio)} dunia',
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: _Palette.muted,
+                                Text(
+                                  '${_pct(player.ratio)} dunia',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: _Palette.muted,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              );
-            }),
+                );
+              },
+            ),
           ),
           if (showLegend) ...[
             const SizedBox(height: 6),
@@ -923,18 +801,14 @@ class _InsightPanel extends StatelessWidget {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(
-                              color: e.color,
-                              shape: BoxShape.circle,
-                            ),
+                            decoration: BoxDecoration(color: e.color, shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 4),
                           Text(
                             e.isPlayer ? 'Anda' : e.name.split(' · ').first,
                             style: TextStyle(
                               fontSize: 10,
-                              fontWeight:
-                              e.isPlayer ? FontWeight.w900 : FontWeight.w600,
+                              fontWeight: e.isPlayer ? FontWeight.w900 : FontWeight.w600,
                               color: _Palette.slate,
                             ),
                           ),
@@ -979,9 +853,7 @@ class _StatLine extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 5),
       decoration: BoxDecoration(
-        border: isLast
-            ? null
-            : const Border(bottom: BorderSide(color: _Palette.surface)),
+        border: isLast ? null : const Border(bottom: BorderSide(color: _Palette.surface)),
       ),
       child: Row(
         children: [
@@ -1001,11 +873,7 @@ class _StatLine extends StatelessWidget {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: color),
             ),
           ),
         ],

@@ -7,6 +7,7 @@ import '../../tech_tree/presentation/tech_tree_controller.dart';
 import '../data/campaign_save_storage.dart';
 import '../data/initial_countries.dart';
 import '../domain/bases.dart';
+import '../domain/commonwealth.dart';
 import '../domain/country.dart';
 import '../domain/difficulty_profile.dart';
 import '../domain/game_state.dart';
@@ -42,6 +43,7 @@ class GameController extends StateNotifier<GameState> {
   );
 
   void prepareNewGroup({
+    required Commonwealth commonwealth,
     required String languageName,
     required LanguageFamily family,
     required LanguageDoctrine doctrine,
@@ -87,12 +89,12 @@ class GameController extends StateNotifier<GameState> {
       );
     }).toList();
 
-    int startCIP = diffProfile.startCIP;
+    int startCIP = diffProfile.startCIP + commonwealth.capital;
     double startThreat = diffProfile.startThreat;
-    double startVirality = 10.0;
+    double startVirality = 10.0 + commonwealth.outreach;
     double startPrestige = 6.0;
     double startCommercial = 8.0;
-    double startPedagogy = 8.0;
+    double startPedagogy = 8.0 + commonwealth.tuitionBonus;
     double startDominance = 4.0;
     double startDrift = 10.0;
 
@@ -163,6 +165,7 @@ class GameController extends StateNotifier<GameState> {
     RivalWorld.initial(freshCountries, diff: diffProfile);
 
     state = GameState(
+      commonwealth: commonwealth,
       languageName: languageName,
       playerFamily: family,
       doctrine: doctrine,
@@ -246,18 +249,16 @@ class GameController extends StateNotifier<GameState> {
     if (state.status != GameStatus.selectingOrigin) return;
     infectedMilestones.add(countryId);
 
-    final startPassive =
-    state.phonologyStyle == PhonologyStyle.analyticIsolating ? 11500 : 9000;
-    final startNative =
-    state.phonologyStyle == PhonologyStyle.tonalMelodic ? 750 : 450;
+    const startPassive = 120;
+    const startNative = 0;
 
     final updatedCountries = state.countries.map((c) {
       if (c.id == countryId) {
         return c.copyWith(
           passiveLearners: startPassive,
-          fluentSpeakers: 1800,
+          fluentSpeakers: 5,
           nativeSpeakers: startNative,
-          netDailyChange: startPassive + 1800 + startNative,
+          netDailyChange: startPassive + 5 + startNative,
           officialStatus: OfficialLanguageStatus.electiveCurriculum,
         );
       }
@@ -301,10 +302,15 @@ class GameController extends StateNotifier<GameState> {
       origin.name,
       state.playerColor,
     );
+    saveNow();
     _startSimulation();
   }
 
-  void applyTechNode(TechNode node) {
+  void applyTechNode(TechNode node) => state = withTechnology(state, node);
+  void revertTechNode(TechNode node) => state = withoutTechnology(state, node);
+
+  // The technology dossier previews the same transitions that the simulation commits.
+  static GameState withTechnology(GameState state, TechNode node) {
     final mult = DoctrineBalance.of(state.doctrine).techThreatMult;
 
     final nv = (state.globalVirality + node.viralityPoints)
@@ -339,7 +345,7 @@ class GameController extends StateNotifier<GameState> {
       nt - state.globalThreat,
     ];
 
-    state = state.copyWith(
+    return state.copyWith(
       globalVirality: nv,
       globalPrestige: np,
       globalCommercial: nc,
@@ -351,13 +357,13 @@ class GameController extends StateNotifier<GameState> {
     );
   }
 
-  void revertTechNode(TechNode node) {
+  static GameState withoutTechnology(GameState state, TechNode node) {
     final applied = state.techApplied[node.id];
     final rest = Map<String, List<double>>.from(state.techApplied)
       ..remove(node.id);
 
     if (applied != null && applied.length >= 7) {
-      state = state.copyWith(
+      return state.copyWith(
         globalVirality:
         (state.globalVirality - applied[0]).clamp(2.0, 100.0).toDouble(),
         globalPrestige:
@@ -374,7 +380,6 @@ class GameController extends StateNotifier<GameState> {
         (state.globalThreat - applied[6]).clamp(0.0, 1.0).toDouble(),
         techApplied: rest,
       );
-      return;
     }
 
     final leg = applied ??
@@ -385,7 +390,7 @@ class GameController extends StateNotifier<GameState> {
           node.driftDelta,
           node.threatDelta,
         ];
-    state = state.copyWith(
+    return state.copyWith(
       globalVirality:
       (state.globalVirality - leg[0]).clamp(2.0, 100.0).toDouble(),
       globalPrestige:
@@ -491,7 +496,7 @@ class GameController extends StateNotifier<GameState> {
     final c = state.countries[idx];
     final hasDiscount =
     _unlockedTechIds().contains('soc_heritage_coexistence');
-    final disc = hasDiscount ? 2 : 0;
+    final disc = (hasDiscount ? 2 : 0) + (state.commonwealth?.discount ?? 0);
 
     if (c.isBorderClosed || c.hasCrisis) {
       return (
@@ -1297,6 +1302,32 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(colorMode: mode);
   }
 
+  bool councilAction(CouncilAction action, int id) {
+    final c = state.commonwealth;
+    if (c == null || state.status != GameStatus.playing) return false;
+    final hub = state.countries.firstWhere((h) => h.id == state.playerHubId);
+    final crisis = hub.hasCrisis || hub.isBorderClosed || hub.isCoerced ||
+        state.world.of(hub.id).conflict(c.year);
+    final cost = c.cost(action, id,
+        fluency: hub.deepFluencyRatio, crisis: crisis);
+    if (cost == null || state.culturalPoints < cost) return false;
+    final next = c.act(action, id,
+        fluency: hub.deepFluencyRatio, crisis: crisis);
+    state = state.copyWith(
+      commonwealth: next,
+      culturalPoints: state.culturalPoints - cost,
+      globalPrestige: action == CouncilAction.budget
+          ? min(100.0, state.globalPrestige + 1)
+          : state.globalPrestige,
+      chronicleLog: [...state.chronicleLog, next.archive.first],
+    );
+    _pushNews(next.archive.first, next.title, state.playerColor);
+    saveNow();
+    return true;
+  }
+
+  bool _saveWarningShown = false;
+
   void saveNow() {
     if (state.status != GameStatus.playing) return;
     final unlockedIds = _ref
@@ -1304,6 +1335,7 @@ class GameController extends StateNotifier<GameState> {
         .where((n) => n.isUnlocked)
         .map((n) => n.id)
         .toList();
+    final campaign = state.commonwealth?.seed;
     CampaignSaveStorage.saveCampaign(
       state: state,
       unlockedTechIds: unlockedIds,
@@ -1311,7 +1343,14 @@ class GameController extends StateNotifier<GameState> {
       infectedMilestones: infectedMilestones,
       fluencyMilestones: fluencyMilestones,
       triggeredRegionalEvents: triggeredRegionalEvents.toList(),
-    );
+    ).then((ok) {
+      if (!mounted || state.commonwealth?.seed != campaign) return;
+      if (!ok && !_saveWarningShown) {
+        _pushNews('Simpanan gagal. Periksa izin dan ruang penyimpanan perangkat.',
+            'Arsip', Colors.redAccent);
+      }
+      _saveWarningShown = !ok;
+    });
   }
 
   void pauseAndSave() {
@@ -1358,6 +1397,7 @@ class GameController extends StateNotifier<GameState> {
   void _tick() {
     daysElapsed++;
     final diff = DifficultyProfile.of(state.difficulty);
+    final program = state.commonwealth?.program;
     final prevPhase = state.globalizationPhase;
     final nextDate = state.currentDate.add(const Duration(days: 15));
 
@@ -1390,8 +1430,6 @@ class GameController extends StateNotifier<GameState> {
 
     final hasEastAsiaWonder = state.macroWonders
         .any((w) => w.macroRegion == 'Asia Timur' && w.isBuilt);
-    final hasWestEuropeWonder = state.macroWonders
-        .any((w) => w.macroRegion == 'Eropa Barat & Utara' && w.isBuilt);
 
     final canPenetrateFirewall =
         unlockedIds.contains('vec_fansub_network') || hasEastAsiaWonder;
@@ -1969,6 +2007,8 @@ class GameController extends StateNotifier<GameState> {
           }
 
           final growthRate =
+              state.world.of(country.id).reach(nextDate.year) *
+              (program == Discipline.culture ? 1.2 : 1.0) *
               ((effOpenness *
                   0.0072 *
                   appealAndTradeFactor *
@@ -1991,7 +2031,7 @@ class GameController extends StateNotifier<GameState> {
                   .round();
         }
 
-        double decayRate = 0.008 *
+        double decayRate = 0.008 * (program == Discipline.administration ? 0.7 : 1.0) *
             decayDifficultyMult *
             phonoDecayMult *
             effPride *
@@ -2049,7 +2089,7 @@ class GameController extends StateNotifier<GameState> {
         final strikeFreeze =
         crisis == RegionalCrisis.bureaucraticStrike ? 0.0 : 1.0;
         final coercionBoost = isCoerced ? 2.4 : 1.0;
-        final toFluentRate = ((0.0008 + fluencyBuff * 0.003) *
+        final toFluentRate = (program == Discipline.language ? 1.25 : 1.0) * ((0.0008 + fluencyBuff * 0.003) *
             effOpenness *
             coercionBoost *
             (isCoerced ? 1.5 : statusFluencyMult) *
@@ -2110,7 +2150,7 @@ class GameController extends StateNotifier<GameState> {
               country.macroRegion == 'Afrika Sub-Sahara')
               ? 0.35
               : 1.0;
-          final driftStep = 0.0008 *
+          final driftStep = 0.0008 * (program == Discipline.politics ? 0.65 : 1.0) *
               subSaharaDriftDamp *
               scriptDriftMult *
               crossPillarDriftMult *
@@ -2440,6 +2480,19 @@ class GameController extends StateNotifier<GameState> {
       status: nextStatus,
     );
 
+    final previous = state.commonwealth;
+    if (previous != null && nextDate.year > previous.year) {
+      final next = previous.advance(nextDate.year);
+      final politics = state.world.advance(nextDate.year, previous.seed, updatedCountries);
+      if (politics.events.isNotEmpty && politics.events.first != state.world.events.firstOrNull) {
+        _pushNews(politics.events.first, 'Dunia', state.playerColor);
+      }
+      state = state.copyWith(world: politics, commonwealth: next,
+        culturalPoints: state.culturalPoints + previous.annualIncome);
+      if (next.archive.length > previous.archive.length) {
+        _pushNews(next.archive.first, next.title, state.playerColor);
+      }
+    }
     _checkAndRewardEraMandate();
 
     final newPhase = state.globalizationPhase;
@@ -2866,7 +2919,7 @@ class GameController extends StateNotifier<GameState> {
               'Otoritas keamanan lintas batas di ${c.name} mencurigai jaringan komunitas ${state.languageName} di sepanjang stasiun kereta Eurasia sebagai instrumen infiltrasi geopolitik asing.',
               options: [
                 if (hasPacifier)
-                  DilemmaOption(
+                  const DilemmaOption(
                     label:
                     'Rekatkan Kekerabatan Koridor Stepa-Slavia (Kunci Setup Awal)',
                     effectSummary:

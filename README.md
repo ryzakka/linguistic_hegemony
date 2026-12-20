@@ -14,7 +14,7 @@ Selamat datang, Pencipta Bahasa! Di gim ini kamu merancang sebuah bahasa buatan 
 **Kalah** bila salah satu ini terjadi:
 
 - **Riset AI penerjemah mencapai 100%.** Kalau mesin bisa menerjemahkan semua bahasa dengan mudah, bahasamu kehilangan alasan untuk dipelajari.
-- **Bahasamu lenyap.** Setelah 30 hari, tidak ada satu pun penutur di dunia.
+- **Bahasamu lenyap.** Setelah 30 tick, tidak ada satu pun penutur di dunia.
 
 Singkatnya, kamu berlomba menyebarkan bahasa **sebelum AI selesai**.
 
@@ -39,7 +39,7 @@ Jadi jangan hanya mengejar jumlah orang yang "pernah dengar". Yang menentukan ke
 
 ## 3. Persiapan Kampanye
 
-Ada lima langkah sebelum bermain. Semua pilihan bisa digeser naik-turun atau diketuk titik di pinggir layar.
+Mulai dari kesulitan, lalu bentuk organisasi dan rancang bahasamu. Di layar **Rancang bahasa**, pilih kategori di panel kiri atau menu atas pada layar kecil. Kamu bisa langsung membuka peta dengan pengaturan awal.
 
 ### Langkah 1: Kesulitan
 
@@ -49,9 +49,15 @@ Ada lima langkah sebelum bermain. Semua pilihan bisa digeser naik-turun atau dik
 | **Normal** | Tekanan datang bertahap seiring kamu tumbuh. |
 | **Puris Ekstrem** | Warga sangat nasionalis, krisis sering, lawan menyerang keras sejak awal, AI ngebut. Untuk yang sudah mahir. |
 
+### Prolog Lingkaran Lima
+
+Beri nama pendiri dan organisasi. Tentukan usia, profesi, dan sifat. Pilih empat rekan dari dua belas kandidat. Urutan pilihan menetapkan sekretaris, bendahara, kepala akademi, dan kepala ekspansi. Tiga jabatan terakhir memberi bonus awal CIP, pedagogi, dan daya tarik sesuai kemampuan. **Isi cepat** melengkapi kursi yang kosong.
+
+Pada piagam, pilih pemilihan setiap lima tahun atau mandat pendiri seumur hidup. Sesudah pendiri wafat, pemilihan berlangsung tiap lima tahun. Pemain meneruskan organisasi bersama pemimpin terpilih.
+
 ### Langkah 2: Nama & Doktrin
 
-Ketuk kotak nama di pojok kanan atas untuk memberi nama bahasamu. Lalu pilih **doktrin**, yaitu gaya dasar penyebaranmu:
+Beri nama dan pilih warna di bagian **Identitas**. Lalu pilih **doktrin**, yaitu gaya dasar penyebaranmu:
 
 | Doktrin | Kekuatan | Kelemahan |
 |---|---|---|
@@ -79,7 +85,7 @@ Ketuk kotak nama di pojok kanan atas untuk memberi nama bahasamu. Lalu pilih **d
 
 Pilih rumpun asalmu. Peta akan memperbesar wilayah rumpun itu. Makin dekat rumpunmu dengan bahasa setempat, makin mudah bahasamu diterima di sana.
 
-Setelah itu tekan **MASUK KE PETA DUNIA**.
+Setelah itu tekan **Buka peta dunia**.
 
 ---
 
@@ -87,9 +93,20 @@ Setelah itu tekan **MASUK KE PETA DUNIA**.
 
 ### Memilih titik mula
 
-Gim dimulai dalam keadaan **belum berjalan**. Ketuk satu negara di peta lalu konfirmasi. Itulah **Pusat** bahasamu dan pilihan ini tidak bisa diubah selama kampanye. Di sana langsung ada beberapa ribu penutur awal.
+Gim dimulai dalam keadaan **belum berjalan**. Ketuk wilayah di peta atau cari namanya lewat tombol kaca pembesar. Pencarian juga mengenali sejumlah nama historis, termasuk Hindia Belanda. Konfirmasi dengan **Resmikan markas**. Itulah **Pusat** bahasamu dan pilihan ini tidak bisa diubah selama kampanye. Markas memiliki lima penutur fasih dan 120 pelajar. Simpanan sebelumnya tertimpa ketika markas diresmikan.
 
 **Tips memilih negara awal:** negara yang punya **pelabuhan dan bandara**, banyak tetangga darat, dan tidak terlalu nasionalis. Pulau terpencil tanpa tetangga akan sulit menyebar.
+
+### Tokoh & Dinasti
+
+Setelah markas berdiri, ketuk potret pemimpin di kiri peta. Simulasi dijeda selama layar ini terbuka.
+
+- **Sidang** menawarkan dua usul per periode. Agenda terpilih memengaruhi pembelajaran, penyebaran, dialek, penghasilan, atau biaya traktat. Di awal periode kamu bisa menjanjikan 4 CIP kepada pihak yang kalah. Tepati sebelum tenggat dua tahun untuk meningkatkan kepercayaan dan kohesi.
+- **Pengurus** memperlihatkan dukungan sementara. Ketuk tokoh untuk melihat riwayat dan relasinya. Mediasi sekali setahun atau dukung kandidat sebelum pemilihan. Pengurus selain ketua bisa mundur jika kepercayaannya di bawah 30 saat pergantian tahun.
+- **Keluarga** memuat lima silsilah. Ketuk anak usia 6–22 tahun untuk mendanai beasiswa dan mendapatkan mentor. Skor penerus dipengaruhi keahlian, pengalaman, dan kepercayaan. Keluarga pendiri tidak otomatis mewarisi jabatan.
+- **Negara** membuka jalur komunitas otonom mulai 1940. Dibutuhkan tiga generasi, kohesi 70%, kefasihan markas 35%, serta kebebasan dari krisis, konflik, embargo, dan asimilasi paksa. Setelah lima tahun, referendum dengan lebih dari 50% dukungan membuka pemerintahan republik dan anggaran sekolah. Wilayah pada peta tidak berubah.
+- **Dunia** menampilkan kebijakan pendidikan dan ketegangan wilayah. Sejumlah wilayah memiliki latar historis 1900 dan proses kemerdekaan alternatif. Peta, populasi, dan pengelompokan wilayah tetap menggunakan data dasar gim.
+- **Kronik** mencatat peristiwa keluarga, janji, suksesi, dan pergantian pemerintahan.
 
 ### Mengenal layar utama
 
@@ -97,7 +114,7 @@ Gim dimulai dalam keadaan **belum berjalan**. Ketuk satu negara di peta lalu kon
 |---|---|
 | **Kiri atas** | Menu utama, Peringkat, Dewan Politik, saklar auto-collect gelembung kuning, dan pemilih mode peta |
 | **Kanan atas** | Lencana krisis (bila ada), tanggal, tombol jeda / 1x / 2x-4x |
-| **Bawah** | Chip **CIP** (membuka pohon teknologi), chip negara, dua lingkaran indikator, dan berita berjalan |
+| **Bawah** | Tombol **Riset** dengan saldo CIP, chip negara, dua lingkaran indikator, dan berita berjalan |
 
 Dua lingkaran di bawah:
 
@@ -108,7 +125,7 @@ Ketuk lingkaran mana pun untuk melihat rincian.
 
 ### Kecepatan waktu
 
-Setiap tick adalah satu hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Jeda kapan saja untuk berpikir. Simulasi juga otomatis berhenti saat kamu membuka pohon teknologi atau muncul keputusan penting.
+Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, atau **4** untuk mengatur kecepatan, **T** untuk membuka riset, dan **S** untuk membuka sidang. Setiap tick memajukan kalender 15 hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Jeda kapan saja untuk berpikir. Simulasi juga otomatis berhenti saat kamu membuka pohon teknologi atau muncul keputusan penting.
 
 ### Mode peta
 
@@ -146,43 +163,46 @@ Gelembung **hilang sendiri** setelah beberapa detik, jadi ketuk cepat. Fitur **a
 
 ---
 
-## 6. Empat Kekuatan Bahasamu
+## 6. Tujuh Indikator Bahasa
 
-Di pohon teknologi, kamu melihat empat meter. Ini mesin dari seluruh gim:
+Periksa ketujuh indikator ini sebelum mengambil keputusan riset.
 
 | Meter | Pengaruhnya | Baik bila |
 |---|---|---|
-| **Daya Tular** | Seberapa cepat bahasa menular ke negara baru dan orang baru | Tinggi |
+| **Daya tarik** | Seberapa cepat bahasa menular ke negara baru dan orang baru | Tinggi |
 | **Prestise** | Atap penyebaran, daya tarik, dan syarat membuka teknologi tinggi | Tinggi |
-| **Dominasi L1** | Seberapa cepat penutur fasih menjadi penutur asli | Tinggi |
-| **Risiko Kreol** | Peluang bahasa pecah menjadi dialek liar di negara tertentu | **Rendah** |
+| **Niaga** | Kegunaan bahasa dalam perdagangan | Tinggi |
+| **Pedagogi** | Kapasitas pengajaran | Tinggi |
+| **Gesekan** | Ancaman yang dirasakan negara lain | Rendah |
+| **Diplomasi** | Seberapa cepat penutur fasih menjadi penutur asli | Tinggi |
+| **Dialek** | Peluang bahasa pecah menjadi dialek liar di negara tertentu | **Rendah** |
 
 ---
 
 ## 7. Pohon Teknologi
 
-Ketuk chip **CIP** di bawah untuk membuka. Ada **4 tab**, masing-masing 8 simpul:
+Ketuk **Riset** di kiri bawah peta atau tekan **T**. Pada layar kecil, cari saldo **CIP**. Setiap cabang memiliki delapan simpul.
 
 1. **Linguistik**: aturan bahasa itu sendiri (ejaan, tata bahasa, kosakata).
-2. **Media & Vektor**: meme, musik, film, gim, komik.
-3. **Institusi Global**: universitas, penerbangan, bank, sekolah, PBB.
-4. **Sosiokultural**: sapaan egaliter, dongeng lokal, pariwisata, pernikahan campuran.
+2. **Jaringan & media** membentang dari jalur kereta hingga siaran global.
+3. **Institusi** mencakup hukum maritim, bursa, pendidikan dan PBB.
+4. **Diplomasi** menghubungkan budaya melalui sastra, kota kembar dan sekolah diaspora.
 
 **Cara kerja:**
 
-- Ketuk simpul untuk melihat detail di kartu kanan.
-- Garis di bawah menampilkan **pratinjau** efeknya pada keempat meter. Hijau berarti baik, merah berarti buruk.
-- Tiap simpul punya **prasyarat** (simpul sebelumnya) dan syarat **prestise minimum**.
-- **Biaya naik** setiap kali kamu membuka teknologi baru.
-- Tombol **Cabut** mengembalikan **setengah CIP** dan efeknya. Syaratnya tidak ada teknologi lanjutan yang bergantung padanya, dan simpul terakhir (Protokol PBB) tidak bisa dicabut.
-- Simpul yang **berdenyut** berarti siap dikembangkan.
+- Ketuk simpul untuk membaca rinciannya. Pada layar kecil, pilih teknologi dari daftar.
+- Panah pada tujuh indikator menunjukkan efek pengesahan atau pencabutan. Hijau berarti menguntungkan.
+- Periksa **prasyarat** setiap simpul. Beberapa kebijakan memerlukan tingkat prestise, niaga, pedagogi atau diplomasi tertentu.
+- **Biaya naik** setelah setiap pengesahan. Riset yang mendahului era menambah biaya 40%. Doktrin yang sesuai memberi diskon 25%.
+- Tombol **Cabut** mengembalikan **separuh biaya dasar** setelah pembulatan dan membatalkan efek kebijakan. Syaratnya tidak ada teknologi lanjutan yang bergantung padanya, dan simpul terakhir (Piagam PBB) tidak bisa dicabut.
+- Gembok terbuka berarti syarat terpenuhi. Pilih nama prasyarat untuk meninjaunya.
 
 ### Teknologi kunci yang membuka akses
 
-- **Jaringan Fansub & VPN** → membuka negara berfirewall (Tiongkok, Rusia, Iran, Kazakhstan).
-- **Indeks Jurnal Sains** dan **Sintaks Pemrograman & Korpus AI** → membuka negara maju Tier-1 sekaligus memperlambat riset AI.
-- **Piagam Koeksistensi Bahasa Daerah** → menurunkan boikot nasionalis.
-- **Protokol Tunggal Diplomasi PBB** → membuka atap adopsi 100% (kecuali negara sedang embargo).
+- **Komunitas daring** → membuka negara berfirewall (Tiongkok, Rusia, Iran, Kazakhstan).
+- **Jurnal sains** dan **Regulasi AI** → membuka negara maju Tier-1 sekaligus memperlambat riset AI.
+- **Bahasa ibu** → menurunkan boikot nasionalis.
+- **Piagam PBB** → membuka atap adopsi 100% (kecuali negara sedang embargo).
 
 **Strategi umum:** mulai dari teknologi murah di tiap tab, lalu fokus pada jalur yang menyelesaikan masalahmu saat itu.
 
@@ -202,7 +222,7 @@ Penyebaran digambarkan sebagai panah dan kendaraan di peta. Negara yang **teriso
 
 ### Hambatan penyebaran
 
-- **Firewall digital**: Tiongkok, Rusia, Iran, Kazakhstan butuh teknologi VPN dulu.
+- **Firewall digital**: Tiongkok, Rusia, Iran, Kazakhstan butuh teknologi Komunitas daring dulu.
 - **Ekonomi Tier-1** (negara sangat kaya seperti AS, Jerman, Jepang): atap adopsinya sangat rendah sampai kamu punya teknologi akses Tier-1 atau doktrin Teknokrat.
 - **Embargo**: bila perbatasan tertutup, penyebaran nyaris berhenti.
 - **Atap adopsi**: tiap negara punya batas maksimal. Naikkan dengan **prestise tinggi**, **keterbukaan budaya**, dan **landmark**.
@@ -369,7 +389,7 @@ Bar robot di bawah menunjukkan seberapa dekat AI penerjemah mengancam. Bar ini s
 
 1. Pilih negara asal yang baik (pelabuhan, bandara, tetangga).
 2. **Ketuk gelembung** secepatnya. Tidak ada kegiatan lain yang lebih bernilai.
-3. Buka **teknologi murah** di tiap tab (mulai dari Ortografi Fonemis Transparan dan Algoritma Meme).
+3. Buka **teknologi murah** di tiap tab (mulai dari Kamus besar dan Jalur kereta).
 4. Gunakan **Ekspedisi Media** di negara tetangga yang terbuka.
 
 ### Fase tengah
@@ -396,17 +416,17 @@ Bar robot di bawah menunjukkan seberapa dekat AI penerjemah mengancam. Bar ini s
 - **Jangan menumpuk CIP.** CIP yang menganggur tidak menghasilkan apa-apa.
 - **Lihat diagnosis di header dasbor negara.** Teks seperti "Mentok Atap Prestise" memberi tahu persis apa yang menahan negara itu.
 - **Pantau berita berjalan di bawah.** Ketuk untuk membaca daftar lengkapnya.
-- **Satu masalah, satu solusi.** Boikot butuh Diplomasi Parlemen, dialek liar butuh Sertifikasi Baku, firewall butuh teknologi VPN.
+- **Satu masalah, satu solusi.** Boikot butuh Diplomasi Parlemen, dialek liar butuh Sertifikasi Baku, firewall butuh teknologi Komunitas daring.
 - **Hati-hati dengan solusi "gratis".** Dekrit paksa dan pilihan keputusan tanpa CIP biasanya mahal dalam bentuk lain.
 
 ---
 
 ## 17. Menyimpan dan Melanjutkan
 
-- Gim **menyimpan otomatis tiap 5 hari**.
+- Gim **menyimpan otomatis tiap 5 tick**.
 - Tombol **Menu utama** (ikon rumah) menjeda gim dan menyimpannya sebelum keluar.
 - Dari menu, tombol **LANJUTKAN** akan memuat simpanan terakhir. Gim mulai dalam keadaan jeda, tekan Play untuk melanjutkan.
-- Memulai kampanye baru **menimpa** simpanan lama setelah kampanye baru berjalan, dan gim akan meminta konfirmasi lebih dulu.
+- Gim meminta konfirmasi untuk kampanye baru. Simpanan lama tertimpa saat markas baru diresmikan. Di web, simpanan berada di penyimpanan lokal browser untuk alamat situs tersebut. Simpanan lama tanpa data keluarga memperoleh riwayat keluarga bawaan.
 - Setelah menang atau kalah, simpanan dihapus.
 
 ---

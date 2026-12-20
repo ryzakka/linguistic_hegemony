@@ -19,12 +19,14 @@ class WingDragButton extends ConsumerStatefulWidget {
 
 class _WingDragButtonState extends ConsumerState<WingDragButton>
     with SingleTickerProviderStateMixin {
-  static const Color _teal = Color(0xFF00ADB5);
-  static const Color _ink = Color(0xFF0F172A);
+  static const Color _teal = Color(0xFFE6BD78);
+  static const Color _ink = Color(0xFF09191C);
   static const Duration _holdDelay = Duration(milliseconds: 260);
 
-  late final AnimationController _charge =
-  AnimationController(vsync: this, duration: _holdDelay);
+  late final AnimationController _charge = AnimationController(
+    vsync: this,
+    duration: _holdDelay,
+  );
 
   Offset? _start;
   Offset? _last;
@@ -74,14 +76,15 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
       map.clearHover();
       return;
     }
-    final check =
-    ref.read(gameControllerProvider.notifier).checkPlayerWingSite(country.id);
-    map.setHover(WingHover(
-      countryId: country.id,
-      countryName: country.name,
-      ok: check.ok,
-      message: check.message,
-    ));
+    final check = ref.read(gameControllerProvider.notifier).checkPlayerWingSite(country.id);
+    map.setHover(
+      WingHover(
+        countryId: country.id,
+        countryName: country.name,
+        ok: check.ok,
+        message: check.message,
+      ),
+    );
   }
 
   void _onEnd(DraggableDetails details) {
@@ -97,19 +100,16 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
       _say('Lepaskan tepat di atas negara sasaran.', ok: false);
       return;
     }
-    final result = ref
-        .read(gameControllerProvider.notifier)
-        .foundPlayerWing(country.id);
+    final result = ref.read(gameControllerProvider.notifier).foundPlayerWing(country.id);
     _say(result.message, ok: result.ok);
   }
 
   @override
   Widget build(BuildContext context) {
-    final used =
-    ref.watch(gameControllerProvider.select((s) => s.playerWings.length));
+    final used = ref.watch(gameControllerProvider.select((s) => s.playerWings.length));
     final map = ref.read(worldMapControllerProvider);
     final full = used >= maxPlayerWings;
-    final color = full ? const Color(0xFF94A3B8) : _teal;
+    final color = full ? const Color(0xFFB9CDC6) : _teal;
 
     final button = SizedBox(
       width: 42,
@@ -127,7 +127,7 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
               child: CircularProgressIndicator(
                 value: _charge.value,
                 strokeWidth: 3,
-                color: const Color(0xFF5EEAD4),
+                color: const Color(0xFFFFEABD),
                 backgroundColor: Colors.transparent,
               ),
             ),
@@ -140,8 +140,7 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
               color: _ink.withValues(alpha: 0.82),
               border: Border.all(color: color, width: 1.6),
               boxShadow: const [
-                BoxShadow(
-                    color: Colors.black38, blurRadius: 8, offset: Offset(0, 2)),
+                BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 2)),
               ],
             ),
             child: Icon(Icons.hub_rounded, size: 19, color: color),
@@ -154,7 +153,7 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
               decoration: BoxDecoration(
                 color: color,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(5),
                 border: Border.all(color: _ink, width: 1.4),
               ),
               child: Text(
@@ -163,7 +162,7 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
                   fontSize: 8.5,
                   height: 1.1,
                   fontWeight: FontWeight.w900,
-                  color: Colors.white,
+                  color: _ink,
                 ),
               ),
             ),
@@ -196,7 +195,7 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
 
     final accent = _msgOk == null
         ? _teal
-        : (_msgOk! ? const Color(0xFF22C55E) : const Color(0xFFEF4444));
+        : (_msgOk! ? const Color(0xFF85DBB6) : const Color(0xFFFFA88B));
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -208,40 +207,36 @@ class _WingDragButtonState extends ConsumerState<WingDragButton>
           transitionBuilder: (child, anim) => FadeTransition(
             opacity: anim,
             child: SlideTransition(
-              position: Tween(begin: const Offset(-0.1, 0), end: Offset.zero)
-                  .animate(anim),
+              position: Tween(begin: const Offset(-0.1, 0), end: Offset.zero).animate(anim),
               child: child,
             ),
           ),
           child: _msg == null
               ? const SizedBox.shrink(key: ValueKey('none'))
               : GestureDetector(
-            key: ValueKey(_msg),
-            onTap: _dismiss,
-            child: Container(
-              margin: const EdgeInsets.only(left: 6, top: 2),
-              constraints: const BoxConstraints(maxWidth: 250),
-              padding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: _ink.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: accent, width: 1.4),
-                boxShadow: const [
-                  BoxShadow(color: Colors.black38, blurRadius: 8),
-                ],
-              ),
-              child: Text(
-                _msg!,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  height: 1.3,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  key: ValueKey(_msg),
+                  onTap: _dismiss,
+                  child: Container(
+                    margin: const EdgeInsets.only(left: 6, top: 2),
+                    constraints: const BoxConstraints(maxWidth: 250),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: _ink.withValues(alpha: 0.92),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: accent, width: 1.4),
+                      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8)],
+                    ),
+                    child: Text(
+                      _msg!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
         ),
       ],
     );
@@ -261,20 +256,18 @@ class _DragFeedback extends StatelessWidget {
         valueListenable: hover,
         builder: (_, h, __) {
           final c = h == null
-              ? const Color(0xFF00ADB5)
-              : (h.ok ? const Color(0xFF22C55E) : const Color(0xFFEF4444));
+              ? const Color(0xFFE6BD78)
+              : (h.ok ? const Color(0xFF85DBB6) : const Color(0xFFFFA88B));
           return FractionalTranslation(
             translation: const Offset(-0.5, -1.45),
             child: Container(
               constraints: const BoxConstraints(maxWidth: 240),
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(14),
+                color: const Color(0xFF09191C).withValues(alpha: 0.95),
+                borderRadius: BorderRadius.circular(5),
                 border: Border.all(color: c, width: 2),
-                boxShadow: [
-                  BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 12),
-                ],
+                boxShadow: [BoxShadow(color: c.withValues(alpha: 0.4), blurRadius: 12)],
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -286,9 +279,7 @@ class _DragFeedback extends StatelessWidget {
                       Icon(
                         h == null
                             ? Icons.hub_rounded
-                            : (h.ok
-                            ? Icons.check_circle_rounded
-                            : Icons.block_rounded),
+                            : (h.ok ? Icons.check_circle_rounded : Icons.block_rounded),
                         size: 14,
                         color: c,
                       ),
@@ -314,9 +305,7 @@ class _DragFeedback extends StatelessWidget {
                         fontSize: 9.5,
                         height: 1.25,
                         fontWeight: FontWeight.w600,
-                        color: h.ok
-                            ? const Color(0xFFA5D6A7)
-                            : const Color(0xFFEF9A9A),
+                        color: h.ok ? const Color(0xFFA5D6A7) : const Color(0xFFEF9A9A),
                       ),
                     ),
                   ],
