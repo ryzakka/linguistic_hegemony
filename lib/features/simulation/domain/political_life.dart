@@ -81,6 +81,12 @@ enum Office {
   deputy('Anggota dewan'),
   minister('Menteri'),
   president('Presiden'),
+  premier('Perdana Menteri'),
+  chancellor('Kepala kabinet'),
+  chief('Menteri utama'),
+  director('Anggota Dewan Federal'),
+  speaker('Ketua dewan'),
+  regional('Perdana Menteri daerah'),
   emergency('Pemimpin darurat');
 
   const Office(this.label);
@@ -88,6 +94,55 @@ enum Office {
 }
 
 enum Move {
+  franchise(
+    'Perluas perwakilan',
+    0,
+    null,
+    'Partisipasi +15, legitimasi +6 dan reputasi +4.',
+    StateOrder.franchise,
+  ),
+  constitution(
+    'Ajukan piagam parlementer',
+    0,
+    null,
+    'Kabinet bertanggung jawab kepada parlemen. Partisipasi +25, legitimasi −8 dan reputasi +8. Pemilu dalam 4 tahun.',
+    StateOrder.constitution,
+  ),
+  relief(
+    'Ringankan pajak',
+    0,
+    null,
+    'Pajak turun satu tingkat. Legitimasi +6, penerimaan berkurang.',
+    StateOrder.relief,
+  ),
+  levy(
+    'Naikkan pajak',
+    0,
+    null,
+    'Kas negara +15 dan penerimaan tahunan naik. Legitimasi −10 dan reputasi −5. Beban usaha dan ketegangan meningkat.',
+    StateOrder.levy,
+  ),
+  works(
+    'Danai jalur produksi',
+    0,
+    null,
+    'Produksi +12. Penerimaan pajak dan pendapatan pribadi mengikuti produksi.',
+    StateOrder.works,
+  ),
+  mobilize(
+    'Mobilisasi pasukan',
+    0,
+    null,
+    'Kesiapan +18. Belanja tahunan +12. Perang lebih singkat bila kesiapan mencapai 60.',
+    StateOrder.mobilize,
+  ),
+  standDown(
+    'Pulangkan pasukan',
+    0,
+    null,
+    'Kesiapan −18 dan kelelahan −15. Akhiri biaya mobilisasi.',
+    StateOrder.standDown,
+  ),
   enterprise(
     'Bangun usaha',
     120,
@@ -130,7 +185,7 @@ enum Move {
     'Teken koalisi',
     80,
     Power.network,
-    'Ganti sekutu hingga pemilu berikutnya. Bonus kursi mengikuti kepercayaan.',
+    'Ganti sekutu hingga penetapan mandat. Bonus dukungan mengikuti kepercayaan.',
   ),
   run(
     'Daftar pemilihan',
@@ -172,7 +227,7 @@ enum Move {
     'Ajukan mosi luar biasa',
     150,
     Power.army,
-    'Ambil alih pemerintahan sampai pemilu. Reputasi −20 dan ketegangan +25.',
+    'Ambil alih pemerintahan sampai penetapan mandat. Reputasi −20 dan ketegangan +25.',
   ),
   resign(
     'Mundur dari jabatan',
@@ -211,7 +266,8 @@ enum Move {
       this != Move.retire &&
       this != Move.promise &&
       this != Move.decline;
-  const Move(this.title, this.cost, this.power, this.detail);
+  const Move(this.title, this.cost, this.power, this.detail, [this.order]);
+  final StateOrder? order;
   final String title, detail;
   final int cost;
   final Power? power;
@@ -220,9 +276,35 @@ enum Move {
 /// Public context is supplied by the map. A party cannot hold a national
 /// executive office while its territory is still governed from abroad.
 class Constituency {
+  final Government? government;
+  Regime get regime =>
+      government?.regime ?? (dependent ? Regime.colonial : Regime.republic);
+  int next(int year) => government?.nextSession(year) ?? year + 5 - year % 5;
+  bool due(int year) => government?.due(year) ?? year % 5 == 0;
+  bool offer(int year) => government?.offer(year) ?? year % 5 == 2;
+  String get unit => regime.appointed ? 'dukungan' : 'kursi';
+  String get registration =>
+      regime.appointed ? 'Ajukan delegasi' : 'Daftar pemilihan';
+  int get coup => government?.coupThreshold ?? 70;
+  int palaceSupport(PoliticalLife life) =>
+      (life.power(Power.network) +
+          life.power(Power.army) +
+          (government?.legitimacy ?? 60)) ~/
+      3;
+  Office get leadership => switch (regime) {
+    Regime.republic || Regime.restricted => Office.president,
+    Regime.parliamentary || Regime.crown => Office.premier,
+    Regime.federal => Office.director,
+    Regime.council => Office.speaker,
+    Regime.imperial => Office.chancellor,
+    Regime.absolute => Office.chief,
+    Regime.autonomous => Office.regional,
+    _ => Office.deputy,
+  };
   final bool dependent, crisis, dominant, ai;
   final int tension, treaties, literacy;
   const Constituency({
+    this.government,
     this.dependent = false,
     this.crisis = false,
     this.tension = 0,
@@ -344,7 +426,10 @@ class PoliticalLife {
   Creed get creed => _creed;
   Office get office => _office;
   bool get executive =>
-      office == Office.president || office == Office.emergency;
+      office != Office.citizen &&
+      office != Office.opposition &&
+      office != Office.deputy &&
+      office != Office.minister;
   bool get governs => executive || office == Office.minister;
   bool get running => _running || seats > 0 || executive;
   int get actions => 2 - _used.length;
@@ -420,7 +505,19 @@ extension PoliticalCareer on Commonwealth {
   Power get demand => _training[sponsor!.study.index];
   Citizen get player => people[life.actor];
   Citizen? get ruler => life.head == null ? null : people[life.head!];
-  int get electionYear => year + 5 - year % 5;
+  int institutionalBonus(Constituency district) {
+    final g = district.government;
+    if (g == null) return 0;
+    final elite =
+        (life.power(Power.network) +
+            life.power(g.regime.palace ? Power.army : Power.economy)) ~/
+        2;
+    final popular = (life.power(Power.party) + life.power(Power.press)) ~/ 2;
+    return ((elite * (100 - g.access) + popular * g.access) ~/ 100 - 30) ~/ 5 +
+        (life.governs ? (g.legitimacy - 50) ~/ 8 : 0);
+  }
+
+  int get billSupport => life.seats + coalition;
   String get occupation =>
       life.office == Office.citizen ? player.study.job : life.office.label;
   List<Citizen> get partners =>
@@ -460,6 +557,7 @@ extension PoliticalCareer on Commonwealth {
             cohesion * .12 +
             life.power(Power.party) * .14 +
             coalition +
+            institutionalBonus(district) +
             district.literacy ~/ 10 +
             (life.executive ? 3 : 0) -
             pressure)
@@ -530,13 +628,54 @@ extension PoliticalCareer on Commonwealth {
       }
     }
     if (m == Move.run && life.running) {
-      return 'Sudah mengikuti pemilihan $electionYear.';
+      return 'Sudah terdaftar untuk ${district.next(year)}.';
+    }
+    final g = district.government;
+    if (m.order != null) {
+      if ((m == Move.levy && life._used.contains(Move.relief)) ||
+          (m == Move.relief && life._used.contains(Move.levy))) {
+        return 'Pajak sudah diubah tahun ini.';
+      }
+      if ((m == Move.mobilize && life._used.contains(Move.standDown)) ||
+          (m == Move.standDown && life._used.contains(Move.mobilize))) {
+        return 'Pengerahan sudah diubah tahun ini.';
+      }
+      if (g == null) return 'Belum memilih wilayah.';
+      if (m == Move.constitution) {
+        if (life.ally == null || billSupport < 60 || life.reputation < 45) {
+          return 'Perlu sekutu, 60 dukungan termasuk koalisi dan reputasi 45.';
+        }
+      } else if (!life.executive) {
+        return 'Hanya kepala pemerintahan.';
+      }
+      final restriction = g.restriction(m.order!);
+      if (restriction != null) return restriction;
+      if (m == Move.mobilize && life.power(Power.army) < 40) {
+        return 'Perlu pengaruh militer 40.';
+      }
+    }
+    if (g != null &&
+        life.executive &&
+        life.office != Office.emergency &&
+        (m == Move.levy ||
+            m == Move.relief ||
+            m == Move.franchise ||
+            m == Move.labor ||
+            m == Move.liberty ||
+            m == Move.mobilize ||
+            m == Move.works)) {
+      if (g.regime.palace && district.palaceSupport(life) < 50) {
+        return 'Perlu restu istana 50.';
+      }
+      if (!g.regime.palace && billSupport < g.billThreshold) {
+        return 'Perlu ${g.billThreshold} dukungan termasuk koalisi.';
+      }
     }
     if (m == Move.cabinet &&
         (life.office != Office.deputy ||
             life.seats < 30 ||
             life.ally == null)) {
-      return 'Perlu 30 kursi sebagai anggota dewan dan satu sekutu.';
+      return 'Perlu 30 ${district.unit} sebagai anggota dewan dan satu sekutu.';
     }
     if (m == Move.schools && !life.governs) {
       return 'Hanya untuk menteri atau kepala pemerintahan.';
@@ -549,13 +688,15 @@ extension PoliticalCareer on Commonwealth {
       return 'Wilayah telah berdaulat.';
     }
     if (m == Move.autonomy && life.seats < 25) {
-      return 'Perlu sedikitnya 25 kursi.';
+      return 'Perlu sedikitnya 25 ${district.unit}.';
     }
     if (m == Move.takeover) {
       if (life.executive) return 'Sudah memimpin pemerintahan.';
       if (district.dependent) return 'Wilayah harus berdaulat.';
-      if (life.power(Power.army) < 70 || life.seats < 30 || life.ally == null) {
-        return 'Perlu militer 70, koalisi dan 30 kursi.';
+      if (life.power(Power.army) < district.coup ||
+          life.seats < 30 ||
+          life.ally == null) {
+        return 'Perlu militer ${district.coup}, koalisi dan 30 ${district.unit}.';
       }
     }
     if (m == Move.resign && life.seats == 0 && !life.executive) {
@@ -574,6 +715,23 @@ extension PoliticalCareer on Commonwealth {
     return null;
   }
 
+  // A legacy president or a regional premier cannot retain executive
+  // authority under an incompatible charter. The individual keeps the mandate.
+  Commonwealth underCharter(Government government) {
+    if (!life.executive ||
+        life.office == Office.emergency ||
+        life.office == Constituency(government: government).leadership) {
+      return this;
+    }
+    final session = _Session(this);
+    session.life._office = Office.deputy;
+    session.life._head = null;
+    session.politicalNote(
+      'Mandat eksekutif berakhir saat konstitusi berganti.',
+    );
+    return session.finish();
+  }
+
   Commonwealth pursue(Move m, Constituency district, {int? target}) {
     final reason = blocked(m, district, target: target);
     if (reason != null) throw StateError(reason);
@@ -583,6 +741,18 @@ extension PoliticalCareer on Commonwealth {
     l._money -= m.cost;
     if (m.power != null) l._boost(m.power!, gain(m));
     switch (m) {
+      case Move.franchise:
+        l._rep(4);
+      case Move.levy:
+        l._rep(-5);
+      case Move.relief:
+      case Move.works:
+      case Move.mobilize:
+      case Move.standDown:
+        break;
+      case Move.constitution:
+        if (l.executive) l._office = Office.premier;
+        l._rep(8);
       case Move.enterprise:
         l._rep(-2);
       case Move.organize:
@@ -659,7 +829,7 @@ extension PoliticalCareer on Commonwealth {
         return e.finish();
     }
     final entry =
-        '${m.title}${target == null ? "" : " • ${people[target].name}"}';
+        '${m == Move.run ? district.registration : m.title}${target == null ? "" : " • ${people[target].name}"}';
     e.record(player.id, entry);
     e.politicalNote('${player.name} · $entry');
     e.honors(district);
@@ -750,14 +920,15 @@ extension _PoliticalYear on _Session {
   void politicalYear(Constituency district) {
     final l = life;
     l._used.clear();
-    l._money += l.income;
+    final g = district.government;
+    l._money += l.income + (g?.personalIncome ?? 0);
     if (l.heir != null && !people[l.heir!].alive) l._heir = null;
     if (l.sponsor != null &&
         (!people[l.sponsor!].alive || !people[l.actor].alive || !l.pledged)) {
       l._sponsor = null;
       l._pledged = false;
     }
-    if (l.sponsor != null && year % 5 == 0) {
+    if (l.sponsor != null && district.due(year)) {
       final member = people[l.sponsor!];
       final cause = _training[member.study.index];
       final delivered = l.power(cause) >= 55;
@@ -780,17 +951,20 @@ extension _PoliticalYear on _Session {
     }
     final ballot = finish();
     if (l.head != null && !people[l.head!].alive) l._head = ballot.rival.id;
-    if (year % 5 == 2) {
+    if (district.offer(year) && l.sponsor == null) {
       final member = l.ally == null ? ballot.rival : people[l.ally!];
       l._sponsor = member.id;
       politicalNote(
-        '${member.name} menuntut pengaruh ${ballot.demand.label} 55 sebelum pemilihan ${ballot.electionYear}.',
+        '${member.name} menuntut pengaruh ${ballot.demand.label} 55 sebelum ${district.regime.session} ${district.next(year)}.',
       );
     }
     if (district.crisis) l._rep(-3);
     if (district.ai) l._boost(Power.culture, -2);
     if (l.governs &&
         (l.reputation < 20 ||
+            (g != null &&
+                (g.legitimacy < 15 ||
+                    g.regime.palace && district.palaceSupport(l) < 35)) ||
             (l.office == Office.minister && l.ally == null))) {
       if (l.executive) l._head = ballot.rival.id;
       l._office = Office.opposition;
@@ -798,34 +972,42 @@ extension _PoliticalYear on _Session {
       l._running = false;
       politicalNote('Mosi tidak percaya. ${ballot.player.name} masuk oposisi.');
     }
-    if (year % 5 == 0) {
+    if (district.due(year)) {
       final rival = ballot.rival;
       if (l.running) {
         final previous = l.office;
         final seats = ballot.forecast(district);
         l._seats = seats;
         l._running = false;
-        l._office = seats >= 51 && !district.dependent
-            ? Office.president
+        final approval =
+            !district.regime.palace || district.palaceSupport(l) >= 50;
+        l._office =
+            seats >= district.regime.threshold &&
+                approval &&
+                !district.regime.local
+            ? district.leadership
             : seats >= 25
             ? Office.deputy
             : Office.opposition;
         if (l.office == Office.opposition) l._seats = 0;
-        l._head = district.dependent
+        l._head = district.regime.local
             ? null
             : l.executive
             ? l.actor
             : rival.id;
+        final authority = district.regime.local
+            ? 'Kuasa nasional berada di luar wilayah.'
+            : '${district.regime.executive} • ${people[l.head!].name}.';
         final result =
-            '${ballot.player.name} meraih $seats/100 kursi. ${l.office.label}${seats < 25 ? " • ambang 25 tidak tercapai" : ""}. ${district.dependent ? "Pemerintah kolonial memegang kuasa nasional." : "Presiden • ${people[l.head!].name}."}';
+            '${ballot.player.name} meraih $seats/100 ${district.unit}. ${l.office.label}${seats < 25 ? " • ambang 25 tidak tercapai" : ""}. ${approval ? "" : "Istana menolak. "}$authority';
         record(l.actor, result);
         if (previous != l.office) l._rep(l.executive ? 5 : -2);
         record(rival.id, 'Bersaing dengan ${ballot.player.name}.', rapport: -5);
         politicalNote(result);
       } else {
-        l._head = district.dependent ? null : rival.id;
+        l._head = district.regime.local ? null : rival.id;
         politicalNote(
-          '${rival.name} memenangkan ${district.dependent ? "dewan daerah" : "pemilihan nasional"}. Anda tidak mencalonkan diri.',
+          '${rival.name} unggul dalam ${district.regime.session.toLowerCase()}. Anda tidak mencalonkan diri.',
         );
       }
       l._ally = null;

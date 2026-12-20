@@ -8,9 +8,15 @@ Simulasi politik dan dinasti sejak 1 Januari 1900. Bangun karier, pilih sekutu d
 
 Buka **Politik** atau tekan **P** untuk mencalonkan diri, memeriksa proyeksi 100 kursi, dan mencari sekutu. Setiap Januari tersedia dua tindakan pribadi. Gunakan koin untuk karier pribadi dan CIP untuk kegiatan organisasi.
 
-Raih 25 kursi untuk masuk dewan atau 51 untuk menjadi presiden di wilayah berdaulat. Jabatan ketua organisasi dipilih terpisah. Bila kehilangan kekuasaan, kamu tetap mengendalikan orang yang sama dan dapat kembali melalui oposisi. Saat wafat atau pensiun, kendali beralih ke penerus yang membawa sebagian harta dan pengaruh tanpa mewarisi jabatan publik.
+Raih 25 dukungan untuk masuk dewan. Buka **Politik → Negara** untuk memeriksa konstitusi, pejabat, pajak, produksi dan kesiapan militer. Ambang jabatan dan jadwal mandat bergantung pada pemerintahan wilayah. Jabatan ketua organisasi dipilih terpisah. Bila kehilangan kekuasaan, kamu tetap mengendalikan orang yang sama dan dapat kembali melalui oposisi. Saat wafat atau pensiun, kendali beralih ke penerus yang membawa sebagian harta dan pengaruh tanpa mewarisi jabatan publik.
 
 Pilih satu dari delapan ambisi. Kemajuan dinasti, kemerdekaan, ekonomi, reformasi, perebutan kekuasaan, politik di balik layar, kepemimpinan internasional, dan dominasi budaya memberi jalur pencapaian berbeda. Kampanye tetap berjalan setelah suatu tujuan tercapai.
+
+### Pemerintahan tahun 1900
+
+Pemilu AS dalam kampanye pertama kali berlangsung pada 1904. Di Kekaisaran Jerman, dukungan Reichstag perlu disertai restu istana. Di Rusia, tokoh menghadapi audiensi istana. Di Hindia Belanda, mandat delegasi membuka negosiasi otonomi.
+
+Lihat [panduan konstitusi, ekonomi dan pertahanan](docs/perjalanan-politik.md#konstitusi-dan-kekuasaan). Saat meninjau wilayah lain di peta, buka **Data → Negara**. Profil awal 166 wilayah tersimpan di [institutions_1900.dart](lib/features/simulation/domain/institutions_1900.dart). Wilayah internal memakai konstitusi dan anggaran induknya.
 
 ### Pengaruh bahasa
 
@@ -112,7 +118,7 @@ Setelah markas berdiri, ketuk potret pemimpin di bilah bawah. Simulasi dijeda se
 | **Kanan atas** | Kalender, jeda, kecepatan dan kartu arahan yang dapat diringkas |
 | **Bawah** | Politik, Sidang, Riset, Wilayah, Agenda dan Kabar |
 
-Pada awal permainan, buka **Politik** untuk mendaftar pemilihan. Ketuk **Sidang** untuk mendengar usul pengurus. Buka **Riset** untuk mempelajari jalur kereta. Bila markas berada di pulau tanpa tetangga darat, lanjutkan ke armada niaga untuk menghubungkan dua pelabuhan besar.
+Pada awal permainan, buka **Politik** untuk mendaftar pemilihan atau mengajukan delegasi. Ketuk **Sidang** untuk mendengar usul pengurus. Buka **Riset** untuk mempelajari jalur kereta. Bila markas berada di pulau tanpa tetangga darat, lanjutkan ke armada niaga untuk menghubungkan dua pelabuhan besar.
 
 Buka **Agenda** untuk memeriksa mandat, menanggapi krisis dan mengambil imbalan misi. Daftar diplomasi menyarankan hingga enam wilayah yang memenuhi syarat. Ketuk salah satunya untuk memeriksa tawaran. CIP baru dipotong setelah kamu mengesahkan traktat.
 

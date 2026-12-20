@@ -773,7 +773,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
         card([
           heading('Dukungan ${c.support(fluency)}%', size: 21),
           const Text(
-            'Kohesi, kefasihan, dan kepercayaan ketua menentukan suara warga. Perlu lebih dari 50%. Republik memilih presiden setiap lima tahun dan menerima 1 CIP per tahun.',
+            'Kohesi, kefasihan, dan kepercayaan ketua menentukan suara warga. Perlu lebih dari 50%. Republik menerima 1 CIP per tahun.',
           ),
           action(
             CouncilAction.referendum,
@@ -789,10 +789,10 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
           if (c.ruler != null)
             person(
               c.ruler!,
-              subtitle: 'Kepala pemerintahan  •  Pemilihan ${c.electionYear}',
+              subtitle: 'Kepala pemerintahan  •  ${game.district.regime.session} ${game.district.next(c.year)}',
             )
           else
-            Text('Pemerintahan transisi hingga pemilihan ${c.electionYear}.'),
+            Text('Pemerintahan transisi hingga ${game.district.regime.session} ${game.district.next(c.year)}.'),
           const Text(
             'Pendapatan republik +1 CIP per tahun. Sekolah dwibahasa menaikkan kohesi 5 poin dan wibawa akademik 1 poin.',
           ),
@@ -809,7 +809,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
             ),
         ]),
       const Text(
-        'Referendum yang berhasil mengakhiri pemerintahan kolonial di wilayah induk markas. Pemilu publik menentukan kepala pemerintahan.',
+        'Referendum yang berhasil mengakhiri pemerintahan kolonial di wilayah induk markas. Konstitusi mengatur pemilihan kepala pemerintahan.',
       ),
     ];
   }

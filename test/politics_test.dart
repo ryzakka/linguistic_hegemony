@@ -15,14 +15,14 @@ const free = Constituency();
 const colony = Constituency(dependent: true);
 Commonwealth reload(Commonwealth c) =>
     Commonwealth.fromJson(jsonDecode(jsonEncode(c.toJson())));
-Commonwealth campaign() {
+Commonwealth campaign([int last = 1904]) {
   var c = Commonwealth.found(
     movement: Movement.party,
     origin: Origin.workers,
     creed: Creed.socialist,
   );
   c = c.pursue(Move.run, free).pursue(Move.organize, free);
-  for (int y = 1901; y <= 1904; y++) {
+  for (int y = 1901; y <= last; y++) {
     c = c.advance(y).pursue(Move.organize, free);
   }
   c = c.pursue(Move.pact, free, target: 1);
@@ -197,21 +197,28 @@ void main() {
         phonology: PhonologyStyle.analyticIsolating,
         difficulty: 'Santai',
       );
-      ctrl.selectOriginCountry('DEU');
+      ctrl.selectOriginCountry('USA');
       expect(ctrl.politicalAction(Move.schools), false);
       final current = game().copyWith(
-        commonwealth: campaign(),
-        currentDate: DateTime(1904, 12, 26),
+        commonwealth: campaign(1903),
+        currentDate: DateTime(1903, 12, 26),
       );
       ctrl.loadRestoredGame(current, [], 0, [], []);
       ctrl.setSpeed(1);
       await t.pump(const Duration(milliseconds: 850));
-      expect(game().currentDate.year, 1905);
+      expect(game().currentDate.year, 1904);
       expect(game().isPaused, true);
       expect(game().commonwealth!.life.office, Office.president);
+      final elected = game();
+      final cash = elected.world.government('USA').cash;
+      expect(ctrl.politicalAction(Move.works), true);
+      expect(game().world.government('USA').cash, cash - 24);
+      expect(game().commonwealth!.life.money, elected.commonwealth!.life.money);
+      expect(ctrl.politicalAction(Move.works), false);
+      ctrl.loadRestoredGame(elected, [], 0, [], []);
       final pedagogy = game().globalPedagogy;
       expect(ctrl.politicalAction(Move.schools), true);
-      expect(game().world.of('DEU').policy, LanguagePolicy.plural);
+      expect(game().world.of('USA').policy, LanguagePolicy.plural);
       expect(game().globalPedagogy, pedagogy + 4);
       expect(ctrl.politicalAction(Move.schools), false);
       expect(ctrl.politicalAction(Move.resign), true);
@@ -278,14 +285,14 @@ void main() {
 
         // The semicircle needs space around its central seat count.
         final benches = find.ancestor(
-          of: find.text('KURSI'),
+          of: find.text('POIN'),
           matching: find.byWidgetPredicate(
             (w) => w is Stack && w.alignment == Alignment.bottomCenter,
           ),
         );
         expect(t.getSize(benches).width, greaterThanOrEqualTo(220));
 
-        await tap('Daftar pemilihan');
+        await tap('Ajukan delegasi');
         expect(game().commonwealth!.life.running, false);
         await tap('Putuskan');
         expect(game().commonwealth!.life.money, original - 120);

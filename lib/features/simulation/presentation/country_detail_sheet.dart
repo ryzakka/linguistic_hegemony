@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../map/domain/map_event.dart';
 import '../../tech_tree/presentation/tech_tree_controller.dart';
 import '../domain/country.dart';
+import '../domain/institutions.dart';
 import '../domain/language_family.dart';
 import '../domain/rival_language.dart';
 import 'game_controller.dart';
@@ -156,7 +157,7 @@ class _CountryDashboardDialogState extends ConsumerState<CountryDashboardDialog>
         : availH.clamp(560.0, 700.0).toDouble();
 
     final hasRivals = gameState.rivals != null;
-    final tabCount = hasRivals ? 5 : 4;
+    final tabCount = hasRivals ? 6 : 5;
     final int dataTab = _dataTab.clamp(0, tabCount - 1).toInt();
 
     final mapPanel = _MapPanel(
@@ -166,6 +167,8 @@ class _CountryDashboardDialogState extends ConsumerState<CountryDashboardDialog>
     );
     final kpiGrid = _KpiGrid(country: country, playerColor: playerColor);
     final dataPanel = _DataPanel(
+      government: gameState.world.government(country.id),
+      year: gameState.currentDate.year,
       country: country,
       ceiling: ceiling,
       languageName: languageName,
@@ -810,6 +813,8 @@ class _KpiTile extends StatelessWidget {
 }
 
 class _DataPanel extends StatelessWidget {
+  final Government government;
+  final int year;
   final Country country;
   final double ceiling;
   final String languageName;
@@ -821,6 +826,7 @@ class _DataPanel extends StatelessWidget {
   final ValueChanged<int> onTab;
 
   const _DataPanel({
+    required this.government,required this.year,
     required this.country,
     required this.ceiling,
     required this.languageName,
@@ -839,6 +845,7 @@ class _DataPanel extends StatelessWidget {
       (Icons.bolt_rounded, 'Dinamika'),
       (Icons.radar_rounded, 'Struktur'),
       (Icons.show_chart_rounded, 'Sejarah'),
+      (Icons.account_balance, 'Negara'),
       if (rivals != null) (Icons.swap_horiz_rounded, 'Lawan'),
     ];
 
@@ -864,6 +871,25 @@ class _DataPanel extends StatelessWidget {
         content = _TimelineView(history: history, playerColor: playerColor);
         break;
       case 4:
+        final g=government;
+        content=ListView(children:[
+          atlas.caption('${g.regime.session}  /  ${g.nextSession(year)}'),
+          const SizedBox(height:8),
+          atlas.heading(g.regime.label,size:18),
+          Text(g.charter,style:const TextStyle(color:atlas.brass)),
+          if(g.sovereign!=null) Text('Takhta · ${g.sovereign}'),
+          Text(g.regime.requirements),
+          const Divider(),
+          Text('Legitimasi ${g.legitimacy} · Partisipasi ${g.access}'),
+          Text('${g.base.economy.label} · Produksi ${g.output}'),
+          Text('Kas ${g.cash} · Pajak ${g.levy}/4'),
+          const Divider(),
+          Text('${g.base.forces.label} · ${g.mobilized?"Mobilisasi":"Siaga"}'),
+          Text('Kesiapan ${g.strength} · Kelelahan ${g.fatigue}'),
+          Text(g.report,style:const TextStyle(color:atlas.muted)),
+        ]);
+        break;
+      case 5:
         content = _FitTop(
           child: LanguageContestCard(
             country: country,

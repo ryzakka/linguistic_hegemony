@@ -210,7 +210,7 @@ class GameController extends StateNotifier<GameState> {
       newsFeed: [
         NewsItem(
           title:
-          'Pilih wilayah asal. Buka Politik untuk membangun jaringan dan mengikuti pemilihan 1905.',
+          'Pilih wilayah asal. Buka Politik untuk membangun jaringan dan mengejar mandat sesuai konstitusi wilayah.',
           countryName: 'Dewan Strategi',
           timestamp: DateTime(1900, 1, 1),
           headlineColor: Color(playerColorValue),
@@ -1306,7 +1306,9 @@ class GameController extends StateNotifier<GameState> {
     final district = state.district;
     if (c.blocked(move, district, target: target) != null) return false;
     final next = c.pursue(move, district, target: target);
-    final world = switch (move) {
+    final world = move.order != null
+        ? state.world.legislate(hub, move.order!, c.year)
+        : switch (move) {
       Move.schools => state.world.enact(hub, schools: true),
       Move.labor => state.world.enact(hub, tension: -15),
       Move.autonomy => state.world.enact(hub, autonomy: 15, tension: 8),
@@ -1376,7 +1378,7 @@ class GameController extends StateNotifier<GameState> {
       countries: recognized
           ? state.countries.map(world.named).toList()
           : state.countries,
-      commonwealth: next,
+      commonwealth: recognized ? next.underCharter(world.government(hub.id)) : next,
       culturalPoints: state.culturalPoints - cost,
       globalPrestige: action == CouncilAction.budget
           ? min(100.0, state.globalPrestige + 1)
@@ -2536,6 +2538,7 @@ class GameController extends StateNotifier<GameState> {
         nextDate.year,
         previous.seed,
         updatedCountries,
+        managed: previous.life.executive ? state.playerHubId : null,
       );
       final current = state.copyWith(
         world: politics,
@@ -2544,8 +2547,10 @@ class GameController extends StateNotifier<GameState> {
       final next = previous.advance(nextDate.year, district: current.district);
       final major =
           next.life.actor != previous.life.actor ||
-          next.year % 5 == 0 ||
-          next.year % 5 == 2 ||
+          current.district.due(next.year) ||
+          current.district.government?.generation != state.district.government?.generation ||
+          current.district.regime != state.district.regime ||
+          (next.sponsor != null && !next.life.pledged) ||
           next.life.office != previous.life.office ||
           next.life.achieved(next.life.ambition) !=
               previous.life.achieved(previous.life.ambition);

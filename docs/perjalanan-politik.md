@@ -8,17 +8,17 @@ Contoh pembukaan di Hindia Belanda dengan keluarga guru, partai politik dan ideo
 
 | Waktu | Keputusan | Dampak |
 |---|---|---|
-| 1900 | Daftar pemilihan lalu galang dukungan warga | Dari 420 koin tersisa 230. Dua tindakan pribadi terpakai. |
+| 1900 | Ajukan delegasi lalu galang dukungan warga | Dari 420 koin tersisa 230. Dua tindakan pribadi terpakai. |
 | 1901 | Temui calon sekutu atau bangun usaha | Relasi memudahkan koalisi. Usaha menambah penghasilan tahunan dengan biaya reputasi. |
 | 1902 | Dengarkan tuntutan salah satu pengurus | Ia meminta pengaruh 55 di bidangnya. Pilih apakah bersedia berjanji. |
-| 1903–1904 | Penuhi janji, bangun dukungan dan sepakati koalisi | Periksa proyeksi kursi sesudah setiap keputusan. Koalisi memerlukan kepercayaan 55. |
-| 1905 | Baca hasil pemilihan dan sidang pengurus | Keduanya terpisah. Hasil pemilu daerah menentukan kewenangan publik. Kongres menentukan ketua organisasi. |
+| 1903–1904 | Penuhi janji, bangun dukungan dan sepakati koalisi | Periksa proyeksi dukungan sesudah setiap keputusan. Koalisi memerlukan kepercayaan 55. |
+| 1905 | Baca hasil delegasi dan sidang pengurus | Keduanya terpisah. Mandat delegasi menentukan kewenangan publik. Kongres menentukan ketua organisasi. |
 
 Buka **Politik** dengan tombol P. Gunakan **Spasi** untuk menjalankan atau menjeda waktu. Penghasilan dan dua tindakan baru tersedia setiap Januari. Tindakan yang sama hanya bisa dijalankan sekali per tahun. Menjawab tawaran, memilih pewaris dan pensiun tidak menghabiskan tindakan.
 
 ## Mengapa dukungan berubah?
 
-Layar **Karier** menunjukkan perkiraan suara dari 100 kursi. Pengaruh rata-rata, organisasi politik, reputasi pribadi, kohesi, petahana, sekutu dan kefasihan warga mengangkat perkiraan. Kekuatan pesaing, ketegangan lokal, perang, blokade serta krisis dapat menguranginya. Nilai saat pemilihan menentukan hasil. Angka hari ini bisa berubah saat pergantian tahun.
+Layar **Karier** menunjukkan perkiraan dari 100 poin dukungan. Dalam pemilu, setiap poin mewakili satu kursi. Pengaruh rata-rata, organisasi politik, reputasi pribadi, kohesi, petahana, sekutu dan kefasihan warga mengangkat perkiraan. Kekuatan pesaing, ketegangan lokal, perang, blokade serta krisis dapat menguranginya. Nilai saat penetapan mandat menentukan hasil. Angka hari ini bisa berubah saat pergantian tahun.
 
 - **Ekonomi** memengaruhi pendapatan pribadi. Koin terpisah dari CIP milik organisasi.
 - **Politik** memperkuat mobilisasi warga dan membawa bobot tambahan dalam proyeksi.
@@ -29,19 +29,48 @@ Layar **Karier** menunjukkan perkiraan suara dari 100 kursi. Pengaruh rata-rata,
 - **Agama dan ideologi** memengaruhi kohesi. Ideologi tokoh mempercepat pertumbuhan satu bidang keahlian.
 - **Relasi** menentukan siapa yang bersedia menjadi sekutu. Amati janji dan riwayat pertemuan di profil pengurus.
 
-Sekutu memberi satu kursi tambahan per delapan poin kepercayaan pribadi, dibulatkan ke bawah. Perjanjian berlaku sampai pemilihan. Sekutu keluar jika kehilangan jabatan pengurus atau jika kepercayaannya di bawah 45 saat evaluasi tahunan. Janji politik yang dipenuhi menjelang pemilu menambah 8 reputasi dan 12 kepercayaan. Ingkar janji mengurangi 12 reputasi dan 25 kepercayaan.
+Sekutu memberi satu poin tambahan per delapan poin kepercayaan pribadi, dibulatkan ke bawah. Perjanjian berlaku sampai penetapan mandat. Sekutu keluar jika kehilangan jabatan pengurus atau jika kepercayaannya di bawah 45 saat evaluasi tahunan. Janji politik yang dipenuhi menjelang penetapan mandat menambah 8 reputasi dan 12 kepercayaan. Ingkar janji mengurangi 12 reputasi dan 25 kepercayaan.
 
-## Perebutan kekuasaan
+## Konstitusi dan kekuasaan
 
-| Kedudukan | Syarat dan wewenang |
-|---|---|
-| Oposisi | Hasil di bawah ambang 25 kursi menggugurkan mandat. Kamu dapat menggalang dukungan dan mendaftar lagi. |
-| Anggota dewan | Raih 25 kursi. Di wilayah kolonial, gunakan kursi untuk merundingkan otonomi. |
-| Menteri | Raih sekurangnya 30 kursi sebagai anggota dewan, bentuk koalisi dan rundingkan posisi kabinet. |
-| Presiden | Raih 51 kursi di wilayah berdaulat. Sahkan reformasi perburuhan, pers dan pendidikan. |
-| Pemimpin darurat | Ajukan mosi luar biasa di wilayah berdaulat dengan sekutu, 30 kursi dan pengaruh militer 70. Biayanya 150 koin, 20 reputasi, dan kenaikan ketegangan sebesar 25. |
+Lihat **Politik → Karier** untuk perkiraan dukungan, lalu buka **Negara** untuk membaca aturan yang berlaku. Saat memilih markas, perhatikan tahun mandat pertama. Kongres organisasi tetap mengikuti piagam pendiri. Kalender pemerintahan berjalan sendiri.
 
-Reputasi pemerintahan di bawah 20 atau kehilangan sekutu bagi menteri dapat memicu mosi tidak percaya setiap awal tahun. Kamu juga bisa mundur. Ketua organisasi dan kepala pemerintahan bisa berbeda, termasuk setelah terjadi suksesi.
+| Contoh wilayah | Mandat pertama dalam gim | Jalur menuju pemerintahan |
+|---|---|---|
+| Amerika Serikat | 1904 | Presiden melalui 51 kursi. Pemilihan elektoral diringkas menjadi dukungan nasional. |
+| Prancis | 1902 | 51 kursi untuk memimpin kabinet Republik Ketiga. |
+| Britania Raya | 1906 | 51 kursi untuk menjadi perdana menteri. Takhta tetap terpisah. |
+| Kekaisaran Jerman | 1903 | Perlu 51 kursi dan restu istana 50 untuk memimpin kabinet. |
+| Rusia dan Qing | 1903 | Audiensi istana. Perlu 45 dukungan dan restu istana 50 untuk menjadi menteri utama. |
+| Swiss | 1902 | 51 kursi membuka jabatan anggota Dewan Federal. |
+| Meksiko | 1904 | Ambang politik elite mencapai 58 kursi. |
+| Kanada | 1905 | 51 kursi membuka kepemimpinan daerah di bawah mahkota. |
+| Hindia Belanda | 1905 | Mandat delegasi dengan 25 dukungan membuka jalur perundingan otonomi. |
+
+**Dewan dan kabinet.** Di bawah 25 dukungan, tokoh masuk oposisi. Dengan 30 dukungan, anggota dewan yang memiliki sekutu bisa merundingkan jabatan menteri. Menteri dapat mengesahkan pendidikan dwibahasa. Dukungan sekutu berakhir setelah penetapan mandat sehingga perhatikan siapa yang masih bersedia berkoalisi.
+
+**Istana.** Restu istana merupakan rata-rata pengaruh militer, relasi pribadi dan legitimasi pemerintah. Pergantian takhta mengurangi legitimasi 12 poin. Di monarki eksekutif, restu di bawah 50 dapat menghalangi pengangkatan atau pengesahan kebijakan. Restu di bawah 35 membahayakan kabinet. Peralihan takhta dan suksesi tokoh pemain berjalan sendiri-sendiri.
+
+**Piagam parlementer.** Di otokrasi, monarki eksekutif atau republik elite, kumpulkan 60 dukungan termasuk koalisi, satu sekutu, reputasi 45 dan 20 unit kas negara. Tokoh yang ditolak istana pun dapat menempuh jalur ini. Mahkota tetap ada di monarki. Partisipasi meningkat 25 poin, legitimasi turun 8 dan pemilu berikutnya berlangsung empat tahun kemudian. Partisipasi yang luas meningkatkan bobot pers dan politik massa dibandingkan koneksi elite. Pemerintahan lain juga dapat mengubah piagam saat legitimasi jatuh dan ketegangan tinggi.
+
+**Kehilangan jabatan.** Reputasi di bawah 20, legitimasi di bawah 15 atau hilangnya sekutu menteri dapat menyebabkan mosi tidak percaya pada Januari. Mosi luar biasa untuk mengambil alih kekuasaan memerlukan kedaulatan, 30 dukungan dan sekutu. Ambang pengaruh militer berubah mengikuti legitimasi, kesiapan dan tipe pemerintahan. Biayanya 150 koin, 20 reputasi dan kenaikan ketegangan 25 poin.
+
+## Anggaran dan pertahanan
+
+Kas negara membiayai kebijakan publik. Koin pribadi membiayai karier dan CIP membiayai organisasi. Keputusan publik memakai satu dari dua tindakan tahunan. Kepala pemerintahan perlu mempertahankan dukungan untuk mengesahkan anggaran.
+
+| Keputusan | Biaya kas negara | Konsekuensi |
+|---|---|---|
+| Danai jalur produksi | 24 | Produksi naik hingga 12 poin dan memperbesar dasar pajak. |
+| Naikkan pajak | Kas bertambah 15 | Penerimaan naik. Legitimasi turun 10 dan reputasi turun 5. |
+| Ringankan pajak | 0 | Legitimasi naik 6, penerimaan tahun depan berkurang. |
+| Perluas perwakilan | 10 | Partisipasi naik hingga 15 dan legitimasi naik 6. |
+| Mobilisasi pasukan | 18 dan tambahan 12 per tahun | Perlu pengaruh militer 40. Kesiapan naik hingga 18. Kesiapan 60 ketika dikerahkan memperpendek konflik. |
+| Pulangkan pasukan | 0 | Biaya tambahan berhenti. Kesiapan turun hingga 18 dan kelelahan turun hingga 15. |
+
+Setiap Januari, laporan mencatat penerimaan, belanja, transfer dan saldo tahunan. Blokade paling merugikan ekonomi perdagangan. Perang menguras produksi, kesiapan dan kas. Defisit berkepanjangan menaikkan ketegangan. Pasukan di lapangan mengalami kelelahan meski perang telah usai.
+
+Wilayah kolonial menyetor sebagian hasil produksi kepada pemerintah pusat. Otonomi mengurangi setoran. Wilayah dengan pemerintahan sendiri dibebaskan dari setoran. Kemerdekaan mengakhiri setoran, mempertahankan anggaran dan membuka pemilu republik empat tahun kemudian. Wilayah internal seperti Benggala mengikuti perubahan India Britania. Untuk melihat negara lain, pilih wilayah pada peta dan buka tab **Negara** pada panel data.
 
 ## Dinasti dan ambisi
 
@@ -53,4 +82,6 @@ Tab **Ambisi** mencatat delapan tujuan yang bisa diraih lintas generasi. Ambisi 
 
 ## Batas simulasi
 
-Semua wilayah memakai model pemilihan lima tahunan yang sama. Di koloni pemilihan bersifat lokal. Lembaga, tokoh dan peristiwa politik merupakan sejarah alternatif. Wilayah dan nama penguasa awal mengikuti atlas gim 1900. Pemerintahan monarki, hak pilih per kelas, pasar, tentara dan diplomasi bilateral belum disimulasikan secara terpisah untuk setiap negara. Sebagian besar operasi internasional tetap memakai sistem bahasa dan traktat. Organisasi yang bisa dimasuki merupakan organisasi rekaan dengan pengurus awal yang sudah ditentukan.
+Titik awal mengikuti pembagian atlas gim pada 1 Januari 1900. Kerangka sejarah memakai lembaga seperti Konstitusi Jerman 1871, hukum konstitusional Prancis 1875, Konstitusi Meiji 1889, Indian Councils Act 1892 dan Regeringsreglement 1854. Beberapa wilayah memakai profil regional bersama. Australia dan India berbagi anggaran antarsubwilayah masing-masing sesuai pengelompokan atlas.
+
+Dukungan 0–100, indeks produksi, besaran anggaran, jadwal mandat dan pergantian penguasa setelah tanggal pembukaan adalah parameter gim. Delegasi kolonial dan audiensi menyederhanakan politik setempat. Gim belum memodelkan setiap kamar parlemen, kelas pemilih, silsilah kerajaan, komoditas atau unit tentara secara terpisah. Penguasa pertama dan sebagian penerus bernama. Generasi berikutnya menggunakan urutan suksesi simulasi.

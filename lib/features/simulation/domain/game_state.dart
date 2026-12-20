@@ -286,6 +286,7 @@ class GameState {
     if (hub == null) return const Constituency();
     final region = world.of(hub.id);
     return Constituency(
+      government: world.government(hub.id),
       dependent: world.administered(hub.id),
       crisis:
           region.conflict(currentDate.year) ||

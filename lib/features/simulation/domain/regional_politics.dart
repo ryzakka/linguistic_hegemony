@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../map/domain/atlas.dart';
 import 'country.dart';
+import 'institutions.dart';
 
 final jurisdictions1900 = {
   for (final t in atlas1900.values)
@@ -64,6 +65,7 @@ class WorldPolitics {
   // usual regional conflict simulation takes over.
   static const january1900 = WorldPolitics(
     regions: {
+      'COL': RegionPolitics(warUntil: 1902, tension: 75),
       'TRV': RegionPolitics(warUntil: 1902, tension: 78),
       'OFS': RegionPolitics(warUntil: 1902, tension: 78),
       'NAT': RegionPolitics(warUntil: 1902, tension: 65),
@@ -78,7 +80,37 @@ class WorldPolitics {
 
   final Map<String, RegionPolitics> regions;
   final List<String> events;
-  const WorldPolitics({this.regions = const {}, this.events = const []});
+  final Map<String, Government> governments;
+
+  String polity(String id) => atlas1900[id]?.divisionOf ?? id;
+
+  Government government(String id) {
+    final root = polity(id);
+    if (governments.containsKey(root)) return governments[root]!;
+    final base = Government.start(root);
+    final since = of(root).independentSince;
+    return since == null ? base : base.independent(since);
+  }
+
+  WorldPolitics legislate(String id, StateOrder order, int year) {
+    final next = government(id).apply(order, year);
+    return WorldPolitics(
+      regions: regions,
+      governments: {...governments, next.id: next},
+      events: order == StateOrder.constitution
+          ? [
+              '$year · ${atlas1900[next.id]!.name} mengesahkan piagam parlementer.',
+              ...events,
+            ].take(80).toList()
+          : events,
+    );
+  }
+
+  const WorldPolitics({
+    this.governments = const {},
+    this.regions = const {},
+    this.events = const [],
+  });
   RegionPolitics of(String id) => regions[id] ?? const RegionPolitics();
 
   // Overseas possessions take their controller's colour only until independence.
@@ -113,6 +145,9 @@ class WorldPolitics {
     final target = autonomy != 0 || recognize != null ? root : id;
     final p = of(target);
     return WorldPolitics(
+      governments: recognize == null
+          ? governments
+          : {...governments, root: government(root).independent(recognize)},
       regions: {
         ...regions,
         target: RegionPolitics(
@@ -134,10 +169,66 @@ class WorldPolitics {
     );
   }
 
-  WorldPolitics advance(int year, int seed, List<Country> countries) {
+  WorldPolitics advance(
+    int year,
+    int seed,
+    List<Country> countries, {
+    String? managed,
+  }) {
     final result = <String, RegionPolitics>{};
     final news = <String>[];
+    final groups = <String, List<Country>>{};
     for (final c in countries) {
+      (groups[polity(c.id)] ??= []).add(c);
+    }
+    // Account for each colony only once, irrespective of its map subdivisions.
+    final transfers = <String, int>{};
+    for (final id in groups.keys) {
+      if (!administered(id)) continue;
+      final parent = sovereign(id);
+      if (!groups.containsKey(parent)) continue;
+      final g = government(id);
+      final tribute = g.regime == Regime.autonomous || g.cash <= 0
+          ? 0
+          : (g.output * (100 - of(id).selfRule)) ~/ 1500;
+      transfers[id] = (transfers[id] ?? 0) - tribute;
+      transfers[parent] = (transfers[parent] ?? 0) + tribute;
+    }
+    final cabinets = {...governments};
+    for (final entry in groups.entries) {
+      final id = entry.key;
+      final areas = entry.value;
+      final g = government(id);
+      final next = g.advance(
+        year,
+        war: areas.any((c) => of(c.id).conflict(year - 1)),
+        blockade: areas.any((c) => c.isBorderClosed),
+        crisis: areas.any((c) => c.hasCrisis || c.isCoerced),
+        tension: areas.map((c) => of(c.id).tension).reduce(max),
+        managed: managed != null && polity(managed) == id,
+        transfers: transfers[id] ?? 0,
+        market:
+            Random(
+              seed +
+                  year * 117 +
+                  id.codeUnits.fold<int>(0, (a, b) => 31 * a + b),
+            ).nextInt(7) -
+            3,
+      );
+      cabinets[id] = next;
+      if (g.generation != next.generation) {
+        news.add(
+          '$year · ${atlas1900[id]!.name} · ${next.sovereign} menggantikan ${g.sovereign}.',
+        );
+      }
+      if (g.regime != next.regime) {
+        news.add(
+          '$year · ${atlas1900[id]!.name} beralih ke ${next.regime.label.toLowerCase()}.',
+        );
+      }
+    }
+    for (final c in countries) {
+      final government = cabinets[polity(c.id)]!;
       final previous = of(c.id);
       final random = Random(
         seed + year * 1009 + c.id.codeUnits.fold<int>(0, (a, b) => a * 31 + b),
@@ -153,16 +244,21 @@ class WorldPolitics {
           (c.isCoerced ? 14 : 0) +
           (neighborConflict ? 6 : 0) +
           (c.isBorderClosed ? 5 : 0) +
-          (colony ? 2 : 0);
+          (colony ? 2 : 0) +
+          government.strain;
       final strain = previous.tension + pressure + random.nextInt(11) - 6;
       var tension = strain.clamp(0, 100);
       var until = previous.warUntil;
       var policy = previous.policy;
+      if (until > year && government.mobilized && government.strength >= 60) {
+        until--;
+      }
       if (until == year) {
         tension = 15;
         news.add('$year · Perdamaian di ${c.name}. Sekolah kembali dibuka.');
       } else if (until < year && tension >= 70) {
-        until = year + 2 + random.nextInt(3);
+        until =
+            year + 2 + random.nextInt(3) + (government.strength < 30 ? 1 : 0);
         news.add(
           '$year · Konflik di ${c.name} mengganggu pengajaran sampai $until.',
         );
@@ -182,6 +278,7 @@ class WorldPolitics {
         );
         if (rule == 100 && year >= until) {
           since = year;
+          cabinets[c.id] = government.independent(year);
           news.add(
             '$year · ${atlas1900[c.id]?.freeName ?? c.name} merdeka. Sidang kurikulum meninjau bahasa pengantar.',
           );
@@ -203,16 +300,22 @@ class WorldPolitics {
       );
     }
     return WorldPolitics(
+      governments: cabinets,
       regions: result,
       events: [...news, ...events].take(80).toList(),
     );
   }
 
   Map<String, dynamic> toJson() => {
+    'governments': {for (final g in governments.values) g.id: g.toJson()},
     'regions': {for (final e in regions.entries) e.key: e.value.toJson()},
     'events': events,
   };
   factory WorldPolitics.fromJson(Map<String, dynamic> j) => WorldPolitics(
+    governments: {
+      for (final e in ((j['governments'] ?? {}) as Map).entries)
+        e.key: Government.fromJson(e.key, e.value),
+    },
     regions: {
       for (final e in (j['regions'] as Map).entries)
         e.key: RegionPolitics.fromJson(e.value),

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'institutions.dart';
+
 part 'political_life.dart';
 
 /// The order of these six disciplines is part of the save format.
@@ -576,7 +578,7 @@ class Commonwealth {
         if (vote > 50) {
           edit.stage = CivicStage.republic;
           edit.log(
-            'Republik ${title.trim()} berdiri dengan $vote% suara. Pemilu menentukan jabatan presiden.',
+            'Republik ${title.trim()} berdiri dengan $vote% suara. Mandat publik mengikuti konstitusi wilayah.',
           );
         } else {
           edit.log(
@@ -599,6 +601,9 @@ class Commonwealth {
   }) {
     var current = this;
     while (current.year < target) {
+      if (district.government != null) {
+        current = current.underCharter(district.government!);
+      }
       current =
           (_Session(current)
                 ..newYear()

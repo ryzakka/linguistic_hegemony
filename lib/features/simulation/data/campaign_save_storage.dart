@@ -320,11 +320,14 @@ class CampaignSaveStorage {
     });
 
     final date = DateTime.tryParse(map['currentDate'] as String? ?? '') ?? DateTime(1900);
+    final campaign = map['commonwealth'] == null
+        ? Commonwealth.found().advance(date.year)
+        : Commonwealth.fromJson(map['commonwealth']);
     return GameState(
       world: politics,
-      commonwealth: map['commonwealth'] == null
-          ? Commonwealth.found().advance(date.year)
-          : Commonwealth.fromJson(map['commonwealth']),
+      commonwealth: hubId != null && atlas1900.containsKey(hubId)
+          ? campaign.underCharter(politics.government(hubId))
+          : campaign,
       languageName: map['languageName'] as String? ?? 'Neo-Nusantara',
       playerFamily: family,
       doctrine: doctrine,

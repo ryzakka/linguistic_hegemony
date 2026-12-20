@@ -183,9 +183,7 @@ class MainGameScreen extends ConsumerWidget {
                     style: TextStyle(color: coral),
                   ),
                 Text(
-                  game.world.administered(country.id)
-                      ? 'Dewan daerah • perjuangkan otonomi sebelum menjadi presiden.'
-                      : 'Pemilu nasional • raih 51 kursi untuk menjadi presiden.',
+                  game.world.government(country.id).overview,
                   style: const TextStyle(color: brass),
                 ),
                 const Divider(height: 26),

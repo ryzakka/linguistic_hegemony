@@ -50,10 +50,10 @@ _Step _nextStep(GameState game, bool rail, bool sea) {
   }
   if (c != null &&
       c.year > 1900 &&
-      c.year % 5 == 0 &&
+      game.district.due(c.year) &&
       game.isPaused &&
       game.currentDate.month == 1) {
-    return (title: 'Hasil pemilihan ${c.year}', panel: _Panel.politics);
+    return (title: 'Hasil mandat ${c.year}', panel: _Panel.politics);
   }
   if (c != null && c.sponsor != null && !c.life.pledged) {
     return (title: 'Tawaran ${c.sponsor!.name}', panel: _Panel.politics);
@@ -72,7 +72,10 @@ _Step _nextStep(GameState game, bool rail, bool sea) {
       !c.life.running &&
       c.life.actions > 0 &&
       c.life.money >= Move.run.cost) {
-    return (title: 'Daftar pemilihan 1905', panel: _Panel.politics);
+    return (
+      title: '${game.district.registration} ${game.district.next(c.year)}',
+      panel: _Panel.politics,
+    );
   }
   if (c != null && c.agendaOpen && c.proposers.isNotEmpty) {
     return (title: 'Pilih program sidang', panel: _Panel.founders);
@@ -83,7 +86,7 @@ _Step _nextStep(GameState game, bool rail, bool sea) {
   if (c != null && c.life.actions > 0) {
     if (!c.life.running && c.life.money >= Move.run.cost) {
       return (
-        title: 'Daftar pemilihan ${c.electionYear}',
+        title: '${game.district.registration} ${game.district.next(c.year)}',
         panel: _Panel.politics,
       );
     }
@@ -505,7 +508,7 @@ class _BriefingState extends State<_Briefing> {
                             if (narrow)
                               '${game.culturalPoints} CIP'
                             else
-                              'PEMILU ${game.commonwealth?.electionYear ?? game.currentDate.year}',
+                              'MANDAT ${game.district.next(game.currentDate.year)}',
                           ].join('   ·   '),
                           style: TextStyle(
                             color: urgent ? coral : brass,
@@ -539,11 +542,11 @@ class _BriefingState extends State<_Briefing> {
                             value: election == null
                                 ? 0
                                 : 1 -
-                                      (election.electionYear -
+                                      (game.district.next(election.year) -
                                               election.year -
                                               (game.currentDate.month - 1) /
                                                   12) /
-                                          5,
+                                          (game.district.government?.term ?? 5),
                             color: brass,
                             backgroundColor: pine,
                             minHeight: 3,
@@ -776,7 +779,7 @@ Future<_Choice?> _orders(
                                 action(
                                   Icons.how_to_vote,
                                   '${c.player.name}   ·   ${c.occupation}',
-                                  '${c.life.money} koin · ${c.life.actions}/2 tindakan · Pemilu ${c.electionYear}\n${c.life.history.first}',
+                                  '${c.life.money} koin · ${c.life.actions}/2 tindakan · ${game.district.regime.session} ${game.district.next(c.year)}\n${c.life.history.first}',
                                   _Panel.politics,
                                 ),
                               ],

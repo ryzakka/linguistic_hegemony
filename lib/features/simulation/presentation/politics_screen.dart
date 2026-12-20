@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/commonwealth.dart';
 import '../domain/game_state.dart';
+import '../domain/institutions.dart';
 import 'atlas_ui.dart';
 import 'commonwealth_screen.dart';
 import 'founding.dart';
@@ -51,9 +52,15 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     );
   }
 
+  String title(Move m) => m == Move.run ? district.registration : m.title;
+
   String effect(Move m) => [
     if (m.power != null) '${m.power!.label} +${c.gain(m)}.',
-    m.detail,
+    if (m == Move.run)
+      'Bersaing untuk 100 ${district.unit}. Petahana otomatis ikut lagi.'
+    else
+      m.detail,
+    if (m.order != null && m.order!.cost > 0) 'Kas negara −${m.order!.cost}.',
   ].join(' ');
 
   Future<void> choose(Move m, int? target) async {
@@ -66,7 +73,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
           borderRadius: BorderRadius.circular(6),
           side: const BorderSide(color: rim),
         ),
-        title: heading(m.title, size: 20),
+        title: heading(title(m), size: 20),
         content: SizedBox(
           width: 370,
           child: Column(
@@ -83,6 +90,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
               const SizedBox(height: 8),
               Text(effect(m)),
               const Divider(height: 24),
+              if (m.order != null)
+                Text(
+                  'Kas negara   ${district.government!.cash} → ${district.government!.apply(m.order!, c.year).cash} unit',
+                  style: const TextStyle(color: brass),
+                ),
               Text(
                 'Kas pribadi   ${life.money} → ${life.money - m.cost} koin',
                 style: const TextStyle(color: jade),
@@ -142,7 +154,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    m.title,
+                    title(m),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 17,
@@ -170,7 +182,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                   color: tint,
                 ),
                 Text(
-                  m.cost == 0 ? 'Gratis' : '${m.cost}',
+                  m.order != null
+                      ? 'Negara'
+                      : m.cost == 0
+                      ? 'Gratis'
+                      : '${m.cost}',
                   style: TextStyle(color: tint, fontWeight: FontWeight.bold),
                 ),
               ],
@@ -239,7 +255,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         stat('Reputasi', life.reputation, color: brass),
         section('Keuangan pribadi'),
         Text(
-          '${life.money} koin   ·   +${life.income} / tahun',
+          '${life.money} koin   ·   +${life.income + (district.government?.personalIncome ?? 0)} / tahun',
           style: const TextStyle(
             color: jade,
             fontWeight: FontWeight.bold,
@@ -274,9 +290,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     final forecast = c.forecast(district);
     final hub = game.countries.firstWhere((v) => v.id == game.playerHubId);
     return [
-      caption(
-        '${district.dependent ? "Dewan daerah" : "Pemilihan nasional"}  /  ${c.electionYear}',
-      ),
+      caption('${district.regime.session}  /  ${district.next(c.year)}'),
       const SizedBox(height: 4),
       heading(hub.name),
       if (c.sponsor != null) ...[
@@ -301,7 +315,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                '“Perjuangkan ${c.demand.label.toLowerCase()} hingga 55 sebelum pemilihan ${c.electionYear}.”',
+                '“Perjuangkan ${c.demand.label.toLowerCase()} hingga 55 sebelum ${district.regime.session} ${district.next(c.year)}.”',
               ),
               stat(c.demand.label, life.power(c.demand)),
               if (!life.pledged) ...[
@@ -316,7 +330,8 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
           ),
         ),
       ],
-      if (c.year % 5 == 0 && c.year > 1900 || life.successionYear == c.year)
+      if (district.due(c.year) && c.year > 1900 ||
+          life.successionYear == c.year)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(
@@ -326,7 +341,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         ),
 
       Text(
-        game.world.jurisdiction(hub, c.year),
+        '${district.regime.label} · ${game.world.jurisdiction(hub, c.year)}',
         style: const TextStyle(color: muted),
       ),
       const SizedBox(height: 14),
@@ -346,7 +361,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       heading('$forecast', size: 30, color: brass),
-                      caption('Kursi'),
+                      caption(district.regime.appointed ? 'Poin' : 'Kursi'),
                     ],
                   ),
                 ],
@@ -354,7 +369,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Proyeksi dari 100 kursi   ·   Kini ${life.seats}',
+              'Proyeksi dari 100 ${district.unit}   ·   Kini ${life.seats}',
               textAlign: TextAlign.center,
               style: const TextStyle(color: muted),
             ),
@@ -369,10 +384,15 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
             ),
             const SizedBox(height: 7),
             Text(
-              district.dependent
-                  ? 'Raih 25 kursi untuk masuk dewan dan merundingkan otonomi. Jabatan nasional menunggu kemerdekaan.'
-                  : 'Raih 25 kursi untuk masuk dewan. Dengan 51 kursi, Anda menjadi presiden.',
+              district.regime.local
+                  ? district.regime.requirements
+                  : 'Mandat mulai 25. ${district.regime.requirements}',
             ),
+            if (district.regime.palace)
+              Text(
+                'Restu istana ${district.palaceSupport(life)}/100',
+                style: const TextStyle(color: brass),
+              ),
             const SizedBox(height: 10),
             Row(
               children: [
@@ -398,11 +418,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
       ),
       const Divider(height: 24),
       Text(
-        'Koalisi +${c.coalition} kursi   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
+        'Lembaga ${c.institutionalBonus(district)}   ·   Koalisi +${c.coalition}   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
         style: const TextStyle(color: brass),
       ),
       const Text(
-        'Proyeksi juga mengikuti reputasi, delapan sumber pengaruh, kohesi organisasi dan kekuatan pesaing. Pemilihan berlangsung pada pergantian tahun.',
+        'Proyeksi juga mengikuti reputasi, delapan sumber pengaruh, kohesi organisasi dan kekuatan pesaing. Mandat ditentukan saat pergantian tahun.',
         style: TextStyle(color: muted, fontSize: 14),
       ),
       if (!life.running) order(Move.run, primary: true),
@@ -456,7 +476,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   List<Widget> coalition() => [
     heading('Meja perundingan', size: 23),
     const Text(
-      'Satu sekutu dapat membawa suara hingga pemilu berikutnya. Sekutu meninggalkan koalisi bila keluar dari pengurus atau kepercayaannya turun di bawah 45.',
+      'Satu sekutu dapat membawa suara hingga penetapan mandat. Sekutu meninggalkan koalisi bila keluar dari pengurus atau kepercayaannya turun di bawah 45.',
     ),
     for (final p in c.partners) ...[
       const Divider(height: 28),
@@ -489,27 +509,88 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     ],
   ];
 
-  List<Widget> government() => [
-    heading(c.occupation, size: 23),
-    Text('Mandat Anda • ${life.seats} kursi   ·   Pemilu ${c.electionYear}'),
-    if (c.ruler != null)
+  List<Widget> government() {
+    final g = district.government!;
+    return [
+      caption('${g.regime.session}  /  ${district.next(c.year)}'),
+      heading(g.regime.label, size: 23),
+      Text(g.charter, style: const TextStyle(color: brass)),
+      if (g.sovereign != null) Text('Takhta • ${g.sovereign}'),
+      if (c.ruler != null && !g.regime.local)
+        Text('Kepala pemerintahan • ${c.ruler!.name}'),
       Text(
-        'Kepala pemerintahan • ${c.ruler!.name}',
-        style: const TextStyle(color: brass),
+        '${c.occupation} · ${life.seats} ${district.unit} · Koalisi +${c.coalition}',
       ),
-    const Text(
-      'Reputasi di bawah 20 dapat menjatuhkan pemerintah pada awal tahun. Menteri juga memerlukan dukungan sekutu.',
-      style: TextStyle(color: muted),
-    ),
-    if (district.dependent) order(Move.autonomy),
-    if (!life.governs) order(Move.cabinet),
-    section('Undang-undang   /   ${life.laws} dari 3'),
-    order(Move.schools),
-    order(Move.labor),
-    order(Move.liberty),
-    if (!life.executive) order(Move.takeover),
-    link('Otonomi dan referendum', Icons.flag, () => organization(3)),
-  ];
+      Text(g.regime.requirements, style: const TextStyle(color: muted)),
+      if (g.regime.palace)
+        Text(
+          'Restu istana ${district.palaceSupport(life)} · rata-rata relasi, militer dan legitimasi.',
+        ),
+      pair(
+        stat('Legitimasi', g.legitimacy),
+        stat('Partisipasi', g.access, color: brass),
+      ),
+      const Text(
+        'Reputasi di bawah 20 atau legitimasi di bawah 15 dapat menjatuhkan kabinet. Partisipasi yang tinggi memperkuat suara warga dan pers.',
+        style: TextStyle(color: muted),
+      ),
+      if (district.dependent) ...[
+        stat('Otonomi', game.world.of(g.id).selfRule),
+        order(Move.autonomy),
+      ],
+      if (!life.governs) order(Move.cabinet),
+      if (g.regime.palace || g.regime == Regime.restricted)
+        order(Move.constitution),
+      if (!g.regime.local) ...[
+        section('Anggaran   /   ${g.base.economy.label}'),
+        Frame(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading(
+                'Kas negara   ${g.cash}',
+                size: 21,
+                color: g.cash < 0 ? coral : brass,
+              ),
+              Text(
+                'Tingkat pajak ${g.levy}/4   ·   Biaya militer ${g.defenseCost} per tahun',
+              ),
+              stat('Produksi', g.output),
+              Text(
+                g.report.isEmpty
+                    ? 'Anggaran pertama ditutup pada Januari mendatang.'
+                    : g.report,
+                style: const TextStyle(color: muted),
+              ),
+            ],
+          ),
+        ),
+        order(Move.works),
+        pair(order(Move.levy), order(Move.relief)),
+        section('Pertahanan   /   ${g.base.forces.label}'),
+        pair(
+          stat('Kesiapan', g.strength),
+          stat('Kelelahan', g.fatigue, color: coral),
+        ),
+        Text(
+          'Ketegangan daerah ${district.tension}/100 · ${g.mobilized ? "Mobilisasi aktif" : "Siaga"}',
+        ),
+        order(g.mobilized ? Move.standDown : Move.mobilize),
+        if (!life.executive) order(Move.takeover),
+        section('Konstitusi dan kebijakan'),
+        order(Move.franchise),
+      ] else ...[
+        section('Laporan pemerintah wilayah'),
+        Text('${g.base.economy.label} · Produksi ${g.output} · Kas ${g.cash}'),
+        Text('${g.base.forces.label} · Kesiapan ${g.strength}'),
+        Text(g.report, style: const TextStyle(color: muted)),
+      ],
+      section('Undang-undang   /   ${life.laws} dari 3'),
+      order(Move.schools),
+      if (!g.regime.local) pair(order(Move.labor), order(Move.liberty)),
+      link('Otonomi dan referendum', Icons.flag, () => organization(3)),
+    ];
+  }
 
   List<Widget> family() => [
     heading('Warisan ${c.player.surname}', size: 23),

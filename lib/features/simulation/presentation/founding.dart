@@ -242,7 +242,7 @@ class _FoundingScreenState extends State<FoundingScreen> {
                         [
                           '1 Januari 1900',
                           '${hires.length} / 4 rekan dipilih',
-                          '5 pengurus  ·  Pemilu 1905',
+                          '5 pengurus  ·  Sidang organisasi',
                         ][step],
                       ),
                     )
