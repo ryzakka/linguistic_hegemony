@@ -4,9 +4,9 @@ const TEMP = 'flutter-temp-cache';
 const CACHE_NAME = 'flutter-app-cache';
 
 const RESOURCES = {"favicon.png": "9385f379fd95c0f2ceef5ef5889aab53",
-"main.dart.js": "7bf78c2b191648c58ad0a3c85ede7171",
+"main.dart.js": "341629399fa21b915a4be1a9eaec2e77",
 "flutter.js": "24bc71911b75b5f8135c949e27a2984e",
-"flutter_bootstrap.js": "fb07e32e87cc6e1ada416b43943e679a",
+"flutter_bootstrap.js": "83a8b451a1a307ab95d187a97e1d630b",
 "manifest.json": "44413f7c729b2aa62f328d7f8f971006",
 "compass.svg": "32e9952a926e602c9297c68cc6b72958",
 "index.html": "b9e7c9026a4e291b30e1b976c3537ece",
