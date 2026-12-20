@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'atlas_ui.dart';
 
-const String _kGameTitle1 = 'LINGUISTIC';
-const String _kGameTitle2 = 'HEGEMONY';
+const String _kGameTitle1 = 'THE AGE OF';
+const String _kGameTitle2 = 'AMBITION';
 const String _kVersion = '1.2';
-const String _kGenre = 'Strategi simulasi • Geopolitik bahasa';
+const String _kGenre = 'Politik • Dinasti • Sejarah alternatif';
 const String _kEngine = 'Flutter & Riverpod';
 const String _kDeveloper = ''; // isi nama pengembang bila ingin ditampilkan
 const String _kContact = ''; // isi email / tautan bila ingin ditampilkan
@@ -106,45 +106,31 @@ class _Entry {
 const List<_Chapter> _chapters = [
   _Chapter(
     kicker: 'BAB 1',
-    title: 'Tujuan Permainan',
-    subtitle: 'Sebarkan bahasa sebelum AI selesai',
-    icon: Icons.flag_rounded,
-
-    rows: [
-      (
-        Icons.public_rounded,
-        'Menang bila 65% penduduk dunia fasih atau berbahasa ibu bahasamu.',
-      ),
-      (
-        Icons.flag_rounded,
-        'Atau rebut 4 dari 5 adidaya (fasih ≥ 45%) dan fasih dunia mencapai 40%.',
-      ),
-      (
-        Icons.smart_toy_rounded,
-        'Kalah bila riset AI penerjemah mencapai 100%.',
-      ),
-      (
-        Icons.hourglass_bottom_rounded,
-        'Kalah bila 30 tick tanpa satu pun penutur.',
-      ),
+    title: 'Karier dan kekuasaan',
+    subtitle: 'Mulai sebagai warga pada 1900',
+    icon: Icons.how_to_vote,
+    rows:[
+      (Icons.person,'Tokoh yang kamu mainkan tetap sama setelah kalah pemilu.'),
+      (Icons.savings_outlined,'Dua tindakan pribadi per tahun. Kas organisasi terpisah.'),
+      (Icons.how_to_vote,'Daftar melalui Politik. Pemilu pertama pada 1905.'),
+      (Icons.account_tree,'Tentukan pewaris dewasa melalui Dinasti.'),
     ],
-    body: [
-      _P(
-        'Di gim ini kamu merancang sebuah bahasa buatan lalu menyebarkannya ke seluruh dunia, sambil menghadapi bahasa-bahasa besar yang tidak mau mengalah, warga yang protes, dan AI penerjemah yang terus berkembang.',
-      ),
-      _H('Menang bila salah satu syarat tercapai'),
+    body:[
+      _H('Tahun pertama'),
+      _P('Buka **Politik** atau tekan **P**. Daftar pemilihan dan galang dukungan warga. Buka **Sidang** untuk memilih usul pengurus. Setelah siap, jalankan waktu di peta.'),
+      _P('Koin membiayai tindakan pribadi. Penghasilan berasal dari usaha dan jabatan. CIP membiayai riset, operasi dan diplomasi bahasa. Setiap Januari, kas pribadi bertambah dan dua tindakan baru tersedia.'),
+      _H('Merebut kursi'),
+      _P('Pengaruh, reputasi, kohesi, kefasihan warga, kekuatan pesaing dan ketegangan wilayah menentukan proyeksi suara. Buka **Koalisi** untuk mengajak satu pengurus menjadi sekutu dengan kepercayaan minimal 55.'),
+      _P('Pada tahun kedua setiap siklus, tokoh lain meminta janji. Jawab sebelum akhir tahun. Jika setuju, capai pengaruh 55 di bidangnya sebelum pemilu. Janji yang dilanggar merusak kepercayaan dan reputasi.'),
       _L([
-        '**65% penduduk dunia** fasih atau berbahasa ibu bahasamu, atau',
-        '**4 dari 5 negara adidaya** (AS, Tiongkok, Inggris, Prancis, Rusia) sudah “direbut” (fasih ≥ 45%) **dan** fasih dunia sudah mencapai 40%.',
+        '**25 kursi** memberi mandat dewan. Jika gagal, kamu kembali ke oposisi dan bisa mendaftar lagi.',
+        '**30 kursi dan satu sekutu** membuka perundingan jabatan menteri. Kehilangan sekutu membahayakan jabatanmu.',
+        '**51 kursi** di wilayah berdaulat membuka kepresidenan. Di koloni, perjuangkan otonomi atau ajukan referendum melalui sidang.',
       ]),
-      _H('Kalah bila salah satu terjadi'),
-      _L([
-        '**Riset AI penerjemah mencapai 100%.** Kalau mesin bisa menerjemahkan semua bahasa dengan mudah, bahasamu kehilangan alasan untuk dipelajari.',
-        '**Bahasamu lenyap.** Setelah 30 tick, tidak ada satu pun penutur di dunia.',
-      ]),
-      _N(
-        'Singkatnya, kamu berlomba menyebarkan bahasa **sebelum AI selesai**.',
-      ),
+      _H('Mewariskan dinasti'),
+      _P('Pilih pewaris di **Politik → Dinasti**. Tokoh yang lebih muda dan sudah berusia 18 tahun bisa dibimbing. Jika keluarga belum memiliki penerus dewasa, tersedia jalur penerus angkat.'),
+      _P('Saat wafat atau pensiun mulai usia 55, pewaris menerima 70% koin dan sebagian reputasi serta jaringan. Ia harus memperoleh mandat politiknya sendiri.'),
+      _N('**Ambisi** mencatat delapan pencapaian. Kamu bisa meneruskan kampanye setelah mencapai tujuan utama. Bahasa adalah satu dari delapan sumber pengaruh.'),
     ],
   ),
   _Chapter(
@@ -160,7 +146,7 @@ const List<_Chapter> _chapters = [
       ),
       (
         Icons.check_circle_rounded,
-        'Hanya Fasih dan Penutur asli yang dihitung untuk menang.',
+        'Hanya Fasih dan Penutur asli yang dihitung untuk dominasi budaya.',
       ),
       (
         Icons.memory_rounded,
@@ -170,7 +156,7 @@ const List<_Chapter> _chapters = [
     body: [
       _P('Penduduk tiap negara dibagi menjadi empat kelompok.'),
       _T(
-        ['Tingkat', 'Artinya', 'Dihitung untuk menang?'],
+        ['Tingkat', 'Artinya', 'Dihitung untuk dominasi budaya?'],
         [
           ['Belum terpapar', 'Belum kenal bahasamu', 'Tidak'],
           ['Pemula (L2)', 'Baru kenal, cepat lupa', 'Tidak'],
@@ -179,7 +165,7 @@ const List<_Chapter> _chapters = [
         ],
       ),
       _N(
-        'Alurnya: **Belum terpapar → Pemula → Fasih → Penutur asli.** Jangan hanya mengejar jumlah orang yang “pernah dengar”. Yang menentukan kemenangan adalah orang yang **fasih dan berbahasa ibu**.',
+        'Alurnya: **Belum terpapar → Pemula → Fasih → Penutur asli.** Jangan hanya mengejar jumlah orang yang “pernah dengar”. Yang menentukan dominasi bahasa adalah orang yang **fasih dan berbahasa ibu**.',
       ),
     ],
   ),
@@ -219,10 +205,10 @@ const List<_Chapter> _chapters = [
       ),
       _H('Prolog • Lingkaran Lima'),
       _P(
-        'Buat pendiri, beri nama organisasi, dan pilih empat rekan sesuai urutan jabatan. Untuk langsung meninjau susunan awal, gunakan **Isi cepat**. Piagam menentukan apakah ketua memimpin seumur hidup atau dipilih setiap lima tahun.',
+        'Buat tokoh dengan latar keluarga, ideologi dan ambisi. Dirikan organisasi bersama empat rekan atau bergabung sebagai sekretaris. Untuk langsung meninjau susunan awal, gunakan **Isi cepat**. Piagam menentukan apakah ketua memimpin seumur hidup atau dipilih setiap lima tahun.',
       ),
       _P(
-        'Sesudah memilih markas, ketuk potret pemimpin di kiri peta. Dukung satu program per periode. Buka profil pengurus untuk mediasi atau pencalonan. Di tab Keluarga, beri beasiswa kepada anggota usia 6–22 tahun. Kronik mencatat pergantian generasi.',
+        'Sesudah memilih markas, buka **Sidang** di bilah bawah. Dukung satu program per periode. Buka profil pengurus untuk mediasi atau pencalonan. Di tab Keluarga, beri beasiswa kepada anggota usia 6–22 tahun. Kronik mencatat pergantian generasi.',
       ),
       _H('Langkah 2: Nama & Doktrin'),
       _P(
@@ -322,7 +308,7 @@ const List<_Chapter> _chapters = [
           ],
           [
             'Bawah',
-            'Sidang, Riset, Wilayah, Agenda dan Kabar',
+            'Politik, Sidang, Riset, Wilayah, Agenda dan Kabar',
           ],
         ],
       ),
@@ -333,11 +319,11 @@ const List<_Chapter> _chapters = [
       ]),
       _H('Kecepatan waktu'),
       _P(
-        'Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, atau **4** untuk mengatur kecepatan, **T** untuk riset, **S** untuk sidang, **A** untuk agenda dan **F** untuk mencari wilayah. Setiap tick memajukan kalender 15 hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Waktu dijeda saat kamu membaca laporan, agenda atau riset. Setelah ditutup, waktu kembali ke keadaan sebelumnya.',
+        'Di komputer, gunakan **Spasi** untuk menjeda atau melanjutkan, **1**, **2**, atau **4** untuk mengatur kecepatan, **P** untuk politik, **T** untuk riset, **S** untuk sidang, **A** untuk agenda dan **F** untuk mencari wilayah. Setiap tick memajukan kalender 15 hari. Pakai tombol **jeda**, **1x**, atau **2x/4x**. Waktu dijeda saat kamu membaca laporan, agenda atau riset. Setelah ditutup, waktu kembali ke keadaan sebelumnya.',
       ),
       _H('Mode peta'),
       _L([
-        '**Politik** menunjukkan penguasa dan wilayah administrasinya. Arsiran menandai wilayah dependensi. Buka legenda dengan ikon buku di kanan bawah.',
+        '**Negara** menunjukkan penguasa dan wilayah administrasinya. Arsiran menandai wilayah dependensi. Buka legenda dengan ikon buku di kanan bawah.',
         'Pakai kaca pembesar untuk mencari wilayah dan memusatkan peta. Pilih wilayah untuk melihat status dan kemajuan gerakan kemerdekaan.',
         '**Sebaran** menunjukkan seberapa luas bahasamu dipakai.',
         '**Rumpun**: kedekatan rumpun bahasa.',
@@ -659,7 +645,7 @@ const List<_Chapter> _chapters = [
             'Mengubah pemula menjadi fasih, mencegah dialek liar',
           ],
           [
-            'Sabotase Server AI',
+            'Gugatan Korpus AI',
             '15 CIP',
             '35 hari',
             'Memundurkan riset AI global 7%',
@@ -843,8 +829,8 @@ const List<_Chapter> _chapters = [
   ),
   _Chapter(
     kicker: 'BAB 14',
-    title: 'Lawan Terbesarmu: Riset AI',
-    subtitle: 'Bar robot yang selalu naik',
+    title: 'Penerjemahan otomatis',
+    subtitle: 'Tekanan budaya sejak 1985',
     icon: Icons.smart_toy_rounded,
 
     rows: [
@@ -863,12 +849,12 @@ const List<_Chapter> _chapters = [
     ],
     body: [
       _P(
-        'Mulai 1985, lihat **Riset penerjemah AI** di menu kampanye. Riset makin cepat bila **ancaman dunia** tinggi.',
+        'Mulai 1985, lihat **Riset penerjemah AI** di menu kampanye. Riset makin cepat bila **ancaman dunia** tinggi. Pada 100%, pengaruh budaya turun 2 poin setiap tahun.',
       ),
       _H('Cara memperlambat atau memundurkannya'),
       _L([
         'Teknologi institusi (Jurnal Sains, Korpus AI).',
-        '**Sabotase Server AI** (15 CIP, mundur 7%).',
+        '**Gugatan Korpus AI** (15 CIP, mundur 7%).',
         'Menang sidang di dewan (mundur 6%).',
         'Landmark Asia Timur (mundur 8%).',
         'Menolak tawaran data AI di keputusan sulit.',
@@ -975,7 +961,7 @@ const List<_Chapter> _chapters = [
         'Tombol **Simpan dan kembali ke menu** di menu kampanye menjeda gim dan menyimpannya sebelum keluar.',
         'Dari menu, tombol **LANJUTKAN** akan memuat simpanan terakhir. Gim mulai dalam keadaan jeda, tekan Play untuk melanjutkan.',
         'Memulai kampanye baru **menimpa** simpanan lama setelah kampanye baru berjalan, dan gim akan meminta konfirmasi lebih dulu.',
-        'Setelah menang atau kalah, simpanan dihapus.',
+        'Kampanye berlanjut setelah pemilihan, suksesi dan pencapaian ambisi.',
       ]),
       _N('Selamat bermain, dan semoga bahasamu menjadi jembatan peradaban!'),
     ],
@@ -1134,14 +1120,14 @@ const List<_Entry> _entries = [
     'Belum Terpapar',
     'Belum kenal bahasamu',
     icon: Icons.person_outline_rounded,
-    facts: [('Dihitung untuk menang?', 'Tidak')],
+    facts: [('Dihitung untuk dominasi budaya?', 'Tidak')],
   ),
   _Entry(
     _Cat.penutur,
     'Pemula (L2)',
     'Baru kenal, cepat lupa',
     icon: Icons.person_rounded,
-    facts: [('Dihitung untuk menang?', 'Tidak')],
+    facts: [('Dihitung untuk dominasi budaya?', 'Tidak')],
     body:
         'Ubah pemula menjadi fasih lewat Sertifikasi Baku dan teknologi kefasihan.',
   ),
@@ -1150,14 +1136,14 @@ const List<_Entry> _entries = [
     'Fasih',
     'Lancar berbicara',
     icon: Icons.record_voice_over_rounded,
-    facts: [('Dihitung untuk menang?', 'Ya')],
+    facts: [('Dihitung untuk dominasi budaya?', 'Ya')],
   ),
   _Entry(
     _Cat.penutur,
     'Penutur Asli (L1)',
     'Dipakai di rumah, diwariskan',
     icon: Icons.home_rounded,
-    facts: [('Dihitung untuk menang?', 'Ya')],
+    facts: [('Dihitung untuk dominasi budaya?', 'Ya')],
   ),
 
   // ── Gelembung ──────────────────────────────────────────────────────────────
@@ -1484,7 +1470,7 @@ const List<_Entry> _entries = [
   ),
   _Entry(
     _Cat.operasi,
-    'Sabotase Server AI',
+    'Gugatan Korpus AI',
     '15 CIP • 35 hari',
     icon: Icons.dns_rounded,
     facts: [('Fungsi', 'Memundurkan riset AI global 7%')],
@@ -1687,10 +1673,10 @@ const List<_Entry> _entries = [
   _Entry(
     _Cat.ai,
     'Riset AI Penerjemah',
-    'Kalah bila mencapai 100%',
+    'Pada 100%, pengaruh budaya berkurang 2 poin per tahun.',
     facts: [
       ('Sifat', 'Selalu naik, makin cepat bila ancaman dunia tinggi'),
-      ('Tanda bahaya', 'Lingkaran robot berkedip saat mendekati penuh'),
+      ('Tanda bahaya', 'Buka menu kampanye untuk memantau kemajuan'),
     ],
   ),
   _Entry(
@@ -1700,7 +1686,7 @@ const List<_Entry> _entries = [
     icon: Icons.undo_rounded,
     facts: [
       ('Teknologi', 'Jurnal Sains dan Korpus AI'),
-      ('Sabotase Server AI', '15 CIP, mundur 7%'),
+      ('Gugatan Korpus AI', '15 CIP, mundur 7%'),
       ('Menang sidang', 'Mundur 6%'),
       ('Landmark Asia Timur', 'Mundur 8%'),
       ('Keputusan sulit', 'Tolak tawaran data AI'),
@@ -1869,7 +1855,7 @@ class _GuideEncyclopediaScreenState extends State<GuideEncyclopediaScreen> {
                   icon: const Icon(Icons.arrow_back),
                 ),
                 Expanded(child: heading('Perpustakaan', size: 19)),
-                if (!narrow) caption('Lingkaran Lima    /    1900'),
+                if (!narrow) caption('Politik dan Dinasti    /    1900'),
               ],
             ),
           ),
@@ -2212,7 +2198,7 @@ class _GuideEncyclopediaScreenState extends State<GuideEncyclopediaScreen> {
           child: TextButton(
             onPressed: () => showLicensePage(
               context: context,
-              applicationName: 'Linguistic Hegemony',
+              applicationName: 'The Age of Ambition',
             ),
             child: const Text('Lisensi perangkat lunak'),
           ),

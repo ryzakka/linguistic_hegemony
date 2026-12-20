@@ -23,7 +23,7 @@ class LinguisticHegemonyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Linguistic Hegemony',
+      title: 'The Age of Ambition',
       debugShowCheckedModeBanner: false,
       theme: atlasTheme,
       home: const GameSetupScreen(),

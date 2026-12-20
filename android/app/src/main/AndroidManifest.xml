@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="linguistic_hegemony"
+        android:label="The Age of Ambition"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

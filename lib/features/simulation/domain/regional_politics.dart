@@ -102,6 +102,38 @@ class WorldPolitics {
     return name == null || name == c.name ? c : c.copyWith(name: name);
   }
 
+  WorldPolitics enact(
+    String id, {
+    int autonomy = 0,
+    int tension = 0,
+    bool schools = false,
+    int? recognize,
+  }) {
+    final root = atlas1900[id]?.divisionOf ?? id;
+    final target = autonomy != 0 || recognize != null ? root : id;
+    final p = of(target);
+    return WorldPolitics(
+      regions: {
+        ...regions,
+        target: RegionPolitics(
+          selfRule: recognize != null
+              ? 100
+              : (p.selfRule + autonomy).clamp(0, 100),
+          tension: (p.tension + tension).clamp(0, 100),
+          warUntil: p.warUntil,
+          policy: schools ? LanguagePolicy.plural : p.policy,
+          independentSince: recognize ?? p.independentSince,
+        ),
+      },
+      events: recognize == null
+          ? events
+          : [
+              '$recognize · ${atlas1900[root]?.freeName ?? root} memperoleh pengakuan kedaulatan.',
+              ...events,
+            ],
+    );
+  }
+
   WorldPolitics advance(int year, int seed, List<Country> countries) {
     final result = <String, RegionPolitics>{};
     final news = <String>[];

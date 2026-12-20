@@ -281,6 +281,27 @@ class GameState {
     return GlobalizationPhase.siliconAi;
   }
 
+  Constituency get district {
+    final hub = countries.where((c) => c.id == playerHubId).firstOrNull;
+    if (hub == null) return const Constituency();
+    final region = world.of(hub.id);
+    return Constituency(
+      dependent: world.administered(hub.id),
+      crisis:
+          region.conflict(currentDate.year) ||
+          hub.hasCrisis ||
+          hub.isCoerced ||
+          hub.isBorderClosed,
+      tension: region.tension,
+      treaties: treatyCountriesCount,
+      literacy: (100 * hub.deepFluencyRatio).floor(),
+      dominant:
+          globalHegemonyProgress >= .65 ||
+          (capturedSuperpowersCount >= 4 && globalHegemonyProgress >= .40),
+      ai: aiTranslationProgress >= 1,
+    );
+  }
+
   bool get digitalEra => currentDate.year >= 1985;
 
   Color get playerColor => Color(playerColorValue);

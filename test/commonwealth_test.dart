@@ -129,7 +129,8 @@ void main() {
     expect(decision.advance(1904).program, a.study);
     final after = decision.advance(1905);
     expect(after.program, isNull);
-    expect(after.archive.first, contains('/5 suara'));
+    expect(after.archive, contains(contains('/5 suara')));
+    expect(after.life.history.first, contains('tidak mencalonkan diri'));
   });
   test('Mediation and funding cannot be repeated indefinitely', () {
     final c = Commonwealth.found().act(CouncilAction.mediate, 1);

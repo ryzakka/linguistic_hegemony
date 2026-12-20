@@ -8,13 +8,14 @@ import 'atlas_ui.dart';
 import 'game_controller.dart';
 
 class CommonwealthScreen extends ConsumerStatefulWidget {
-  const CommonwealthScreen({super.key});
+  final int initialTab;
+  const CommonwealthScreen({super.key, this.initialTab = 0});
   @override
   ConsumerState<CommonwealthScreen> createState() => _CommonwealthScreenState();
 }
 
 class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
-  int tab = 0;
+  late int tab = widget.initialTab;
   int? selected;
   final scroll = ScrollController();
   @override
@@ -348,7 +349,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
                 size: 23,
               ),
               Text(
-                '${c.stage == CivicStage.republic ? "Presiden" : "Ketua"} ${c.leader.name}   ·   ${c.lifetime ? "Seumur hidup" : "Pemilihan ${c.nextElection}"}',
+                'Ketua ${c.leader.name}   ·   ${c.lifetime ? "Seumur hidup" : "Pemilihan ${c.nextElection}"}',
                 style: const TextStyle(color: muted),
               ),
             ],
@@ -441,13 +442,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
                   onTap: () => view(tab, p.id),
                   child: Column(
                     children: [
-                      FittedBox(
-                        child: caption(
-                          seat == 0 && c.stage == CivicStage.republic
-                              ? 'Presiden'
-                              : offices[seat],
-                        ),
-                      ),
+                      FittedBox(child: caption(offices[seat])),
                       const SizedBox(height: 12),
                       Portrait(p, c.year, size: 96),
                       const SizedBox(height: 10),
@@ -791,22 +786,30 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
         ])
       else
         card([
-          person(
-            c.leader,
-            subtitle: 'Presiden  •  Pemilihan ${c.nextElection}',
-          ),
+          if (c.ruler != null)
+            person(
+              c.ruler!,
+              subtitle: 'Kepala pemerintahan  •  Pemilihan ${c.electionYear}',
+            )
+          else
+            Text('Pemerintahan transisi hingga pemilihan ${c.electionYear}.'),
           const Text(
             'Pendapatan republik +1 CIP per tahun. Sekolah dwibahasa menaikkan kohesi 5 poin dan wibawa akademik 1 poin.',
           ),
-          action(
-            CouncilAction.budget,
-            c.leader,
-            'Danai sekolah',
-            unavailable: 'Anggaran tahun ini sudah digunakan.',
-          ),
+          if (!c.life.governs)
+            const Text(
+              'Wewenang anggaran memerlukan jabatan menteri atau kepala pemerintahan.',
+            )
+          else
+            action(
+              CouncilAction.budget,
+              c.leader,
+              'Danai sekolah',
+              unavailable: 'Anggaran tahun ini sudah digunakan.',
+            ),
         ]),
       const Text(
-        'Status ini berlaku untuk pemerintahan komunitas di markas. Batas wilayah pada peta tetap sama.',
+        'Referendum yang berhasil mengakhiri pemerintahan kolonial di wilayah induk markas. Pemilu publik menentukan kepala pemerintahan.',
       ),
     ];
   }

@@ -15,6 +15,8 @@ import '../domain/country.dart';
 import '../domain/game_state.dart';
 import '../domain/language_family.dart';
 import 'commonwealth_screen.dart';
+import 'politics_screen.dart';
+import '../domain/commonwealth.dart';
 import 'atlas_ui.dart';
 import 'founding.dart';
 import '../domain/regional_politics.dart';
@@ -180,6 +182,12 @@ class MainGameScreen extends ConsumerWidget {
                     'Konflik berlangsung di wilayah ini.',
                     style: TextStyle(color: coral),
                   ),
+                Text(
+                  game.world.administered(country.id)
+                      ? 'Dewan daerah • perjuangkan otonomi sebelum menjadi presiden.'
+                      : 'Pemilu nasional • raih 51 kursi untuk menjadi presiden.',
+                  style: const TextStyle(color: brass),
+                ),
                 const Divider(height: 26),
                 Text(
                   '${game.commonwealth?.title ?? game.languageName} akan membuka sekolah pertama di sini. Bahasa ${game.languageName} masuk kurikulum pilihan.',
@@ -341,6 +349,10 @@ class MainGameScreen extends ConsumerWidget {
             nav.pushReplacement(
               MaterialPageRoute(builder: (_) => const GameSetupScreen()),
             );
+          case _Panel.politics:
+            await nav.push(
+              MaterialPageRoute(builder: (_) => const PoliticsScreen()),
+            );
           case _Panel.founders:
             await nav.push(
               MaterialPageRoute(builder: (_) => const CommonwealthScreen()),
@@ -428,6 +440,9 @@ class MainGameScreen extends ConsumerWidget {
               controller.setSpeed(2),
           const SingleActivator(LogicalKeyboardKey.digit4): () =>
               controller.setSpeed(4),
+          if (council != null)
+            const SingleActivator(LogicalKeyboardKey.keyP): () =>
+                open(_Panel.politics),
           if (council != null)
             const SingleActivator(LogicalKeyboardKey.keyS): () =>
                 open(_Panel.founders),
@@ -1077,7 +1092,7 @@ class _LayerMenu extends StatelessWidget {
   });
 
   static const List<(MapColorMode, String, IconData)> _items = [
-    (MapColorMode.political, 'Politik', Icons.flag_rounded),
+    (MapColorMode.political, 'Negara', Icons.flag_rounded),
     (MapColorMode.hegemony, 'Sebaran', Icons.public_rounded),
     (MapColorMode.languageFamily, 'Rumpun', Icons.account_tree_rounded),
     (MapColorMode.regionalBloc, 'Blok', Icons.grid_view_rounded),
@@ -1269,7 +1284,7 @@ class _GaugeInfoDialog extends ConsumerWidget {
     if (prestige) {
       title = 'Pengaruh dunia';
       subtitle =
-          'Menang saat 65% penduduk dunia fasih, atau 40% dengan 4 pusat adidaya yang masing-masing mencapai 45%.';
+          'Ambisi budaya tercapai bila 65% penduduk dunia fasih, atau 40% dengan 4 pusat adidaya yang masing-masing mencapai 45%.';
       icon = Icons.language_rounded;
       accent = s.playerColor;
       ringValue = (hegemony / 0.65).clamp(0.0, 1.0);
@@ -1323,7 +1338,7 @@ class _GaugeInfoDialog extends ConsumerWidget {
       title = 'Gesekan & Riset AI';
       subtitle = s.currentDate.year < 1985
           ? 'Riset AI Translator baru dimulai saat memasuki Era Globalisasi Akhir (1985+).'
-          : 'Jika riset AI penerjemah mencapai 100%, kampanye gagal.';
+          : 'Pada 100%, pengaruh budaya berkurang 2 poin per tahun. Kampanye tetap berlanjut.';
       icon = Icons.smart_toy_rounded;
       accent = ai >= 0.75 ? const Color(0xFFFA8A71) : const Color(0xFFE6BD78);
       ringValue = ai.clamp(0.0, 1.0);

@@ -1,0 +1,770 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../domain/commonwealth.dart';
+import '../domain/game_state.dart';
+import 'atlas_ui.dart';
+import 'commonwealth_screen.dart';
+import 'founding.dart';
+import 'game_controller.dart';
+
+const _symbols = [
+  Icons.storefront,
+  Icons.how_to_vote,
+  Icons.shield_outlined,
+  Icons.newspaper,
+  Icons.school_outlined,
+  Icons.translate,
+  Icons.temple_buddhist_outlined,
+  Icons.handshake_outlined,
+];
+
+class PoliticsScreen extends ConsumerStatefulWidget {
+  const PoliticsScreen({super.key});
+  @override
+  ConsumerState<PoliticsScreen> createState() => _PoliticsState();
+}
+
+class _PoliticsState extends ConsumerState<PoliticsScreen> {
+  int page = 0;
+  late GameState game;
+  Commonwealth get c => game.commonwealth!;
+  PoliticalLife get life => c.life;
+  Constituency get district => game.district;
+  final scroll = ScrollController();
+
+  @override
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void select(int p) {
+    setState(() => page = p);
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void organization(int tab) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CommonwealthScreen(initialTab: tab)),
+    );
+  }
+
+  String effect(Move m) => [
+    if (m.power != null) '${m.power!.label} +${c.gain(m)}.',
+    m.detail,
+  ].join(' ');
+
+  Future<void> choose(Move m, int? target) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        insetPadding: const EdgeInsets.all(12),
+        scrollable: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(6),
+          side: const BorderSide(color: rim),
+        ),
+        title: heading(m.title, size: 20),
+        content: SizedBox(
+          width: 370,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (target != null)
+                Text(c.people[target].name, style: display(17, brass)),
+              if (m == Move.retire)
+                Text(
+                  'Penerus • ${c.people[life.heir!].name}',
+                  style: display(17, brass),
+                ),
+              const SizedBox(height: 8),
+              Text(effect(m)),
+              const Divider(height: 24),
+              Text(
+                'Kas pribadi   ${life.money} → ${life.money - m.cost} koin',
+                style: const TextStyle(color: jade),
+              ),
+              if (m.usesAction)
+                Text('Sisa tindakan   ${life.actions} → ${life.actions - 1}'),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          OrderButton('Putuskan', Icons.draw, () => Navigator.pop(ctx, true)),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final ok = ref
+        .read(gameControllerProvider.notifier)
+        .politicalAction(m, target: target);
+    final latest = ref.read(gameControllerProvider).commonwealth!;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(
+            ok ? latest.life.history.first : 'Keputusan tidak lagi tersedia.',
+          ),
+        ),
+      );
+    if (ok && m == Move.retire) select(0);
+  }
+
+  Widget order(Move m, {int? target, bool primary = false}) {
+    final reason = c.blocked(m, district, target: target);
+    final available = reason == null;
+    final tint = available ? brass : muted;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Frame(
+        selected: primary && available,
+        padding: const EdgeInsets.all(12),
+        onTap: available ? () => choose(m, target) : null,
+        child: Row(
+          children: [
+            Icon(
+              m.power == null ? Icons.history_edu : _symbols[m.power!.index],
+              color: tint,
+              size: 22,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    m.title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 17,
+                      color: available ? ivory : muted,
+                    ),
+                  ),
+                  Text(
+                    effect(m),
+                    style: const TextStyle(color: muted, fontSize: 14),
+                  ),
+                  if (reason != null)
+                    Text(
+                      reason,
+                      style: const TextStyle(color: coral, fontSize: 14),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              children: [
+                Icon(
+                  available ? Icons.chevron_right : Icons.lock_outline,
+                  size: 19,
+                  color: tint,
+                ),
+                Text(
+                  m.cost == 0 ? 'Gratis' : '${m.cost}',
+                  style: TextStyle(color: tint, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget section(String text) => Padding(
+    padding: const EdgeInsets.only(top: 16, bottom: 6),
+    child: caption(text),
+  );
+
+  Widget link(String text, IconData icon, VoidCallback action) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: OrderButton(text, icon, action, primary: false),
+  );
+
+  Widget stat(String name, int n, {Color color = jade}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(name, style: const TextStyle(color: ivory)),
+            ),
+            Text(
+              '$n',
+              style: TextStyle(color: color, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          value: n / 100,
+          color: color,
+          backgroundColor: night,
+          minHeight: 4,
+        ),
+      ],
+    ),
+  );
+
+  Widget profile() => Frame(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Inlay(caption('Generasi ${life.generations}')),
+        const SizedBox(height: 14),
+        Center(child: Portrait(c.player, c.year, size: 114)),
+        const SizedBox(height: 8),
+        Text(c.player.name, style: display(21), textAlign: TextAlign.center),
+        Text(
+          '${c.occupation}  ·  ${c.player.age(c.year)} tahun',
+          style: const TextStyle(color: brass, fontSize: 16),
+          textAlign: TextAlign.center,
+        ),
+        const Divider(height: 24),
+        Text('${traits[c.player.trait]}    ·    ${life.creed.label}'),
+        Text(life.origin.label, style: const TextStyle(color: muted)),
+        Text('${c.player.study.label}   ·   ${c.player.study.job}'),
+        stat('Kesehatan', c.player.health(c.year)),
+        stat('Reputasi', life.reputation, color: brass),
+        section('Keuangan pribadi'),
+        Text(
+          '${life.money} koin   ·   +${life.income} / tahun',
+          style: const TextStyle(
+            color: jade,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        section(life.movement.label),
+        heading(c.title, size: 16),
+        Text('Ketua • ${c.leader.name}'),
+        link('Buka sidang', Icons.groups, () => organization(0)),
+      ],
+    ),
+  );
+
+  Widget pair(Widget left, Widget right) => LayoutBuilder(
+    builder: (_, box) => box.maxWidth < 580
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [left, const SizedBox(height: 10), right],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: left),
+              const SizedBox(width: 14),
+              Expanded(child: right),
+            ],
+          ),
+  );
+
+  List<Widget> career() {
+    final forecast = c.forecast(district);
+    final hub = game.countries.firstWhere((v) => v.id == game.playerHubId);
+    return [
+      caption(
+        '${district.dependent ? "Dewan daerah" : "Pemilihan nasional"}  /  ${c.electionYear}',
+      ),
+      const SizedBox(height: 4),
+      heading(hub.name),
+      if (c.sponsor != null) ...[
+        const SizedBox(height: 10),
+        Frame(
+          selected: true,
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Portrait(c.sponsor!, c.year, size: 52),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '${c.sponsor!.name}   ·   ${life.pledged ? "Janji politik" : "Tawaran politik"}',
+                      style: display(16, brass),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '“Perjuangkan ${c.demand.label.toLowerCase()} hingga 55 sebelum pemilihan ${c.electionYear}.”',
+              ),
+              stat(c.demand.label, life.power(c.demand)),
+              if (!life.pledged) ...[
+                const Text(
+                  'Jawab tahun ini. Jika diabaikan, tawaran akan kedaluwarsa.',
+                  style: TextStyle(color: muted),
+                ),
+                pair(order(Move.promise), order(Move.decline)),
+              ] else
+                link('Buka pengaruh', Icons.auto_graph, () => select(1)),
+            ],
+          ),
+        ),
+      ],
+      if (c.year % 5 == 0 && c.year > 1900 || life.successionYear == c.year)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(
+            life.history.first,
+            style: const TextStyle(color: jade, fontWeight: FontWeight.bold),
+          ),
+        ),
+
+      Text(
+        game.world.jurisdiction(hub, c.year),
+        style: const TextStyle(color: muted),
+      ),
+      const SizedBox(height: 14),
+      pair(
+        Column(
+          children: [
+            SizedBox(
+              height: 155,
+              child: Stack(
+                alignment: Alignment.bottomCenter,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(painter: _Seats(forecast)),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      heading('$forecast', size: 30, color: brass),
+                      caption('Kursi'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Proyeksi dari 100 kursi   ·   Kini ${life.seats}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted),
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            caption(
+              life.running ? 'Terdaftar' : 'Belum terdaftar',
+              color: life.running ? jade : coral,
+            ),
+            const SizedBox(height: 7),
+            Text(
+              district.dependent
+                  ? 'Raih 25 kursi untuk masuk dewan dan merundingkan otonomi. Jabatan nasional menunggu kemerdekaan.'
+                  : 'Raih 25 kursi untuk masuk dewan. Dengan 51 kursi, Anda menjadi presiden.',
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Portrait(c.rival, c.year, size: 48),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      caption('Pesaing'),
+                      Text(c.rival.name),
+                      Text(
+                        c.ideology(c.rival).label,
+                        style: const TextStyle(color: muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      const Divider(height: 24),
+      Text(
+        'Koalisi +${c.coalition} kursi   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
+        style: const TextStyle(color: brass),
+      ),
+      const Text(
+        'Proyeksi juga mengikuti reputasi, delapan sumber pengaruh, kohesi organisasi dan kekuatan pesaing. Pemilihan berlangsung pada pergantian tahun.',
+        style: TextStyle(color: muted, fontSize: 14),
+      ),
+      if (!life.running) order(Move.run, primary: true),
+      if (life.actions > 0)
+        pair(order(Move.organize), order(Move.enterprise))
+      else
+        const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Text(
+            'Jalankan waktu di peta. Dua tindakan tersedia lagi pada Januari mendatang.',
+            style: TextStyle(color: jade),
+          ),
+        ),
+      section('Kabar pribadi'),
+      Text(
+        life.history.first,
+        style: const TextStyle(color: ivory, fontSize: 16),
+      ),
+      if (life.seats > 0 || life.executive) order(Move.resign),
+      if (life.ally == null)
+        link('Cari sekutu', Icons.handshake_outlined, () => select(2)),
+    ];
+  }
+
+  List<Widget> influence() => [
+    heading('Sumber kekuasaan', size: 23),
+    const Text(
+      'Pilih dua tindakan berbeda setiap tahun. Biaya menggunakan koin pribadi. CIP tetap menjadi kas organisasi.',
+      style: TextStyle(color: muted),
+    ),
+    for (var i = 0; i < 8; i += 2)
+      pair(
+        Column(
+          children: [
+            stat(Power.values[i].label, life.power(Power.values[i])),
+            if (i < 7) order(Move.values[i]),
+          ],
+        ),
+        Column(
+          children: [
+            stat(Power.values[i + 1].label, life.power(Power.values[i + 1])),
+            if (i + 1 < 7)
+              order(Move.values[i + 1])
+            else
+              link('Bangun relasi', Icons.groups, () => select(2)),
+          ],
+        ),
+      ),
+  ];
+
+  List<Widget> coalition() => [
+    heading('Meja perundingan', size: 23),
+    const Text(
+      'Satu sekutu dapat membawa suara hingga pemilu berikutnya. Sekutu meninggalkan koalisi bila keluar dari pengurus atau kepercayaannya turun di bawah 45.',
+    ),
+    for (final p in c.partners) ...[
+      const Divider(height: 28),
+      Row(
+        children: [
+          Portrait(p, c.year, size: 64),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                caption(
+                  life.ally == p.id
+                      ? 'Sekutu'
+                      : c.rival.id == p.id
+                      ? 'Pesaing'
+                      : c.ideology(p).label,
+                ),
+                heading(p.name, size: 18),
+                Text('${p.study.job}  ·  ${p.study.cause}'),
+                stat('Kepercayaan pribadi', c.loyalty(p)),
+              ],
+            ),
+          ),
+        ],
+      ),
+      if (p.memories.isNotEmpty)
+        Text(p.memories.first, style: const TextStyle(color: muted)),
+      pair(order(Move.meet, target: p.id), order(Move.pact, target: p.id)),
+    ],
+  ];
+
+  List<Widget> government() => [
+    heading(c.occupation, size: 23),
+    Text('Mandat Anda • ${life.seats} kursi   ·   Pemilu ${c.electionYear}'),
+    if (c.ruler != null)
+      Text(
+        'Kepala pemerintahan • ${c.ruler!.name}',
+        style: const TextStyle(color: brass),
+      ),
+    const Text(
+      'Reputasi di bawah 20 dapat menjatuhkan pemerintah pada awal tahun. Menteri juga memerlukan dukungan sekutu.',
+      style: TextStyle(color: muted),
+    ),
+    if (district.dependent) order(Move.autonomy),
+    if (!life.governs) order(Move.cabinet),
+    section('Undang-undang   /   ${life.laws} dari 3'),
+    order(Move.schools),
+    order(Move.labor),
+    order(Move.liberty),
+    if (!life.executive) order(Move.takeover),
+    link('Otonomi dan referendum', Icons.flag, () => organization(3)),
+  ];
+
+  List<Widget> family() => [
+    heading('Warisan ${c.player.surname}', size: 23),
+    const Text(
+      'Pemain beralih saat wafat atau pensiun. Penerus menerima 70% kas, sebagian reputasi dan jaringan, lalu membangun karier sendiri.',
+    ),
+    if (c.player.partner != null)
+      Text('Pasangan • ${c.people[c.player.partner!].name}'),
+    for (final p in c.people.where((p) => p.parent == life.actor))
+      Text('${p.name}  ·  ${p.age(c.year)} tahun  ·  ${p.occupation(c.year)}'),
+    link(
+      'Silsilah dan beasiswa',
+      Icons.account_tree_outlined,
+      () => organization(2),
+    ),
+    section('Pewaris dewasa'),
+    const Text(
+      'Keluarga yang lebih muda diprioritaskan. Jika belum tersedia, pilih penerus angkat. Tanpa penunjukan, calon terbaik yang memenuhi syarat dipilih saat wafat.',
+      style: TextStyle(color: muted),
+    ),
+    if (c.successors.isEmpty) const Text('Belum ada calon dewasa.'),
+    for (final p in c.successors.take(8)) ...[
+      const Divider(height: 24),
+      Row(
+        children: [
+          Portrait(p, c.year, size: 58),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                caption(
+                  life.heir == p.id ? 'Pewaris terpilih' : c.relationship(p),
+                ),
+                heading(p.name, size: 18),
+                Text(
+                  '${p.age(c.year)} tahun  ·  ${p.study.job}  ·  Pengalaman ${p.experience}/24',
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      pair(order(Move.heir, target: p.id), order(Move.tutor, target: p.id)),
+    ],
+    order(Move.retire),
+  ];
+
+  List<Widget> legacy() => [
+    heading('Ambisi dinasti', size: 23),
+    const Text(
+      'Ambisi utama memberi 10 reputasi. Setiap pencapaian lain memberi 4. Kampanye terus berjalan.',
+      style: TextStyle(color: muted),
+    ),
+    for (final a in [
+      life.ambition,
+      ...Ambition.values.where((a) => a != life.ambition),
+    ])
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(
+          life.achieved(a) ? Icons.verified : Icons.emoji_events_outlined,
+          color: life.achieved(a) ? jade : brass,
+        ),
+        title: Text(
+          '${a.label}${a == life.ambition ? "   ·   Utama" : ""}',
+          style: const TextStyle(fontWeight: FontWeight.bold, color: ivory),
+        ),
+        subtitle: Text(a.goal),
+      ),
+    section('Riwayat kekuasaan'),
+    for (final line in life.history)
+      Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(line)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    game = ref.watch(gameControllerProvider);
+    final wide = MediaQuery.sizeOf(context).width >= 930;
+    return Scene(
+      hall: true,
+      child: Column(
+        children: [
+          RailBar(
+            Row(
+              children: [
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  tooltip: 'Kembali ke peta',
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                Expanded(
+                  child: Text(
+                    wide ? 'Politik   /   ${c.player.name}' : 'Politik',
+                    style: display(wide ? 20 : 15),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (wide) caption('${c.year}    /    '),
+                Text(
+                  '${life.money} koin   ·   ${life.actions}/2 ${wide ? "tindakan" : ""}',
+                  style: const TextStyle(
+                    color: brass,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          AtlasTabs(
+            items: const [
+              (Icons.how_to_vote, 'Karier'),
+              (Icons.auto_graph, 'Pengaruh'),
+              (Icons.handshake, 'Koalisi'),
+              (Icons.account_balance, 'Negara'),
+              (Icons.account_tree, 'Dinasti'),
+              (Icons.emoji_events, 'Ambisi'),
+            ],
+            selected: page,
+            onSelect: select,
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final split = box.maxWidth >= 900;
+                final body = Frame(
+                  padding: EdgeInsets.all(split ? 22 : 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: switch (page) {
+                      0 => career(),
+                      1 => influence(),
+                      2 => coalition(),
+                      3 => government(),
+                      4 => family(),
+                      _ => legacy(),
+                    },
+                  ),
+                );
+                return Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1210),
+                    child: Padding(
+                      padding: EdgeInsets.all(split ? 18 : 8),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (split) ...[
+                            SizedBox(
+                              width: 288,
+                              child: SingleChildScrollView(child: profile()),
+                            ),
+                            const SizedBox(width: 16),
+                          ],
+                          Expanded(
+                            child: Scrollbar(
+                              controller: scroll,
+                              child: SingleChildScrollView(
+                                controller: scroll,
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    if (!split) ...[
+                                      Frame(
+                                        padding: const EdgeInsets.all(10),
+                                        child: Row(
+                                          children: [
+                                            Portrait(
+                                              c.player,
+                                              c.year,
+                                              size: 56,
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    c.player.name,
+                                                    style: display(16),
+                                                  ),
+                                                  Text(
+                                                    '${c.occupation}  ·  ${c.player.age(c.year)} tahun',
+                                                  ),
+                                                  Text(
+                                                    'Reputasi ${life.reputation}  ·  +${life.income} koin/tahun',
+                                                    style: const TextStyle(
+                                                      color: jade,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                    ],
+                                    body,
+                                    if (!split && page == 4) ...[
+                                      const SizedBox(height: 10),
+                                      profile(),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Five concentric benches with 12 + 16 + 20 + 24 + 28 seats.
+class _Seats extends CustomPainter {
+  const _Seats(this.count);
+  final int count;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final unit = math.min(size.width / 2, size.height);
+    final center = Offset(size.width / 2, size.height);
+    final points = <({double angle, Offset at})>[];
+    for (int row = 0; row < 5; row++) {
+      final n = 12 + row * 4;
+      for (int i = 0; i < n; i++) {
+        final angle = math.pi * (i + .5) / n;
+        points.add((
+          angle: angle,
+          at:
+              center +
+              Offset(-math.cos(angle), -math.sin(angle)) *
+                  unit *
+                  (.42 + row * .13),
+        ));
+      }
+    }
+    points.sort((a, b) => a.angle.compareTo(b.angle));
+    final paint = Paint();
+    for (final (i, p) in points.indexed) {
+      paint.color = i < count ? brass : const Color(0xff486967);
+      canvas.drawCircle(p.at, unit * .042, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Seats old) => old.count != count;
+}

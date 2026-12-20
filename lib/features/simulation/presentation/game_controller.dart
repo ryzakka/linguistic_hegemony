@@ -210,7 +210,7 @@ class GameController extends StateNotifier<GameState> {
       newsFeed: [
         NewsItem(
           title:
-          'Tahun 1900 (Era Regional). Ketuk negara markas utama Anda, lalu buka jaringan transit & jalin Traktat Negara!',
+          'Pilih wilayah asal. Buka Politik untuk membangun jaringan dan mengikuti pemilihan 1905.',
           countryName: 'Dewan Strategi',
           timestamp: DateTime(1900, 1, 1),
           headlineColor: Color(playerColorValue),
@@ -1294,18 +1294,88 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(colorMode: mode);
   }
 
+  bool politicalAction(Move move, {int? target}) {
+    final c = state.commonwealth;
+    final hub = state.playerHubId;
+    if (c == null ||
+        hub == null ||
+        state.status != GameStatus.playing ||
+        state.activeDilemma != null) {
+      return false;
+    }
+    final district = state.district;
+    if (c.blocked(move, district, target: target) != null) return false;
+    final next = c.pursue(move, district, target: target);
+    final world = switch (move) {
+      Move.schools => state.world.enact(hub, schools: true),
+      Move.labor => state.world.enact(hub, tension: -15),
+      Move.autonomy => state.world.enact(hub, autonomy: 15, tension: 8),
+      Move.takeover => state.world.enact(hub, tension: 25),
+      _ => state.world,
+    };
+    state = state.copyWith(
+      commonwealth: next,
+      world: world,
+      culturalPoints: state.culturalPoints + (move == Move.festival ? 3 : 0),
+      globalPrestige: min(
+        100.0,
+        state.globalPrestige + (move == Move.festival ? 2 : 0),
+      ),
+      globalPedagogy: min(
+        100.0,
+        state.globalPedagogy +
+            (move == Move.schools
+                ? 4
+                : move == Move.teach
+                ? 2
+                : 0),
+      ),
+      globalVirality: min(
+        100.0,
+        state.globalVirality + (move == Move.print ? 2 : 0),
+      ),
+      chronicleLog: [...state.chronicleLog, next.archive.first],
+    );
+    _pushNews(next.archive.first, next.player.name, state.playerColor);
+    saveNow();
+    return true;
+  }
+
   bool councilAction(CouncilAction action, int id) {
     final c = state.commonwealth;
     if (c == null || state.status != GameStatus.playing) return false;
     final hub = state.countries.firstWhere((h) => h.id == state.playerHubId);
-    final crisis = hub.hasCrisis || hub.isBorderClosed || hub.isCoerced ||
+    final crisis =
+        hub.hasCrisis ||
+        hub.isBorderClosed ||
+        hub.isCoerced ||
         state.world.of(hub.id).conflict(c.year);
-    final cost = c.cost(action, id,
-        fluency: hub.deepFluencyRatio, crisis: crisis);
+    if (action == CouncilAction.budget && !c.life.governs) return false;
+    final cost = c.cost(
+      action,
+      id,
+      fluency: hub.deepFluencyRatio,
+      crisis: crisis,
+    );
     if (cost == null || state.culturalPoints < cost) return false;
-    final next = c.act(action, id,
-        fluency: hub.deepFluencyRatio, crisis: crisis);
+    final next = c.act(
+      action,
+      id,
+      fluency: hub.deepFluencyRatio,
+      crisis: crisis,
+    );
+    final recognized =
+        c.stage != CivicStage.republic &&
+        next.stage == CivicStage.republic &&
+        state.world.administered(hub.id);
+    final world = recognized
+        ? state.world.enact(hub.id, recognize: c.year)
+        : state.world;
     state = state.copyWith(
+      world: world,
+      countries: recognized
+          ? state.countries.map(world.named).toList()
+          : state.countries,
       commonwealth: next,
       culturalPoints: state.culturalPoints - cost,
       globalPrestige: action == CouncilAction.budget
@@ -2416,11 +2486,6 @@ class GameController extends StateNotifier<GameState> {
       triggeredDilemma = _generateRandomDilemma();
     }
 
-    GameStatus nextStatus = state.status;
-    final capturedP5 = updatedCountries
-        .where((c) => c.isSuperpowerHub && c.deepFluencyRatio >= 0.45)
-        .length;
-
     List<HistoricalSnapshot> updatedHistory = state.history;
     if (daysElapsed % 10 == 0) {
       updatedHistory = [
@@ -2435,12 +2500,6 @@ class GameController extends StateNotifier<GameState> {
       if (updatedHistory.length > 60) {
         updatedHistory = updatedHistory.sublist(updatedHistory.length - 60);
       }
-    }
-
-    if (deepRatio >= 0.65 || (capturedP5 >= 4 && deepRatio >= 0.40)) {
-      nextStatus = GameStatus.victory;
-    } else if (nextAiProgress >= 1.0 || (daysElapsed > 30 && totalAll == 0)) {
-      nextStatus = GameStatus.defeat;
     }
 
     final logAfter = List<String>.from(state.chronicleLog);
@@ -2468,21 +2527,41 @@ class GameController extends StateNotifier<GameState> {
       isPaused: triggeredDilemma != null ? true : state.isPaused,
       rivalCounterAttacksFaced: counterAttacksToday,
       chronicleLog: logAfter,
-      status: nextStatus,
     );
 
     final previous = state.commonwealth;
     if (previous != null && nextDate.year > previous.year) {
-      final next = previous.advance(nextDate.year);
-      final politics = state.world.advance(nextDate.year, previous.seed, updatedCountries);
-      if (politics.events.isNotEmpty && politics.events.first != state.world.events.firstOrNull) {
+      final currentWorldEvent = state.world.events.firstOrNull;
+      final politics = state.world.advance(
+        nextDate.year,
+        previous.seed,
+        updatedCountries,
+      );
+      final current = state.copyWith(
+        world: politics,
+        countries: state.countries.map(politics.named).toList(),
+      );
+      final next = previous.advance(nextDate.year, district: current.district);
+      final major =
+          next.life.actor != previous.life.actor ||
+          next.year % 5 == 0 ||
+          next.year % 5 == 2 ||
+          next.life.office != previous.life.office ||
+          next.life.achieved(next.life.ambition) !=
+              previous.life.achieved(previous.life.ambition);
+      state = current.copyWith(
+        commonwealth: next,
+        isPaused: current.isPaused || major,
+        culturalPoints: current.culturalPoints + previous.annualIncome,
+      );
+      if (politics.events.isNotEmpty &&
+          politics.events.first != currentWorldEvent) {
         _pushNews(politics.events.first, 'Dunia', state.playerColor);
       }
-      state = state.copyWith(world: politics, countries: state.countries.map(politics.named).toList(), commonwealth: next,
-        culturalPoints: state.culturalPoints + previous.annualIncome);
       if (next.archive.length > previous.archive.length) {
         _pushNews(next.archive.first, next.title, state.playerColor);
       }
+      if (major) saveNow();
     }
     _checkAndRewardEraMandate();
 
@@ -2499,11 +2578,16 @@ class GameController extends StateNotifier<GameState> {
       );
     }
 
-    if (nextStatus != GameStatus.playing) {
-      _ticker?.cancel();
-      _ticker = null;
-      CampaignSaveStorage.clearSave();
-      return;
+    if (nextAiProgress >= 1 &&
+        !state.chronicleLog.contains('Era penerjemahan otomatis')) {
+      state = state.copyWith(
+        chronicleLog: [...state.chronicleLog, 'Era penerjemahan otomatis'],
+      );
+      _pushNews(
+        'Penerjemahan otomatis tersedia. Pengaruh budaya turun 2 poin setiap tahun selama riset mencapai 100%.',
+        'Teknologi',
+        state.playerColor,
+      );
     }
 
     _tickPlayerBases(diff, baseHit);

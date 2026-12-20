@@ -1,30 +1,26 @@
-# Linguistic Hegemony: Panduan Bermain untuk Pemula
+# The Age of Ambition
 
-Selamat datang, Pencipta Bahasa! Di gim ini kamu merancang sebuah bahasa buatan lalu menyebarkannya ke seluruh dunia, sambil menghadapi bahasa-bahasa besar yang tidak mau mengalah, warga yang protes, dan AI penerjemah yang terus berkembang. Panduan ini menjelaskan semuanya dari nol, tanpa istilah rumit.
+Simulasi politik dan dinasti sejak 1 Januari 1900. Bangun karier, pilih sekutu dan pertahankan pengaruh keluarga selama beberapa generasi. Bahasa adalah satu dari delapan instrumen kekuasaan.
 
----
+**[Panduan kampanye dan contoh pembukaan 1900–1905](docs/perjalanan-politik.md)**
 
-## 1. Tujuan Permainan
+## 1. Perjalanan politik
 
-**Menang** bila salah satu syarat ini tercapai:
+Buka **Politik** atau tekan **P** untuk mencalonkan diri, memeriksa proyeksi 100 kursi, dan mencari sekutu. Setiap Januari tersedia dua tindakan pribadi. Gunakan koin untuk karier pribadi dan CIP untuk kegiatan organisasi.
 
-- **65% penduduk dunia** fasih atau berbahasa ibu bahasamu, atau
-- **4 dari 5 negara adidaya** (AS, Tiongkok, Inggris, Prancis, Rusia) sudah "direbut" (fasih ≥ 45%) **dan** fasih dunia sudah mencapai 40%.
+Raih 25 kursi untuk masuk dewan atau 51 untuk menjadi presiden di wilayah berdaulat. Jabatan ketua organisasi dipilih terpisah. Bila kehilangan kekuasaan, kamu tetap mengendalikan orang yang sama dan dapat kembali melalui oposisi. Saat wafat atau pensiun, kendali beralih ke penerus yang membawa sebagian harta dan pengaruh tanpa mewarisi jabatan publik.
 
-**Kalah** bila salah satu ini terjadi:
+Pilih satu dari delapan ambisi. Kemajuan dinasti, kemerdekaan, ekonomi, reformasi, perebutan kekuasaan, politik di balik layar, kepemimpinan internasional, dan dominasi budaya memberi jalur pencapaian berbeda. Kampanye tetap berjalan setelah suatu tujuan tercapai.
 
-- **Riset AI penerjemah mencapai 100%.** Kalau mesin bisa menerjemahkan semua bahasa dengan mudah, bahasamu kehilangan alasan untuk dipelajari.
-- **Bahasamu lenyap.** Setelah 30 tick, tidak ada satu pun penutur di dunia.
+### Pengaruh bahasa
 
-Singkatnya, kamu berlomba menyebarkan bahasa **sebelum AI selesai**.
-
----
+Ambisi budaya dapat dicapai dengan pengaruh budaya 70 dan delapan traktat. Jalur lain adalah kefasihan 65% dunia, atau 40% dengan sedikitnya empat pusat adidaya yang masing-masing mencapai kefasihan 45%. Saat penerjemahan otomatis mencapai 100%, pengaruh budaya turun 2 poin per tahun.
 
 ## 2. Memahami Tingkat Penutur
 
 Penduduk tiap negara dibagi menjadi empat kelompok:
 
-| Tingkat | Artinya | Dihitung untuk menang? |
+| Tingkat | Artinya | Dihitung untuk dominasi bahasa? |
 |---|---|---|
 | **Belum terpapar** | Belum kenal bahasamu | Tidak |
 | **Pemula** (L2) | Baru kenal, cepat lupa | Tidak |
@@ -33,13 +29,13 @@ Penduduk tiap negara dibagi menjadi empat kelompok:
 
 Alurnya: **Belum terpapar → Pemula → Fasih → Penutur asli.**
 
-Jadi jangan hanya mengejar jumlah orang yang "pernah dengar". Yang menentukan kemenangan adalah orang yang **fasih dan berbahasa ibu**.
+Jadi jangan hanya mengejar jumlah orang yang "pernah dengar". Yang menentukan dominasi bahasa adalah orang yang **fasih dan berbahasa ibu**.
 
 ---
 
 ## 3. Persiapan Kampanye
 
-Mulai dari kesulitan, lalu bentuk organisasi dan rancang bahasamu. Di layar **Rancang bahasa**, pilih kategori di panel kiri atau menu atas pada layar kecil. Kamu bisa langsung membuka peta dengan pengaturan awal.
+Mulai dari kesulitan, lalu bentuk organisasi dan rancang bahasamu. Di layar **Bahasa gerakan**, pilih kategori di panel kiri atau menu atas pada layar kecil. Kamu bisa langsung membuka peta dengan pengaturan awal.
 
 ### Langkah 1: Kesulitan
 
@@ -51,9 +47,9 @@ Mulai dari kesulitan, lalu bentuk organisasi dan rancang bahasamu. Di layar **Ra
 
 ### Prolog Lingkaran Lima
 
-Beri nama pendiri dan organisasi. Tentukan usia, profesi, dan sifat. Pilih empat rekan dari dua belas kandidat. Urutan pilihan menetapkan sekretaris, bendahara, kepala akademi, dan kepala ekspansi. Tiga jabatan terakhir memberi bonus awal CIP, pedagogi, dan daya tarik sesuai kemampuan. **Isi cepat** melengkapi kursi yang kosong.
+Pilih keluarga, ideologi dan ambisi. Kamu dapat bergabung sebagai sekretaris atau mendirikan organisasi sendiri. Untuk mendirikan organisasi, beri nama tokoh dan organisasi. Tentukan usia, profesi, dan sifat. Pilih empat rekan dari dua belas kandidat. Urutan pilihan menetapkan sekretaris, bendahara, kepala akademi, dan kepala ekspansi. Tiga jabatan terakhir memberi bonus awal CIP, pedagogi, dan daya tarik sesuai kemampuan. **Isi cepat** melengkapi kursi yang kosong.
 
-Pada piagam, pilih pemilihan setiap lima tahun atau mandat pendiri seumur hidup. Sesudah pendiri wafat, pemilihan berlangsung tiap lima tahun. Pemain meneruskan organisasi bersama pemimpin terpilih.
+Pada piagam, pilih pemilihan setiap lima tahun atau mandat pendiri seumur hidup. Sesudah pendiri wafat, pemilihan berlangsung tiap lima tahun. Identitas tokoh pemain mengikuti jalur pewarisan keluarga.
 
 ### Langkah 2: Nama & Doktrin
 
@@ -104,7 +100,7 @@ Setelah markas berdiri, ketuk potret pemimpin di bilah bawah. Simulasi dijeda se
 - **Sidang** menawarkan dua usul per periode. Agenda terpilih memengaruhi pembelajaran, penyebaran, dialek, penghasilan, atau biaya traktat. Di awal periode kamu bisa menjanjikan 4 CIP kepada pihak yang kalah. Tepati sebelum tenggat dua tahun untuk meningkatkan kepercayaan dan kohesi.
 - **Pengurus** memperlihatkan dukungan sementara. Ketuk tokoh untuk melihat riwayat dan relasinya. Mediasi sekali setahun atau dukung kandidat sebelum pemilihan. Pengurus selain ketua bisa mundur jika kepercayaannya di bawah 30 saat pergantian tahun.
 - **Keluarga** memuat lima silsilah. Ketuk anak usia 6–22 tahun untuk mendanai beasiswa dan mendapatkan mentor. Skor penerus dipengaruhi keahlian, pengalaman, dan kepercayaan. Keluarga pendiri tidak otomatis mewarisi jabatan.
-- **Negara** membuka jalur komunitas otonom mulai 1940. Dibutuhkan tiga generasi, kohesi 70%, kefasihan markas 35%, serta kebebasan dari krisis, konflik, embargo, dan asimilasi paksa. Setelah lima tahun, referendum dengan lebih dari 50% dukungan membuka pemerintahan republik dan anggaran sekolah. Wilayah pada peta tidak berubah.
+- **Negara** membuka jalur komunitas otonom mulai 1940. Dibutuhkan tiga generasi, kohesi 70%, kefasihan markas 35%, serta kebebasan dari krisis, konflik, embargo, dan asimilasi paksa. Setelah lima tahun, referendum dengan lebih dari 50% dukungan membuka pemerintahan republik dan anggaran sekolah. Jika masih terjajah, wilayah induk markas akan memperoleh pengakuan kedaulatan di peta.
 - **Dunia** menampilkan kebijakan pendidikan dan ketegangan wilayah. Sejumlah wilayah memiliki latar historis 1900 dan proses kemerdekaan alternatif. Peta, populasi, dan pengelompokan wilayah tetap menggunakan data dasar gim.
 - **Kronik** mencatat peristiwa keluarga, janji, suksesi, dan pergantian pemerintahan.
 
@@ -114,9 +110,9 @@ Setelah markas berdiri, ketuk potret pemimpin di bilah bawah. Simulasi dijeda se
 |---|---|
 | **Kiri atas** | Menu kampanye, identitas bahasa dan mode peta |
 | **Kanan atas** | Kalender, jeda, kecepatan dan kartu arahan yang dapat diringkas |
-| **Bawah** | Sidang, Riset, Wilayah, Agenda dan Kabar |
+| **Bawah** | Politik, Sidang, Riset, Wilayah, Agenda dan Kabar |
 
-Pada awal permainan, ketuk **Pilih program sidang** untuk mendengar usul pengurus. Buka **Riset** untuk mempelajari jalur kereta. Bila markas berada di pulau tanpa tetangga darat, lanjutkan ke armada niaga untuk menghubungkan dua pelabuhan besar.
+Pada awal permainan, buka **Politik** untuk mendaftar pemilihan. Ketuk **Sidang** untuk mendengar usul pengurus. Buka **Riset** untuk mempelajari jalur kereta. Bila markas berada di pulau tanpa tetangga darat, lanjutkan ke armada niaga untuk menghubungkan dua pelabuhan besar.
 
 Buka **Agenda** untuk memeriksa mandat, menanggapi krisis dan mengambil imbalan misi. Daftar diplomasi menyarankan hingga enam wilayah yang memenuhi syarat. Ketuk salah satunya untuk memeriksa tawaran. CIP baru dipotong setelah kamu mengesahkan traktat.
 
@@ -130,6 +126,7 @@ Setiap langkah simulasi memajukan kalender 15 hari. Di layar kecil, ketuk angka 
 |---|---|
 | Spasi | Jeda atau lanjutkan |
 | 1, 2, 4 | Jalankan waktu dengan kecepatan yang dipilih |
+| P | Buka politik dan dinasti |
 | S, T | Buka sidang atau pohon teknologi |
 | A, F | Buka agenda atau cari wilayah |
 
@@ -283,7 +280,7 @@ Ketuk wilayah di peta, lalu ketuk lagi atau pilih **Wilayah** di bilah bawah unt
 | **Ekspedisi Media** | 8 CIP | 25 hari | Mendorong penutur baru setiap hari secara damai |
 | **Diplomasi Parlemen** | 10 CIP | 30 hari | Menurunkan purisme dan gejolak, membuka embargo |
 | **Sertifikasi Baku** | 7 CIP | 25 hari | Mengubah pemula menjadi fasih, mencegah dialek liar |
-| **Sabotase Server AI** | 15 CIP | 35 hari | Memundurkan riset AI global 7% |
+| **Gugatan Korpus AI** | 15 CIP | 35 hari | Memundurkan riset AI global 7% |
 | **Dekrit Asimilasi Paksa** | 9 CIP | tanpa batas | Penutur fasih melonjak menjadi penutur asli (lihat peringatan di bawah) |
 | **Padamkan Krisis** | 6 CIP | seketika | Hanya muncul bila ada krisis |
 
@@ -382,7 +379,7 @@ Mulai 1985, buka **Riset penerjemah AI** di menu kampanye untuk meninjau kemajua
 **Cara memperlambat atau memundurkannya:**
 
 - Teknologi institusi (Jurnal Sains, Korpus AI).
-- **Sabotase Server AI** (15 CIP, mundur 7%).
+- **Gugatan Korpus AI** (15 CIP, mundur 7%).
 - Menang sidang di dewan (mundur 6%).
 - Landmark Asia Timur (mundur 8%).
 - Menolak tawaran data AI di keputusan sulit.
@@ -392,7 +389,7 @@ Mulai 1985, buka **Riset penerjemah AI** di menu kampanye untuk meninjau kemajua
 
 ---
 
-## 15. Strategi Langkah demi Langkah
+## 15. Strategi untuk ambisi budaya
 
 ### Fase awal (bulan-bulan pertama)
 
@@ -436,7 +433,7 @@ Mulai 1985, buka **Riset penerjemah AI** di menu kampanye untuk meninjau kemajua
 - Tombol **Simpan dan kembali ke menu** di menu kampanye menjeda gim dan menyimpannya sebelum keluar.
 - Dari menu, tombol **LANJUTKAN** akan memuat simpanan terakhir. Gim mulai dalam keadaan jeda, tekan Play untuk melanjutkan.
 - Gim meminta konfirmasi untuk kampanye baru. Simpanan lama tertimpa saat markas baru diresmikan. Di web, simpanan berada di penyimpanan lokal browser untuk alamat situs tersebut. Simpanan lama tanpa data keluarga memperoleh riwayat keluarga bawaan.
-- Setelah menang atau kalah, simpanan dihapus.
+- Simpanan tetap tersedia setelah pemilu, suksesi maupun pencapaian ambisi.
 
 ---
 
@@ -444,7 +441,7 @@ Mulai 1985, buka **Riset penerjemah AI** di menu kampanye untuk meninjau kemajua
 
 | Istilah | Arti |
 |---|---|
-| **CIP** | Poin pengaruh budaya, mata uang gim |
+| **CIP** | Poin pengaruh budaya, kas organisasi |
 | **L1 / L2** | Bahasa ibu / bahasa kedua |
 | **Kreol** | Bahasa pecah menjadi dialek baru yang terpisah |
 | **Purisme** | Keinginan warga mempertahankan bahasa lokal |

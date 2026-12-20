@@ -24,7 +24,7 @@ void main() {
       await tester.pumpAndSettle();
       for (final title in [
         'Mulai kampanye',
-        'Ciptakan pendiri',
+        'Ciptakan tokoh',
         'Isi cepat',
         'Tandatangani piagam',
         'Atur doktrin',

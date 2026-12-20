@@ -1,5 +1,7 @@
 import 'dart:math';
 
+part 'political_life.dart';
+
 /// The order of these six disciplines is part of the save format.
 enum Discipline {
   language(
@@ -283,6 +285,7 @@ class Citizen {
 }
 
 class Commonwealth {
+  final PoliticalLife life;
   final String title;
   final int year, seed, cohesion, term, chosenYear, lastMediation, lastBudget;
   final Charter charter;
@@ -293,6 +296,7 @@ class Commonwealth {
   final List<int> board;
   final List<String> archive;
   const Commonwealth._({
+    required this.life,
     required this.title,
     required this.year,
     required this.seed,
@@ -324,6 +328,11 @@ class Commonwealth {
     Charter charter = Charter.congress,
     List<int> hires = const [4, 1, 0, 2],
     int seed = 1900,
+    bool joinExisting = false,
+    Origin origin = Origin.teachers,
+    Movement movement = Movement.association,
+    Creed creed = Creed.reform,
+    Ambition ambition = Ambition.nation,
   }) {
     if (hires.length != 4 ||
         hires.toSet().length != 4 ||
@@ -333,17 +342,23 @@ class Commonwealth {
         age > 70) {
       throw ArgumentError('Pendiri atau susunan pengurus tidak sah.');
     }
+    final seats = joinExisting ? const [1, 0, 2, 3, 4] : const [0, 1, 2, 3, 4];
     final roster = [
       (name.trim(), age, study.index, trait),
       for (final i in hires) candidates[i],
     ];
     return Commonwealth._(
+      life: PoliticalLife.start(origin, movement, ambition, creed, study),
       title: title.trim(),
       year: 1900,
       seed: seed,
-      charter: charter,
-      board: const [0, 1, 2, 3, 4],
-      archive: ['1900 · Lima pendiri mengesahkan piagam ${title.trim()}.'],
+      charter: joinExisting ? Charter.congress : charter,
+      board: seats,
+      archive: [
+        joinExisting
+            ? '1900 · ${name.trim()} bergabung dengan ${title.trim()} sebagai sekretaris.'
+            : '1900 · Lima pendiri mengesahkan piagam ${title.trim()}.',
+      ],
       people: [
         for (final (i, r) in roster.indexed)
           Citizen(
@@ -359,7 +374,9 @@ class Commonwealth {
                 : r.$3 == study.index
                 ? 70
                 : 60,
-            memories: ['1900 · Pendiri dan ${offices[i]}.'],
+            memories: [
+              '1900 · ${joinExisting ? "Pengurus" : "Pendiri"} dan ${offices[seats.indexOf(i)]}.',
+            ],
           ),
       ],
     );
@@ -494,6 +511,8 @@ class Commonwealth {
           'Kalah sidang melawan ${p.name}.',
           rapport: -loss,
         );
+        edit.life._boost(_training[p.study.index], 4);
+        if (rival.id != life.actor) edit.relate(rival.id, life.actor, -4);
         edit.dissenter = rival.id;
         edit.relate(rival.id, id, -loss);
         edit.relate(id, rival.id, -3);
@@ -512,12 +531,14 @@ class Commonwealth {
           'Dijanjikan dana untuk program ${p.study.cause}.',
           rapport: 8,
         );
+        edit.life._rep(5);
         edit.log('Janji kepada ${p.name} • 4 CIP paling lambat ${edit.due}.');
       case CouncilAction.fulfill:
         edit.due = null;
         edit.dissenter = null;
         edit.record(id, 'Dana untuk ${p.study.cause} diterima.', rapport: 8);
         edit.cohesion += 6;
+        edit.life._rep(5);
         edit.log('Janji kepada ${p.name} ditepati. Kohesi +6.');
       case CouncilAction.scholarship:
         final mentor = delegates
@@ -555,7 +576,7 @@ class Commonwealth {
         if (vote > 50) {
           edit.stage = CivicStage.republic;
           edit.log(
-            'Republik ${title.trim()} berdiri dengan $vote% suara. ${leader.name} memimpin masa transisi.',
+            'Republik ${title.trim()} berdiri dengan $vote% suara. Pemilu menentukan jabatan presiden.',
           );
         } else {
           edit.log(
@@ -572,15 +593,23 @@ class Commonwealth {
     return edit.finish();
   }
 
-  Commonwealth advance(int target) {
+  Commonwealth advance(
+    int target, {
+    Constituency district = const Constituency(),
+  }) {
     var current = this;
     while (current.year < target) {
-      current = (_Session(current)..newYear()).finish();
+      current =
+          (_Session(current)
+                ..newYear()
+                ..politicalYear(district))
+              .finish();
     }
     return current;
   }
 
   Map<String, dynamic> toJson() => {
+    'life': life.toJson(),
     'title': title,
     'year': year,
     'seed': seed,
@@ -601,32 +630,48 @@ class Commonwealth {
     'referendumYear': referendumYear,
     'lastBudget': lastBudget,
   };
-  factory Commonwealth.fromJson(Map<String, dynamic> j) => Commonwealth._(
-    title: j['title'],
-    year: j['year'],
-    seed: j['seed'],
-    charter: Charter.values.byName(j['charter']),
-    board: List<int>.from(j['board']),
-    people: [for (final p in j['people']) Citizen.fromJson(p)],
-    archive: List<String>.from(j['archive']),
-    term: j['term'],
-    chosenYear: j['chosenYear'],
-    nominee: j['nominee'],
-    dissenter: j['dissenter'],
-    due: j['due'],
-    lastMediation: j['lastMediation'],
-    cohesion: j['cohesion'],
-    program: j['program'] == null ? null : Discipline.values[j['program']],
-    stage: CivicStage.values.byName(j['stage']),
-    autonomyYear: j['autonomyYear'],
-    referendumYear: j['referendumYear'],
-    lastBudget: j['lastBudget'],
-  );
+  factory Commonwealth.fromJson(Map<String, dynamic> j) {
+    final roster = [for (final p in j['people']) Citizen.fromJson(p)];
+    final actor = roster.first.alive ? roster.first : roster[j['board'].first];
+    return Commonwealth._(
+      life: j['life'] == null
+          ? PoliticalLife.start(
+              Origin.teachers,
+              Movement.association,
+              Ambition.nation,
+              Creed.reform,
+              actor.study,
+              actor: actor.id,
+              year: j['year'],
+            )
+          : PoliticalLife.fromJson(j['life']),
+      title: j['title'],
+      year: j['year'],
+      seed: j['seed'],
+      charter: Charter.values.byName(j['charter']),
+      board: List<int>.from(j['board']),
+      people: roster,
+      archive: List<String>.from(j['archive']),
+      term: j['term'],
+      chosenYear: j['chosenYear'],
+      nominee: j['nominee'],
+      dissenter: j['dissenter'],
+      due: j['due'],
+      lastMediation: j['lastMediation'],
+      cohesion: j['cohesion'],
+      program: j['program'] == null ? null : Discipline.values[j['program']],
+      stage: CivicStage.values.byName(j['stage']),
+      autonomyYear: j['autonomyYear'],
+      referendumYear: j['referendumYear'],
+      lastBudget: j['lastBudget'],
+    );
+  }
 }
 
 /// Mutable only during one transaction. Earlier snapshots remain unchanged.
 class _Session {
   final Commonwealth old;
+  final PoliticalLife life;
   final List<Citizen> people;
   final List<int> board;
   final List<String> archive;
@@ -635,7 +680,8 @@ class _Session {
   Discipline? program;
   CivicStage stage;
   _Session(this.old)
-    : people = [...old.people],
+    : life = PoliticalLife.fromJson(old.life.toJson()),
+      people = [...old.people],
       board = [...old.board],
       archive = [...old.archive],
       year = old.year,
@@ -706,7 +752,7 @@ class _Session {
           training: age < 23 && !initial.sponsored ? 0 : 1,
         );
       }
-      // One family line per founder. Spouses join the archive but do not
+      // The active household may raise two heirs. Spouses do not
       // independently spawn a duplicate generation.
       if ((i < 5 || initial.parent != null) &&
           initial.partner == null &&
@@ -727,7 +773,10 @@ class _Session {
           age >= 28 + (old.seed + i * 3) % 9 &&
           initial.partner != null &&
           people[spouse].alive &&
-          !people.any((p) => p.parent == i)) {
+          (people.every((p) => p.parent != i) ||
+              (i == life.actor &&
+                  people.where((p) => p.parent == i).length == 1 &&
+                  people.firstWhere((p) => p.parent == i).age(year) >= 4))) {
         final child = recruit(year, parent: i);
         people.add(child);
         final verb = age > 45 ? 'mengadopsi' : 'menyambut kelahiran';
@@ -757,6 +806,7 @@ class _Session {
       } else if (due != null && year > due!) {
         record(p.id, 'Janji dana tidak ditepati.', rapport: -25);
         cohesion -= 8;
+        life._rep(-8);
         log('Janji kepada ${p.name} dilanggar. Kepercayaan −25 dan kohesi −8.');
         due = null;
         dissenter = null;
@@ -843,7 +893,7 @@ class _Session {
           );
         }
         nominee = null;
-        final job = stage == CivicStage.republic ? 'Presiden' : 'Ketua';
+        const job = 'Ketua';
         record(winner, 'Terpilih sebagai $job.', rapport: 5);
         log(
           '$job terpilih • ${people[winner].name} (${votesFor(winner)}/5 suara). Agenda baru menunggu.',
@@ -857,6 +907,7 @@ class _Session {
   }
 
   Commonwealth finish() => Commonwealth._(
+    life: life,
     title: old.title,
     seed: old.seed,
     charter: old.charter,

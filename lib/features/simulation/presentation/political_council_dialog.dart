@@ -904,7 +904,7 @@ class _P5Card extends StatelessWidget {
           const _CardTitle(icon: Icons.gavel_rounded, text: 'PEMEGANG HAK VETO (P5)'),
           const SizedBox(height: 4),
           const Text(
-            'Sekutu bila fasih ≥38% atau dilobi. Di atas 45% dihitung "direbut" untuk syarat kemenangan.',
+            'Sekutu bila fasih ≥38% atau dilobi. Di atas 45% dihitung "direbut" untuk ambisi budaya.',
             style: TextStyle(fontSize: 10, color: _Palette.muted, height: 1.3),
           ),
           const SizedBox(height: 8),

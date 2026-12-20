@@ -150,6 +150,21 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
 
   SavedCampaignSummary? _savedSummary;
 
+  String _savedPlayer(SavedCampaignSummary summary) {
+    final c = summary.rawPayload['commonwealth'];
+    if (c is Map && c['life'] is Map && c['people'] is List) {
+      final actor = c['life']['actor'];
+      final people = c['people'] as List;
+      if (actor is int &&
+          actor >= 0 &&
+          actor < people.length &&
+          people[actor] is Map) {
+        return people[actor]['name']?.toString() ?? summary.languageName;
+      }
+    }
+    return summary.languageName;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -213,7 +228,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
             ),
           ),
           content: Text(
-            'Simpanan "${_savedSummary!.languageName}" akan tertimpa ketika '
+            'Simpanan "${_savedPlayer(_savedSummary!)}" akan tertimpa ketika '
             'markas baru diresmikan. Gunakan LANJUTKAN bila ingin '
             'memainkan simpanan itu.',
             style: const TextStyle(fontSize: 13, height: 1.4, color: ivory),
@@ -385,11 +400,11 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
                         ),
                         const SizedBox(height: 8),
                       ],
-                      Inlay(caption('Lingkaran Lima   •   1900')),
+                      Inlay(caption('Politik & Dinasti   •   1900')),
                       SizedBox(height: small ? 10 : 22),
                       for (final (i, title) in [
-                        'LINGUISTIC',
-                        'HEGEMONY',
+                        'THE AGE OF',
+                        'AMBITION',
                       ].indexed)
                         FractionallySizedBox(
                           widthFactor: i == 0 ? .87 : 1,
@@ -429,7 +444,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
                                   bottom: 10,
                                 ),
                                 child: Text(
-                                  '${saved.languageName}   /   ${saved.difficulty}',
+                                  '${_savedPlayer(saved)}   /   ${saved.difficulty}',
                                   style: const TextStyle(color: ivory),
                                   textAlign: TextAlign.center,
                                 ),
@@ -638,7 +653,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
         );
       },
     ),
-    'Ciptakan pendiri',
+    'Ciptakan tokoh',
     _openFounding,
     note: caption('Pilihan   /   $_selectedDifficulty'),
   );
@@ -657,7 +672,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
     final index = Column(
       children: [
         if (!narrow) ...[
-          Portrait(founder.leader, 1900, size: 76),
+          Portrait(founder.player, 1900, size: 76),
           const SizedBox(height: 8),
           heading(founder.title, size: 19),
           const SizedBox(height: 12),
@@ -756,7 +771,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
       ),
     );
     return _page(
-      'Rancang bahasa',
+      'Bahasa gerakan',
       narrow
           ? body
           : Row(
@@ -771,7 +786,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
       note: TextButton.icon(
         onPressed: _openFounding,
         icon: const Icon(Icons.groups),
-        label: const Text('Tinjau pendiri & piagam'),
+        label: const Text('Tinjau tokoh & piagam'),
       ),
     );
   }
@@ -815,7 +830,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
       ),
       const Divider(height: 32),
       const Text(
-        'Warna ini menandai pengaruh bahasa Anda di peta. Anda bisa langsung bermain dengan pilihan awal atau mengubah doktrin, aksara, fonologi, dan rumpun.',
+        'Bahasa adalah satu dari delapan sumber pengaruh politik. Gunakan setelan awal atau pilih bahasa perjuangan Anda. Setelah memilih markas, buka Politik untuk memulai karier.',
         style: TextStyle(color: muted, fontSize: 16),
       ),
     ],

@@ -1,4 +1,6 @@
-# Telaah kampanye Lingkaran Lima
+# Arsip telaah sebelum perombakan politik
+
+Dokumen ini mencatat kondisi awal. Untuk aturan yang berlaku sekarang, baca [Perjalanan politik](perjalanan-politik.md).
 
 ## Keputusan apa yang seharusnya paling berkesan?
 

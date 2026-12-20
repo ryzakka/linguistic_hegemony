@@ -72,15 +72,33 @@ class _FoundingScreenState extends State<FoundingScreen> {
   int step = 0;
   late final old = widget.previous;
   late final name = TextEditingController(
-    text: old?.leader.name ?? 'Arya Wiratama',
+    text: old?.player.name ?? 'Arya Wiratama',
   );
   late final society = TextEditingController(
     text: old?.title ?? 'Liga Nusantara',
   );
-  late int age = old?.leader.age(1900) ?? 36,
-      face = old?.leader.portrait ?? 0,
-      trait = old?.leader.trait ?? 0;
-  late Discipline field = old?.leader.study ?? Discipline.language;
+  late int age = old?.player.age(1900) ?? 36,
+      face = old?.player.portrait ?? 0,
+      trait = old?.player.trait ?? 0;
+  late Discipline field = old?.player.study ?? Discipline.language;
+  late bool joining = old != null && old!.life.actor != old!.leader.id;
+  String get existingName => const [
+    'Balai Bahasa Rakyat',
+    'Partai Kemajuan',
+    'Persatuan Pelajar',
+    'Firma Samudra',
+    'Serikat Pekerja',
+    'Majelis Bakti',
+    'Harian Merdeka',
+    'Front Pembebasan',
+  ][movement.index];
+  List<int> get incumbents => [
+    for (final n in [0, 3, 5, 7]) (movement.index + n) % candidates.length,
+  ];
+  late Origin origin = old?.life.origin ?? Origin.teachers;
+  late Movement movement = old?.life.movement ?? Movement.party;
+  late Creed creed = old?.life.creed ?? Creed.reform;
+  late Ambition ambition = old?.life.ambition ?? Ambition.nation;
   late Charter charter = old?.charter ?? Charter.congress;
   late final hires = <int>[
     if (old != null)
@@ -96,13 +114,22 @@ class _FoundingScreenState extends State<FoundingScreen> {
 
   Commonwealth draft() => Commonwealth.found(
     name: name.text,
-    title: society.text,
+    title: joining ? existingName : society.text,
+    joinExisting: joining,
     study: field,
     trait: trait,
     age: age,
     portrait: face,
     charter: charter,
-    hires: hires.length == 4 ? hires : const [4, 1, 0, 2],
+    origin: origin,
+    movement: movement,
+    creed: creed,
+    ambition: ambition,
+    hires: joining
+        ? incumbents
+        : hires.length == 4
+        ? hires
+        : const [4, 1, 0, 2],
     seed: seed,
   );
   void next() {
@@ -110,14 +137,14 @@ class _FoundingScreenState extends State<FoundingScreen> {
       Navigator.pop(context, draft());
       return;
     }
-    setState(() => step++);
+    setState(() => step = joining ? 2 : step + 1);
   }
 
   @override
   Widget build(BuildContext context) {
     final ready =
         name.text.trim().isNotEmpty &&
-        society.text.trim().isNotEmpty &&
+        (joining || society.text.trim().isNotEmpty) &&
         (step != 1 || hires.length == 4);
     final narrow = MediaQuery.sizeOf(context).width < 760;
     final tiny = MediaQuery.sizeOf(context).width < 490;
@@ -136,14 +163,18 @@ class _FoundingScreenState extends State<FoundingScreen> {
                     tooltip: 'Kembali',
                     icon: const Icon(Icons.arrow_back, color: ivory),
                     onPressed: () => step > 0
-                        ? setState(() => step--)
+                        ? setState(() => step = joining ? 0 : step - 1)
                         : Navigator.pop(context),
                   ),
                   if (!narrow) ...[
                     caption('Prolog   /   1900', color: brass),
                     const SizedBox(width: 24),
                   ],
-                  for (final (i, t) in ['Pendiri', 'Rekan', 'Piagam'].indexed)
+                  for (final (i, t) in [
+                    'Tokoh',
+                    joining ? 'Pengurus' : 'Rekan',
+                    'Piagam',
+                  ].indexed)
                     Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -211,7 +242,7 @@ class _FoundingScreenState extends State<FoundingScreen> {
                         [
                           '1 Januari 1900',
                           '${hires.length} / 4 rekan dipilih',
-                          '5 penutur fasih  ·  120 pelajar',
+                          '5 pengurus  ·  Pemilu 1905',
                         ][step],
                       ),
                     )
@@ -223,9 +254,9 @@ class _FoundingScreenState extends State<FoundingScreen> {
                       alignment: Alignment.centerRight,
                       child: OrderButton(
                         [
-                          'Pilih rekan',
+                          joining ? 'Tinjau pengurus' : 'Pilih rekan',
                           'Tinjau piagam',
-                          'Tandatangani piagam',
+                          joining ? 'Bergabung' : 'Tandatangani piagam',
                         ][step],
                         step == 2 ? Icons.draw : Icons.arrow_forward,
                         ready ? next : null,
@@ -240,6 +271,31 @@ class _FoundingScreenState extends State<FoundingScreen> {
       ),
     );
   }
+
+  Widget choice<T>(
+    String label,
+    T value,
+    List<T> options,
+    String Function(T) text,
+    ValueChanged<T> onSelect,
+  ) => Padding(
+    padding: const EdgeInsets.only(top: 18),
+    child: DropdownButtonFormField<T>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final item in options)
+          DropdownMenuItem(
+            value: item,
+            child: Text(text(item), overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (next) {
+        if (next != null) setState(() => onSelect(next));
+      },
+    ),
+  );
 
   Widget identity(bool narrow) {
     final person = Citizen(
@@ -299,13 +355,13 @@ class _FoundingScreenState extends State<FoundingScreen> {
     final bio = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        caption('Lingkaran Lima', color: brass),
+        caption('Latar kehidupan', color: brass),
         const SizedBox(height: 6),
-        heading('Bentuk sang pendiri', size: narrow ? 21 : 30),
+        heading('Bentuk tokoh Anda', size: narrow ? 21 : 30),
         const SizedBox(height: 18),
         Row(
           children: [
-            for (final c in [name, society])
+            for (final c in [name, if (!joining) society])
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
@@ -315,7 +371,7 @@ class _FoundingScreenState extends State<FoundingScreen> {
                     decoration: InputDecoration(
                       isDense: true,
                       border: const OutlineInputBorder(),
-                      labelText: c == name ? 'Nama pendiri' : 'Organisasi',
+                      labelText: c == name ? 'Nama tokoh' : 'Organisasi',
                       counterText: '',
                     ),
                     onChanged: (_) => setState(() {}),
@@ -324,7 +380,58 @@ class _FoundingScreenState extends State<FoundingScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 10,
+          children: [
+            ChoiceChip(
+              label: const Text('Dirikan organisasi'),
+              selected: !joining,
+              onSelected: (_) => setState(() => joining = false),
+            ),
+            ChoiceChip(
+              label: const Text('Gabung sebagai sekretaris'),
+              selected: joining,
+              onSelected: (_) => setState(() => joining = true),
+            ),
+          ],
+        ),
+        if (joining)
+          Text(
+            'Anda bergabung dengan $existingName. Ketua dipilih setiap lima tahun.',
+            style: const TextStyle(color: jade),
+          ),
+        choice(
+          'Asal keluarga',
+          origin,
+          Origin.values,
+          (o) => '${o.label} • ${o.capital} koin • ${o.power.label} +10',
+          (v) => origin = v,
+        ),
+        choice(
+          'Ideologi',
+          creed,
+          Creed.values,
+          (v) => '${v.label} • ${v.power.label} +10',
+          (v) => creed = v,
+        ),
+        choice(
+          'Kendaraan politik',
+          movement,
+          Movement.values,
+          (v) => '${v.label} • ${v.power.label} +10',
+          (v) => movement = v,
+        ),
+        choice(
+          'Ambisi utama',
+          ambition,
+          Ambition.values,
+          (v) => v.label,
+          (v) => ambition = v,
+        ),
+        const SizedBox(height: 8),
+        Text(ambition.goal, style: const TextStyle(color: jade)),
+        const SizedBox(height: 18),
         caption('Profesi  /  ${field.label} ${person.skill(field.index)}'),
         Wrap(
           spacing: 8,
@@ -505,9 +612,23 @@ class _FoundingScreenState extends State<FoundingScreen> {
       children: [
         const Icon(Icons.history_edu, size: 40, color: brass),
         const SizedBox(height: 6),
-        caption('Piagam pendirian     •     1900', color: brass),
+        caption(
+          joining
+              ? 'Pengurus aktif     •     1900'
+              : 'Piagam pendirian     •     1900',
+          color: brass,
+        ),
         const SizedBox(height: 6),
         heading(c.title, size: 30),
+        Text(
+          '${movement.label}   ·   ${creed.label}   ·   ${origin.capital} koin pribadi',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: jade),
+        ),
+        Text(
+          'Ambisi   •   ${ambition.label}',
+          style: const TextStyle(color: brass),
+        ),
         const SizedBox(height: 16),
         Wrap(
           spacing: 10,
@@ -549,9 +670,9 @@ class _FoundingScreenState extends State<FoundingScreen> {
         Wrap(
           spacing: 10,
           children: [
-            for (final v in Charter.values)
+            for (final v in joining ? [Charter.congress] : Charter.values)
               ChoiceChip(
-                selected: charter == v,
+                selected: c.charter == v,
                 onSelected: (_) => setState(() => charter = v),
                 label: Text(
                   v == Charter.congress

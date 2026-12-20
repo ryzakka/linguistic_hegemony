@@ -73,7 +73,8 @@ void main() {
       expect(find.textContaining('Pilih markas'), findsOneWidget);
       ctrl.selectOriginCountry('IDN');
       await t.pump();
-      expect(find.text('Pilih program sidang'), findsOneWidget);
+      expect(find.text('Daftar pemilihan 1905'), findsOneWidget);
+      expect(find.text('Politik'), findsOneWidget);
       await tap(t, find.text('Agenda'));
       expect(find.textContaining('Hadiah   ·'), findsOneWidget);
       await tap(t, find.byTooltip('Tutup'));

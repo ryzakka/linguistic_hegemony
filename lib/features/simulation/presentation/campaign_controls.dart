@@ -1,6 +1,7 @@
 part of 'main_game_screen.dart';
 
 enum _Panel {
+  politics,
   menu,
   home,
   search,
@@ -44,6 +45,19 @@ String _date(DateTime date) {
 
 _Step _nextStep(GameState game, bool rail, bool sea) {
   final c = game.commonwealth;
+  if (c != null && c.life.successionYear == c.year && game.isPaused) {
+    return (title: 'Warisan ${c.player.name}', panel: _Panel.politics);
+  }
+  if (c != null &&
+      c.year > 1900 &&
+      c.year % 5 == 0 &&
+      game.isPaused &&
+      game.currentDate.month == 1) {
+    return (title: 'Hasil pemilihan ${c.year}', panel: _Panel.politics);
+  }
+  if (c != null && c.sponsor != null && !c.life.pledged) {
+    return (title: 'Tawaran ${c.sponsor!.name}', panel: _Panel.politics);
+  }
   if (game.activeCrisesCount > 0) {
     return (
       title: 'Tanggapi ${game.activeCrisesCount} krisis',
@@ -53,11 +67,30 @@ _Step _nextStep(GameState game, bool rail, bool sea) {
   if (c?.due != null) {
     return (title: 'Tepati janji hingga ${c!.due}', panel: _Panel.founders);
   }
+  if (c != null &&
+      c.year == 1900 &&
+      !c.life.running &&
+      c.life.actions > 0 &&
+      c.life.money >= Move.run.cost) {
+    return (title: 'Daftar pemilihan 1905', panel: _Panel.politics);
+  }
   if (c != null && c.agendaOpen && c.proposers.isNotEmpty) {
     return (title: 'Pilih program sidang', panel: _Panel.founders);
   }
   if (game.activeResolution != null) {
     return (title: 'Tinjau suara dewan', panel: _Panel.council);
+  }
+  if (c != null && c.life.actions > 0) {
+    if (!c.life.running && c.life.money >= Move.run.cost) {
+      return (
+        title: 'Daftar pemilihan ${c.electionYear}',
+        panel: _Panel.politics,
+      );
+    }
+    return (
+      title: '${c.life.actions} tindakan politik',
+      panel: _Panel.politics,
+    );
   }
   if (!rail) return (title: 'Pelajari jalur kereta', panel: _Panel.research);
   if (game.activeBubbles.isNotEmpty) {
@@ -109,6 +142,7 @@ class _CampaignHeader extends StatelessWidget {
       final wide = w >= 920;
       final expanded = w >= 580;
       final number = NumberFormat.compact();
+      final c = game.commonwealth;
       final fg = paused ? night : ivory;
       Widget speedButton(int n, {bool cycle = false}) => Tooltip(
         message: cycle
@@ -153,15 +187,20 @@ class _CampaignHeader extends StatelessWidget {
             flex: 2,
             fit: FlexFit.tight,
             child: InkWell(
-              onTap: () => open(_Panel.identity),
+              onTap: () => open(
+                choosing || c == null ? _Panel.identity : _Panel.politics,
+              ),
               child: Row(
                 children: [
-                  Icon(Icons.shield, color: game.playerColor),
+                  if (c != null)
+                    Portrait(c.player, c.year, size: 40)
+                  else
+                    Icon(Icons.shield, color: game.playerColor),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      game.languageName,
-                      style: display(17),
+                      c?.player.name ?? game.languageName,
+                      style: display(16),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -179,10 +218,12 @@ class _CampaignHeader extends StatelessWidget {
           Expanded(
             flex: 3,
             child: InkWell(
-              onTap: () => open(_Panel.victory),
+              onTap: () => open(c == null ? _Panel.victory : _Panel.politics),
               child: Center(
                 child: Text(
-                  '${number.format(game.totalFluentAndNative)} fasih & ibu   ·   ${game.infectedCountriesCount} wilayah',
+                  c == null
+                      ? '${number.format(game.totalFluentAndNative)} fasih'
+                      : '${c.occupation}   ·   ${c.life.money} koin   ·   Reputasi ${c.life.reputation}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -272,7 +313,7 @@ class _CampaignDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final wide = box.maxWidth >= 820;
+      final wide = box.maxWidth >= 920;
       final c = game.commonwealth;
       if (game.status == GameStatus.selectingOrigin) {
         return _strip([
@@ -306,7 +347,11 @@ class _CampaignDock extends StatelessWidget {
         final label = Text(
           title,
           style: TextStyle(
-            fontSize: wide ? 16 : 13,
+            fontSize: wide
+                ? 16
+                : box.maxWidth < 380
+                ? 11.5
+                : 13,
             color: ivory,
             fontWeight: FontWeight.bold,
           ),
@@ -366,6 +411,14 @@ class _CampaignDock extends StatelessWidget {
       final urgent = game.activeCrisesCount;
       final count = urgent > 0 ? urgent : game.activeBubbles.length;
       return _strip([
+        if (c != null)
+          item(
+            _Panel.politics,
+            Icons.how_to_vote,
+            'Politik',
+            '${c.life.actions}/2 tindakan',
+            tint: jade,
+          ),
         if (c != null)
           item(
             _Panel.founders,
@@ -429,7 +482,7 @@ class _BriefingState extends State<_Briefing> {
     final narrow = size.width < 820;
     final step = widget.step;
     final urgent = game.activeCrisesCount > 0;
-    final mandate = game.currentEraMandate;
+    final election = game.commonwealth;
     return Frame(
       padding: EdgeInsets.zero,
       child: SizedBox(
@@ -452,7 +505,7 @@ class _BriefingState extends State<_Briefing> {
                             if (narrow)
                               '${game.culturalPoints} CIP'
                             else
-                              'MANDAT ${(100 * mandate.progress).floor()}%',
+                              'PEMILU ${game.commonwealth?.electionYear ?? game.currentDate.year}',
                           ].join('   ·   '),
                           style: TextStyle(
                             color: urgent ? coral : brass,
@@ -483,7 +536,14 @@ class _BriefingState extends State<_Briefing> {
                         if (!narrow) ...[
                           const SizedBox(height: 5),
                           LinearProgressIndicator(
-                            value: mandate.progress,
+                            value: election == null
+                                ? 0
+                                : 1 -
+                                      (election.electionYear -
+                                              election.year -
+                                              (game.currentDate.month - 1) /
+                                                  12) /
+                                          5,
                             color: brass,
                             backgroundColor: pine,
                             minHeight: 3,
@@ -711,6 +771,15 @@ Future<_Choice?> _orders(
                               ),
                             ]
                           : [
+                              if (c != null) ...[
+                                section('Politik   /   ${c.year}'),
+                                action(
+                                  Icons.how_to_vote,
+                                  '${c.player.name}   ·   ${c.occupation}',
+                                  '${c.life.money} koin · ${c.life.actions}/2 tindakan · Pemilu ${c.electionYear}\n${c.life.history.first}',
+                                  _Panel.politics,
+                                ),
+                              ],
                               section(game.globalizationPhase.shortLabel),
                               Text(
                                 mandate.objectiveText,
@@ -843,7 +912,7 @@ Future<_Choice?> _orders(
                               ),
                               const Divider(color: rim),
                               const Text(
-                                'Spasi  ·  Jeda / lanjut      1, 2, 4  ·  Kecepatan\nS  ·  Sidang      T  ·  Riset      A  ·  Agenda      F  ·  Cari',
+                                'P  ·  Politik     Spasi  ·  Jeda / lanjut     1, 2, 4  ·  Kecepatan\nS  ·  Sidang      T  ·  Riset      A  ·  Agenda      F  ·  Cari',
                                 style: TextStyle(color: muted),
                               ),
                             ],
