@@ -1,16 +1,5 @@
 part of 'politics_screen.dart';
 
-const _badges = [
-  Icons.history_edu,
-  Icons.account_balance,
-  Icons.groups,
-  Icons.castle,
-  Icons.factory,
-  Icons.handyman,
-  Icons.military_tech,
-  Icons.temple_buddhist,
-  Icons.diamond,
-];
 const _ribbons = [jade, Color(0xff8fb6ec), coral];
 
 extension _FactionDesk on _PoliticsState {
@@ -18,15 +7,11 @@ extension _FactionDesk on _PoliticsState {
   Government get polity => district.government!;
   Bloc? get currentOffer => ties.patron ?? ties.invitation;
 
-  String leaderName(int id) =>
-      BlocLeader.at(Bloc.values[id], polity, c.year).name;
-
   List<Widget> reactions(Move m, int? target) {
     if (m.isFaction) {
       final b = Bloc.values[target!];
       final leader = BlocLeader.at(b, polity, c.year);
       return [
-        caption(b.nameIn(polity)),
         if (m == Move.contract) ...[
           Text(
             'Tuntutan • ${ties.request(b, life, polity, c.year).title}',
@@ -140,15 +125,11 @@ extension _FactionDesk on _PoliticsState {
             padding: const EdgeInsets.only(bottom: 5),
             child: Frame(
               selected: b == selected,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               onTap: () => open(b),
               child: Row(
                 children: [
-                  Icon(
-                    _badges[b.index],
-                    size: 19,
-                    color: b.party ? _ribbons[b.index] : brass,
-                  ),
+                  FactionSeal(b),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -195,7 +176,7 @@ extension _FactionDesk on _PoliticsState {
         children: [
           Row(
             children: [
-              Portrait(leader.likeness, c.year, size: 68),
+              LeaderPortrait(leader),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -288,8 +269,19 @@ extension _FactionDesk on _PoliticsState {
                     ))
                       DropdownMenuItem(
                         value: group,
-                        child: Text(
-                          '${group.nameIn(polity)} · ${ties.trust(group)}',
+                        child: Row(
+                          children: [
+                            FactionSeal(group, size: 26),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                group.nameIn(polity),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(' · ${ties.trust(group)}'),
+                          ],
                         ),
                       ),
                   ],

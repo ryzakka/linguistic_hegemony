@@ -1,4 +1,5 @@
 import 'atlas_ui.dart' as atlas;
+import 'political_art.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -893,7 +894,13 @@ class _DataPanel extends StatelessWidget {
           for (final bloc in Bloc.values.where((b)=>b.present(g)))
             Padding(
               padding: const EdgeInsets.only(top:6),
-              child: Text('${bloc.nameIn(g)} · ${bloc.influence(g)}\n${BlocLeader.at(bloc,g,year).name}'),
+              child: Row(
+                children: [
+                  FactionSeal(bloc),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('${bloc.nameIn(g)} · ${bloc.influence(g)}\n${BlocLeader.at(bloc,g,year).name}')),
+                ],
+              ),
             ),
         ]);
         break;

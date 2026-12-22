@@ -57,6 +57,8 @@ void main() {
       saved['life']['network']['until']['industry'] = first + 2;
       final c = Commonwealth.fromJson(saved).advance(first, district: uk);
       expect(BlocLeader.at(b, g, first).name, isNot(chief.name));
+      expect(BlocLeader.at(b, g, chief.until).portraitSet, chief.portraitSet);
+      expect(BlocLeader.at(b, g, first).portraitSet, isNot(chief.portraitSet));
       expect(c.life.network.aligned(b, first), false);
       expect(c.life.network.trust(b), 65);
       expect(c.life.network.memory(b), contains('mengambil alih'));

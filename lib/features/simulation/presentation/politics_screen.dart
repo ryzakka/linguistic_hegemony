@@ -8,19 +8,9 @@ import 'atlas_ui.dart';
 import 'commonwealth_screen.dart';
 import 'founding.dart';
 import 'game_controller.dart';
+import 'political_art.dart';
 
 part 'faction_desk.dart';
-
-const _symbols = [
-  Icons.storefront,
-  Icons.how_to_vote,
-  Icons.shield_outlined,
-  Icons.newspaper,
-  Icons.school_outlined,
-  Icons.translate,
-  Icons.temple_buddhist_outlined,
-  Icons.handshake_outlined,
-];
 
 class PoliticsScreen extends ConsumerStatefulWidget {
   const PoliticsScreen({super.key});
@@ -72,6 +62,9 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   ].join(' ');
 
   Future<void> choose(Move m, int? target) async {
+    final leader = m.isFaction
+        ? BlocLeader.at(Bloc.values[target!], polity, c.year)
+        : null;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -88,11 +81,24 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (target != null)
-                Text(
-                  m.isFaction ? leaderName(target) : c.people[target].name,
-                  style: display(17, brass),
-                ),
+              if (leader != null)
+                Row(
+                  children: [
+                    LeaderPortrait(leader, size: 60),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          caption(leader.bloc.nameIn(polity)),
+                          Text(leader.name, style: display(17, brass)),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else if (target != null)
+                Text(c.people[target].name, style: display(17, brass)),
               if (m == Move.retire)
                 Text(
                   'Penerus • ${c.people[life.heir!].name}',
@@ -155,10 +161,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         onTap: available ? () => choose(m, target) : null,
         child: Row(
           children: [
-            Icon(
-              m.power == null ? Icons.history_edu : _symbols[m.power!.index],
-              color: tint,
-              size: 22,
+            Opacity(
+              opacity: available ? 1 : .55,
+              child: m.isFaction
+                  ? FactionSeal(Bloc.values[target!], size: 36)
+                  : PowerSeal(m.power),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -302,9 +309,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     final forecast = c.forecast(district);
     final hub = game.countries.firstWhere((v) => v.id == game.playerHubId);
     return [
-      caption('${district.regime.session}  /  ${district.next(c.year)}'),
-      const SizedBox(height: 4),
-      heading(hub.name),
+      PoliticalBanner(
+        PoliticalScene.debate,
+        hub.name,
+        subtitle: '${district.regime.session}  /  ${district.next(c.year)}',
+      ),
       if (currentOffer case final Bloc faction)
         link(
           ties.patron == null
@@ -467,34 +476,63 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     ];
   }
 
+  Widget influenceCard(Power power) {
+    final move = switch (power) {
+      Power.economy => Move.enterprise,
+      Power.party => Move.organize,
+      Power.army => Move.military,
+      Power.press => Move.print,
+      Power.schools => Move.teach,
+      Power.culture => Move.festival,
+      Power.faith => Move.assembly,
+      Power.network => null,
+    };
+    return Column(
+      key: ValueKey(power),
+      children: [
+        stat(power.label, life.power(power)),
+        if (move != null)
+          order(move)
+        else
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Frame(
+              padding: const EdgeInsets.all(12),
+              onTap: () => select(2),
+              child: const Row(
+                children: [
+                  PowerSeal(Power.network),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Bangun relasi',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, size: 19),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   List<Widget> influence() => [
     heading('Sumber kekuasaan', size: 23),
     const Text(
       'Pilih dua tindakan berbeda setiap tahun. Biaya menggunakan koin pribadi. CIP tetap menjadi kas organisasi.',
       style: TextStyle(color: muted),
     ),
-    for (var i = 0; i < 8; i += 2)
-      pair(
-        Column(
-          children: [
-            stat(Power.values[i].label, life.power(Power.values[i])),
-            if (i < 7) order(Move.values[i]),
-          ],
-        ),
-        Column(
-          children: [
-            stat(Power.values[i + 1].label, life.power(Power.values[i + 1])),
-            if (i + 1 < 7)
-              order(Move.values[i + 1])
-            else
-              link('Bangun relasi', Icons.groups, () => select(2)),
-          ],
-        ),
-      ),
+    for (var i = 0; i < Power.values.length; i += 2)
+      pair(influenceCard(Power.values[i]), influenceCard(Power.values[i + 1])),
   ];
 
   List<Widget> coalition() => [
-    heading('Meja perundingan', size: 23),
+    const PoliticalBanner(PoliticalScene.pact, 'Meja perundingan'),
     link('Rundingkan dukungan faksi', Icons.groups, () => select(6)),
     section('Sekutu pengurus'),
     const Text(
@@ -534,8 +572,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   List<Widget> government() {
     final g = district.government!;
     return [
-      caption('${g.regime.session}  /  ${district.next(c.year)}'),
-      heading(g.regime.label, size: 23),
+      PoliticalBanner(
+        PoliticalScene.cabinet,
+        g.regime.label,
+        subtitle: '${g.regime.session}  /  ${district.next(c.year)}',
+      ),
       Text(g.charter, style: const TextStyle(color: brass)),
       if (g.sovereign != null) Text('Takhta • ${g.sovereign}'),
       if (c.ruler != null && !g.regime.local)
@@ -616,7 +657,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   }
 
   List<Widget> family() => [
-    heading('Warisan ${c.player.surname}', size: 23),
+    PoliticalBanner(PoliticalScene.dynasty, 'Warisan ${c.player.surname}'),
     const Text(
       'Pemain beralih saat wafat atau pensiun. Penerus menerima 70% kas, sebagian reputasi dan jaringan, lalu membangun karier sendiri.',
     ),

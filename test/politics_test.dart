@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:linguistic_hegemony/features/simulation/domain/game_state.dart';
 import 'package:linguistic_hegemony/features/simulation/domain/regional_politics.dart';
 import 'package:linguistic_hegemony/features/simulation/presentation/atlas_ui.dart';
 import 'package:linguistic_hegemony/features/simulation/presentation/politics_screen.dart';
+import 'package:linguistic_hegemony/features/simulation/presentation/political_art.dart';
 import 'package:linguistic_hegemony/features/simulation/presentation/game_controller.dart';
 
 const free = Constituency();
@@ -39,6 +41,32 @@ void main() {
       await (FontLoader(
         name,
       )..addFont(rootBundle.load('assets/type/$file.ttf'))).load();
+    }
+  });
+  test('Political art decodes from the bundled sheets', () async {
+    expect(Bloc.values, hasLength(9));
+    expect(Power.values, hasLength(8));
+    expect(PoliticalScene.values, hasLength(4));
+    for (final sheet in [
+      'leaders',
+      'leaders_east',
+      'powers',
+      'factions',
+      'politics',
+    ]) {
+      final data = await rootBundle.load('assets/atlas/$sheet.webp');
+      final codec = await ui.instantiateImageCodec(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+      final image = (await codec.getNextFrame()).image;
+      if (sheet == 'politics') {
+        expect(image.width / image.height, closeTo(16 / 9, .02));
+      } else {
+        expect(image.width, image.height);
+        expect(image.width % 3, 0);
+      }
+      image.dispose();
+      codec.dispose();
     }
   });
   test(
@@ -298,16 +326,46 @@ void main() {
         expect(game().commonwealth!.life.money, original - 120);
         expect(game().commonwealth!.life.running, true);
         await t.pump(const Duration(seconds: 3));
+        await tap('Pengaruh');
+        for (final move in [
+          Move.enterprise,
+          Move.organize,
+          Move.military,
+          Move.print,
+          Move.teach,
+          Move.festival,
+          Move.assembly,
+          Move.meet,
+        ]) {
+          final card = find.byKey(ValueKey(move.power!));
+          expect(
+            find.descendant(of: card, matching: find.text(move.title)),
+            findsOneWidget,
+          );
+          final seal = t.widget<PowerSeal>(
+            find.descendant(of: card, matching: find.byType(PowerSeal)),
+          );
+          expect(seal.power, move.power);
+        }
+        await tap('Terbitkan surat kabar');
+        await tap('Batal');
         await tap('Faksi');
         expect(find.text('Temui pemimpin'), findsOneWidget);
         expect(find.text('Sepakati tuntutan'), findsOneWidget);
+        expect(find.byType(LeaderPortrait), findsOneWidget);
         await tap('Temui pemimpin');
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(LeaderPortrait),
+          ),
+          findsOneWidget,
+        );
         await tap('Putuskan');
         expect(game().commonwealth!.life.network.trust(Bloc.reform), 60);
         expect(game().commonwealth!.life.money, original - 155);
         await t.pump(const Duration(seconds: 3));
         for (final title in [
-          'Pengaruh',
           'Koalisi',
           'Negara',
           'Dinasti',

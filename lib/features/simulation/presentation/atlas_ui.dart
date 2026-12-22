@@ -367,11 +367,17 @@ class AtlasTabs extends StatelessWidget {
   );
 }
 
-/// Each quarter of the illustration corresponds to one department.
+/// Each landscape sheet contains four scenes in reading order.
 class Engraving extends StatelessWidget {
   final int index;
   final double height;
-  const Engraving(this.index, {super.key, required this.height});
+  final String sheet;
+  const Engraving(
+    this.index, {
+    super.key,
+    required this.height,
+    this.sheet = 'academy',
+  });
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
@@ -390,7 +396,8 @@ class Engraving extends StatelessWidget {
                 width: halfW * 2,
                 height: halfH * 2,
                 child: Image.asset(
-                  'assets/atlas/academy.webp',
+                  'assets/atlas/$sheet.webp',
+                  excludeFromSemantics: true,
                   fit: BoxFit.fill,
                   errorBuilder: (_, _, _) => const ColoredBox(color: pine),
                 ),

@@ -172,14 +172,14 @@ class BlocLeader {
   final Bloc bloc;
   final String name;
   final Temper temper;
-  final int born, until, portrait;
+  final int born, until, portraitSet;
   const BlocLeader._(
     this.bloc,
     this.name,
     this.temper,
     this.born,
     this.until,
-    this.portrait,
+    this.portraitSet,
   );
 
   factory BlocLeader.at(Bloc b, Government g, int year) {
@@ -235,14 +235,36 @@ class BlocLeader {
     final letter = String.fromCharCode(
       65 + (seed + b.index * 11 + term * 5) % 26,
     );
-    final portrait = const [6, 9, 23, 10, 13, 25, 21, 17, 15][b.index];
+    // Each faction has two sitters. Keep a face for the full term, including
+    // after a reload, and rotate on succession without changing saved data.
+    const easternStart = {
+      'IDN',
+      'ACE',
+      'MYS',
+      'BRN',
+      'CHN',
+      'TWN',
+      'KOR',
+      'JPN',
+      'IND',
+      'NPL',
+      'BTN',
+      'LKA',
+      'THA',
+      'VNM',
+      'MMR',
+      'PHL',
+      'KHM',
+      'LAO',
+      'SGP',
+    };
     return BlocLeader._(
       b,
       '$letter. $family',
       Temper.values[(seed + b.index + term) % 3],
       since - 32 - (seed + b.index * 3 + term) % 14,
       since + 19,
-      portrait,
+      (term + (easternStart.contains(g.id) ? 1 : 0)) % 2,
     );
   }
 
@@ -272,15 +294,6 @@ class BlocLeader {
     };
     return (title: title, value: value, target: target);
   }
-
-  Citizen get likeness => Citizen(
-    id: -1 - bloc.index,
-    name: name,
-    born: born,
-    portrait: portrait,
-    trait: temper.index,
-    study: Discipline.politics,
-  );
 }
 
 /// Saved per campaign. Only _Session mutates a copy of this network.
