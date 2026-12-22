@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+// Include the badges and language specimens in custom painters as well as Text.
+const atlasFallbacks = ['SourceSans', 'AtlasSymbols', 'AtlasHan'];
+
 const night = Color(0xff09191c);
 const pine = Color(0xff132e30);
 const brass = Color(0xffe6bd78);
@@ -11,6 +14,7 @@ const coral = Color(0xffffa88b);
 
 TextStyle display(double size, [Color color = ivory]) => TextStyle(
   fontFamily: 'Cinzel',
+  fontFamilyFallback: atlasFallbacks,
   fontSize: size,
   height: 1.18,
   fontWeight: FontWeight.w700,
@@ -31,6 +35,7 @@ Widget caption(String text, {Color color = brass}) => Text(
 final atlasTheme = ThemeData(
   brightness: Brightness.dark,
   fontFamily: 'SourceSans',
+  fontFamilyFallback: atlasFallbacks,
   scaffoldBackgroundColor: night,
   colorScheme: const ColorScheme.dark(
     primary: brass,
@@ -42,6 +47,24 @@ final atlasTheme = ThemeData(
     outline: rim,
   ),
   dividerColor: rim,
+  hoverColor: const Color(0x28ffe6ab),
+  focusColor: const Color(0x47ffe6ab),
+  highlightColor: const Color(0x33000a0e),
+  iconButtonTheme: IconButtonThemeData(
+    style: IconButton.styleFrom(
+      foregroundColor: brass,
+      backgroundColor: const Color(0xff203e3e),
+      side: const BorderSide(color: rim),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    ),
+  ),
+  textButtonTheme: TextButtonThemeData(
+    style: TextButton.styleFrom(
+      backgroundColor: const Color(0xff203e3e),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+      side: const BorderSide(color: rim),
+    ),
+  ),
   iconTheme: const IconThemeData(color: brass),
   filledButtonTheme: FilledButtonThemeData(
     style: FilledButton.styleFrom(
@@ -154,28 +177,87 @@ class Frame extends StatelessWidget {
     this.onTap,
   });
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: const Duration(milliseconds: 180),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: selected
-            ? const [Color(0xff2f6054), Color(0xff123737)]
-            : const [Color(0xf5112b2f), Color(0xf708191e)],
+  Widget build(BuildContext context) {
+    final active = onTap != null;
+    final content = Padding(padding: padding, child: child);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 160),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: selected
+              ? const [Color(0xff346456), Color(0xff18453e)]
+              : active
+              ? const [Color(0xff25494a), Color(0xff153436)]
+              : const [Color(0xf5112b2f), Color(0xf708191e)],
+        ),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(
+          color: selected
+              ? brass
+              : active
+              ? actionRim
+              : const Color(0xff425455),
+          width: selected ? 2 : 1,
+        ),
+        boxShadow: active
+            ? const [
+                BoxShadow(
+                  color: Colors.black45,
+                  offset: Offset(0, 3),
+                  blurRadius: 4,
+                ),
+              ]
+            : null,
       ),
-      borderRadius: BorderRadius.circular(5),
-      border: Border.all(color: selected ? brass : rim),
-      boxShadow: const [
-        BoxShadow(color: Colors.black38, blurRadius: 10, offset: Offset(0, 4)),
-      ],
+      child: Material(
+        type: MaterialType.transparency,
+        child: active
+            ? Semantics(
+                button: true,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(5),
+                  child: content,
+                ),
+              )
+            : content,
+      ),
+    );
+  }
+}
+
+const actionRim = Color(0xffbb975e);
+
+/// A signpost inside the target. The entire surface handles the tap.
+class ActionMark extends StatelessWidget {
+  final String? label;
+  final IconData icon;
+  const ActionMark({super.key, this.label, this.icon = Icons.chevron_right});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: brass,
+      borderRadius: BorderRadius.circular(4),
     ),
-    child: Material(
-      type: MaterialType.transparency,
-      child: InkWell(
-        onTap: onTap,
-        hoverColor: const Color(0x20ffdc96),
-        child: Padding(padding: padding, child: child),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(label == null ? 2 : 7, 2, 2, 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (label != null)
+            Text(
+              label!,
+              style: const TextStyle(
+                color: night,
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+              ),
+            ),
+          Icon(icon, size: 18, color: night),
+        ],
       ),
     ),
   );
@@ -196,56 +278,67 @@ class OrderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = primary ? night : ivory;
-    return Opacity(
-      opacity: onTap == null ? .55 : 1,
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: ShapeDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: primary
-                  ? const [Color(0xffffe0a4), Color(0xffce9446)]
-                  : const [Color(0xf2224243), Color(0xf00b2025)],
-            ),
-            shadows: const [
-              BoxShadow(
-                color: Colors.black38,
-                blurRadius: 8,
-                offset: Offset(0, 4),
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: Opacity(
+        opacity: onTap == null ? .65 : 1,
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: ShapeDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: primary
+                    ? const [Color(0xffffe0a4), Color(0xffce9446)]
+                    : const [Color(0xf2224243), Color(0xf00b2025)],
               ),
-            ],
-            shape: BeveledRectangleBorder(
-              borderRadius: BorderRadius.circular(7),
-              side: BorderSide(color: primary ? ivory : brass),
+              shadows: const [
+                BoxShadow(
+                  color: Colors.black38,
+                  blurRadius: 8,
+                  offset: Offset(0, 4),
+                ),
+              ],
+              shape: BeveledRectangleBorder(
+                borderRadius: BorderRadius.circular(7),
+                side: BorderSide(color: primary ? ivory : brass),
+              ),
             ),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            hoverColor: const Color(0x33ffefa9),
-            highlightColor: Colors.black26,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, color: primary ? night : brass, size: 20),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: fg,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                        letterSpacing: .7,
+            child: InkWell(
+              onTap: onTap,
+              hoverColor: const Color(0x33ffefa9),
+              highlightColor: Colors.black26,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      onTap == null ? Icons.lock_outline : icon,
+                      color: primary ? night : brass,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: fg,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          letterSpacing: .7,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -306,67 +399,78 @@ class AtlasTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (_, box) {
-      final compact = box.maxWidth / items.length < 155;
+      final wrap =
+          box.maxWidth / items.length < 60 &&
+          MediaQuery.sizeOf(context).height >= 520;
+      final columns = wrap ? (items.length / 2).ceil() : items.length;
+      final compact = box.maxWidth / columns < 155;
       return Material(
         color: night,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, item) in items.indexed)
-              Expanded(
-                child: Semantics(
-                  selected: i == selected,
-                  button: true,
-                  child: InkWell(
-                    onTap: () => onSelect(i),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      height: compact ? 56 : 46,
-                      padding: EdgeInsets.symmetric(
-                        horizontal: box.maxWidth / items.length < 62 ? 1 : 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: i == selected
-                            ? const Color(0xb3335c52)
-                            : Colors.transparent,
-                        border: Border(
-                          bottom: BorderSide(
-                            color: i == selected ? brass : rim,
-                            width: i == selected ? 2 : 1,
-                          ),
-                        ),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Flex(
-                          direction: compact ? Axis.vertical : Axis.horizontal,
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: compact ? 2 : 9,
-                          children: [
-                            Icon(
-                              item.$1,
-                              size: 19,
-                              color: i == selected ? brass : muted,
-                            ),
-                            Text(
-                              item.$2,
-                              style: TextStyle(
-                                fontSize: compact ? 14 : 16,
-                                color: i == selected ? ivory : muted,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+            for (int start = 0; start < items.length; start += columns)
+              Row(
+                children: [
+                  for (
+                    var i = start;
+                    i < items.length && i < start + columns;
+                    i++
+                  )
+                    Expanded(child: _tab(i, compact)),
+                ],
               ),
           ],
         ),
       );
     },
   );
+
+  Widget _tab(int i, bool compact) {
+    final current = i == selected;
+    final (icon, title) = items[i];
+    return Semantics(
+      selected: current,
+      button: true,
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Material(
+          color: current ? brass : pine,
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: current ? ivory : rim),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onSelect(i),
+            child: Container(
+              height: compact ? 50 : 44,
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Flex(
+                  direction: compact ? Axis.vertical : Axis.horizontal,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: compact ? 2 : 9,
+                  children: [
+                    Icon(icon, size: 19, color: current ? night : brass),
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: compact ? 14 : 16,
+                        color: current ? night : ivory,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Each landscape sheet contains four scenes in reading order.

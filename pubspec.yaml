@@ -43,7 +43,6 @@ dependencies:
   # Ikon & utilitas UI
   cupertino_icons: ^1.0.8
   flutter_svg: ^2.0.10+1
-  google_fonts: ^6.2.1
   intl: ^0.19.0
 
 dev_dependencies:
@@ -64,7 +63,20 @@ flutter:
     - assets/atlas/
     - assets/type/Cinzel-LICENSE.txt
     - assets/type/SourceSans3-LICENSE.txt
+    - assets/type/Roboto-LICENSE.txt
+    - assets/type/DejaVuSans-LICENSE.txt
+    - assets/type/NotoSansJP-LICENSE.txt
   fonts:
+    # CanvasKit checks explicitly for the family named Roboto at startup.
+    - family: Roboto
+      fonts:
+        - asset: assets/type/Roboto-Regular.ttf
+    - family: AtlasSymbols
+      fonts:
+        - asset: assets/type/AtlasSymbols.ttf
+    - family: AtlasHan
+      fonts:
+        - asset: assets/type/AtlasHan.ttf
     - family: Cinzel
       fonts:
         - asset: assets/type/Cinzel.ttf

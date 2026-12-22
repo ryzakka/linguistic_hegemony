@@ -119,6 +119,7 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
                       },
                       icon: const Icon(Icons.arrow_back),
                     ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Pohon teknologi',
@@ -234,6 +235,13 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
         child: ListView(
           key: ValueKey(branch),
           children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'Ketuk riset untuk melihat biaya dan syaratnya.',
+                style: TextStyle(color: muted),
+              ),
+            ),
             for (final node in group)
               ListTile(
                 key: ValueKey(node.id),
@@ -242,14 +250,21 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
                 leading: Icon(_labels[node.id]!.$1, color: _tone(node)),
                 title: Text(_labels[node.id]!.$2),
                 subtitle: Text('${node.requiredYear}   ·   ${_price(node)}'),
-                trailing: Icon(
-                  node.isUnlocked
-                      ? Icons.check_circle
-                      : ready(node)
-                      ? Icons.arrow_forward
-                      : Icons.lock_outline,
-                  color: _tone(node),
-                  size: 18,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      node.isUnlocked
+                          ? Icons.check_circle
+                          : ready(node)
+                          ? Icons.arrow_forward
+                          : Icons.lock_outline,
+                      color: _tone(node),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    const ActionMark(),
+                  ],
                 ),
                 onTap: () => inspect(node),
               ),
@@ -351,7 +366,7 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
     final tint = _tone(n);
     final (icon, name) = _labels[n.id]!;
     return Tooltip(
-      message: n.title,
+      message: 'Lihat syarat dan dampak • ${n.title}',
       child: InkWell(
         key: ValueKey(n.id),
         onTap: () => inspect(n),
@@ -366,7 +381,7 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
                 shape: BoxShape.circle,
                 color: night,
                 border: Border.all(
-                  color: selected ? brass : rim,
+                  color: selected ? brass : actionRim,
                   width: selected ? 2 : 1,
                 ),
                 boxShadow: [
@@ -420,13 +435,20 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
             const SizedBox(height: 5),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                name,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: selected ? brass : ivory,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    name,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: selected ? brass : ivory,
+                    ),
+                  ),
+                  if (!selected)
+                    const Icon(Icons.chevron_right, size: 16, color: brass),
+                ],
               ),
             ),
             Text(
@@ -643,8 +665,8 @@ class _AcademyState extends ConsumerState<TechTreeScreen> {
 
   Widget _jump(TechNode n) => TextButton.icon(
     style: TextButton.styleFrom(
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(0, 34),
+      padding: const EdgeInsets.symmetric(horizontal: 9),
+      minimumSize: const Size(0, 40),
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     ),
     icon: Icon(

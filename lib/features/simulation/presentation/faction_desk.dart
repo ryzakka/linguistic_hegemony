@@ -171,6 +171,11 @@ extension _FactionDesk on _PoliticsState {
                           : muted,
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  if (b == selected)
+                    const Icon(Icons.check_circle, color: jade, size: 20)
+                  else
+                    const ActionMark(),
                 ],
               ),
             ),

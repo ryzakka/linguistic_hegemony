@@ -125,7 +125,7 @@ Gim dimulai dalam keadaan **belum berjalan**. Ketuk wilayah di peta atau cari na
 
 ### Tokoh & Dinasti
 
-Setelah markas berdiri, ketuk potret pemimpin di bilah bawah. Simulasi dijeda selama layar ini terbuka.
+Setelah markas berdiri, ketuk **Sidang** di bilah bawah untuk membuka organisasi. Simulasi dijeda selama layar ini terbuka.
 
 - **Sidang** menawarkan dua usul per periode. Agenda terpilih memengaruhi pembelajaran, penyebaran, dialek, penghasilan, atau biaya traktat. Di awal periode kamu bisa menjanjikan 4 CIP kepada pihak yang kalah. Tepati sebelum tenggat dua tahun untuk meningkatkan kepercayaan dan kohesi.
 - **Pengurus** memperlihatkan dukungan sementara. Ketuk tokoh untuk melihat riwayat dan relasinya. Mediasi sekali setahun atau dukung kandidat sebelum pemilihan. Pengurus selain ketua bisa mundur jika kepercayaannya di bawah 30 saat pergantian tahun.
@@ -141,6 +141,8 @@ Setelah markas berdiri, ketuk potret pemimpin di bilah bawah. Simulasi dijeda se
 | **Kiri atas** | Menu kampanye, identitas bahasa dan mode peta |
 | **Kanan atas** | Kalender, jeda, kecepatan dan kartu arahan yang dapat diringkas |
 | **Bawah** | Politik, Sidang, Riset, Wilayah, Agenda dan Kabar |
+
+Ketuk seluruh kartu berpanah emas untuk membuka rincian. Kartu **Masuk** membuka ruangan. Untuk tindakan politik, **Tinjau** memperlihatkan biaya dan dampaknya sebelum kamu menekan **Putuskan**. Kartu informasi tanpa tombol atau panah bisa langsung dibaca. Gembok menunjukkan syarat yang belum terpenuhi. Riset terkunci tetap bisa diperiksa.
 
 Pada awal permainan, buka **Politik** untuk mendaftar pemilihan atau mengajukan delegasi. Ketuk **Sidang** untuk mendengar usul pengurus. Buka **Riset** untuk mempelajari jalur kereta. Bila markas berada di pulau tanpa tetangga darat, lanjutkan ke armada niaga untuk menghubungkan dua pelabuhan besar.
 

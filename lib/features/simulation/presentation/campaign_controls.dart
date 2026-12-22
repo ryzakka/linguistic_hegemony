@@ -294,37 +294,56 @@ class _CampaignHeader extends StatelessWidget {
       final number = NumberFormat.compact();
       final c = game.commonwealth;
       final fg = paused ? night : ivory;
-      Widget speedButton(int n, {bool cycle = false}) => Tooltip(
-        message: cycle
-            ? 'Ubah kecepatan dan jalankan waktu'
-            : 'Jalankan waktu $n×',
-        child: InkWell(
-          onTap: () =>
-              controller.setSpeed(cycle ? (speed == 4 ? 1 : speed * 2) : n),
-          child: Container(
-            width: 40,
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: speed == n ? pine : null,
-              border: Border(
-                bottom: BorderSide(
-                  width: 2,
-                  color: speed == n ? brass : Colors.transparent,
+      Widget speedButton(int n, {bool cycle = false}) {
+        final chosen = speed == n;
+        return Tooltip(
+          message: cycle
+              ? 'Ubah kecepatan dan jalankan waktu'
+              : 'Jalankan waktu $n×',
+          child: Semantics(
+            button: true,
+            selected: chosen,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Material(
+                color: chosen ? const Color(0xff38594d) : pine,
+                shape: RoundedRectangleBorder(
+                  side: BorderSide(
+                    color: chosen ? brass : rim,
+                    width: chosen ? 2 : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: InkWell(
+                  onTap: () => controller.setSpeed(
+                    cycle ? (speed == 4 ? 1 : speed * 2) : n,
+                  ),
+                  child: SizedBox(
+                    width: cycle ? 48 : 40,
+                    height: 42,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '$n×',
+                          style: TextStyle(
+                            color: chosen ? brass : ivory,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        if (cycle)
+                          const Icon(Icons.swap_horiz, size: 15, color: brass),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-            child: Text(
-              '$n×',
-              style: TextStyle(
-                color: speed == n ? brass : muted,
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
           ),
-        ),
-      );
+        );
+      }
+
       return _strip([
         IconButton(
           tooltip: 'Menu kampanye',
@@ -336,26 +355,31 @@ class _CampaignHeader extends StatelessWidget {
           Flexible(
             flex: 2,
             fit: FlexFit.tight,
-            child: InkWell(
-              onTap: () => open(
-                choosing || c == null ? _Panel.identity : _Panel.politics,
-              ),
-              child: Row(
-                children: [
-                  if (c != null)
-                    Portrait(c.player, c.year, size: 40)
-                  else
-                    Icon(Icons.shield, color: game.playerColor),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      c?.player.name ?? game.languageName,
-                      style: display(16),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Frame(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                onTap: () => open(
+                  choosing || c == null ? _Panel.identity : _Panel.politics,
+                ),
+                child: Row(
+                  children: [
+                    if (c != null)
+                      Portrait(c.player, c.year, size: 40)
+                    else
+                      Icon(Icons.shield, color: game.playerColor),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        c?.player.name ?? game.languageName,
+                        style: display(16),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
+                    const Icon(Icons.chevron_right, color: brass, size: 18),
+                  ],
+                ),
               ),
             ),
           ),
@@ -367,20 +391,32 @@ class _CampaignHeader extends StatelessWidget {
         if (wide && !choosing) ...[
           Expanded(
             flex: 3,
-            child: InkWell(
-              onTap: () => open(c == null ? _Panel.victory : _Panel.politics),
-              child: Center(
-                child: Text(
-                  c == null
-                      ? '${number.format(game.totalFluentAndNative)} fasih'
-                      : '${c.occupation}   ·   ${c.life.money} koin   ·   Reputasi ${c.life.reputation}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: jade,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Frame(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 10,
+                ),
+                onTap: () => open(c == null ? _Panel.victory : _Panel.politics),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        c == null
+                            ? '${number.format(game.totalFluentAndNative)} fasih'
+                            : '${c.occupation}   ·   ${c.life.money} koin   ·   Reputasi ${c.life.reputation}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: jade,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: brass, size: 18),
+                  ],
                 ),
               ),
             ),
@@ -412,7 +448,10 @@ class _CampaignHeader extends StatelessWidget {
             message: paused ? 'Jalankan waktu (Spasi)' : 'Jeda waktu (Spasi)',
             child: Material(
               color: paused ? brass : pine,
-              borderRadius: BorderRadius.circular(5),
+              shape: RoundedRectangleBorder(
+                side: const BorderSide(color: brass),
+                borderRadius: BorderRadius.circular(5),
+              ),
               child: InkWell(
                 onTap: controller.togglePause,
                 child: SizedBox(
@@ -513,49 +552,74 @@ class _CampaignDock extends StatelessWidget {
         );
         return Expanded(
           flex: wide ? flex : 1,
-          child: Container(
-            decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: rim)),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: wide ? 3 : 1.5,
+              vertical: 4,
             ),
-            child: Tooltip(
-              message: detail,
-              child: InkWell(
-                onTap: () => open(panel),
-                child: SizedBox.expand(
-                  child: wide
-                      ? Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: compact ? 6 : 12,
-                          ),
-                          child: Row(
-                            children: [
-                              symbol,
-                              SizedBox(width: gap),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    label,
-                                    Text(
-                                      detail,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: compact ? 12 : 13,
-                                        color: tint == coral ? coral : muted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+            child: Semantics(
+              button: true,
+              child: Material(
+                clipBehavior: Clip.antiAlias,
+                color: pine,
+                shape: RoundedRectangleBorder(
+                  side: BorderSide(color: tint == coral ? coral : actionRim),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Tooltip(
+                  message: detail,
+                  child: InkWell(
+                    onTap: () => open(panel),
+                    child: SizedBox.expand(
+                      child: wide
+                          ? Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 4 : 8,
                               ),
-                            ],
-                          ),
-                        )
-                      : Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [symbol, const SizedBox(height: 3), label],
-                        ),
+                              child: Row(
+                                children: [
+                                  symbol,
+                                  SizedBox(width: gap),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        label,
+                                        Text(
+                                          detail,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: compact ? 12 : 13,
+                                            color: tint == coral
+                                                ? coral
+                                                : muted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (!compact)
+                                    const Icon(
+                                      Icons.chevron_right,
+                                      color: brass,
+                                      size: 16,
+                                    ),
+                                ],
+                              ),
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                symbol,
+                                FittedBox(fit: BoxFit.scaleDown, child: label),
+                              ],
+                            ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -656,7 +720,7 @@ class _BriefingState extends State<_Briefing> {
                 child: InkWell(
                   onTap: () => widget.open(step.panel),
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
+                    padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
@@ -688,11 +752,7 @@ class _BriefingState extends State<_Briefing> {
                                 ),
                               ),
                             ),
-                            const Icon(
-                              Icons.chevron_right,
-                              color: brass,
-                              size: 19,
-                            ),
+                            const ActionMark(),
                           ],
                         ),
                         if (!narrow) ...[
@@ -818,9 +878,7 @@ Future<_Choice?> _orders(
                   height: 1.25,
                 ),
               ),
-        trailing: panel == null
-            ? null
-            : const Icon(Icons.chevron_right, color: brass),
+        trailing: panel == null ? null : const ActionMark(),
         onTap: panel == null
             ? null
             : () => Navigator.pop(ctx, (panel: panel, country: country)),

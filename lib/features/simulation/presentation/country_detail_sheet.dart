@@ -1973,7 +1973,7 @@ class _OpTile extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: enabled ? const Color(0xff21443f) : atlas.night,
     shape: RoundedRectangleBorder(
-      side: BorderSide(color: enabled ? atlas.rim : const Color(0xff284448)),
+      side: BorderSide(color: enabled ? atlas.actionRim : const Color(0xff284448)),
       borderRadius: BorderRadius.circular(4),
     ),
     child: InkWell(
@@ -1987,6 +1987,7 @@ class _OpTile extends StatelessWidget {
               children: [
                 Icon(
                   enabled ? icon : Icons.lock_outline,
+                  semanticLabel: enabled ? null : 'Terkunci',
                   color: enabled ? color : atlas.muted,
                   size: 16,
                 ),
@@ -2001,6 +2002,7 @@ class _OpTile extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (enabled) const Icon(Icons.chevron_right, color: atlas.brass, size: 16),
                 const SizedBox(width: 4),
                 Text(
                   cost == 0 ? (enabled ? 'Gratis' : '—') : '$cost CIP',
@@ -2155,6 +2157,8 @@ class _CountryMapPainter extends CustomPainter {
       text: TextSpan(
         text: country.name,
         style: const TextStyle(
+          fontFamily: 'SourceSans',
+          fontFamilyFallback: atlas.atlasFallbacks,
           fontSize: 11,
           fontWeight: FontWeight.w900,
           color: _Palette.inkDeep,

@@ -9,7 +9,7 @@ import '../../simulation/domain/language_family.dart';
 import '../domain/map_event.dart';
 import '../../simulation/domain/regional_politics.dart';
 import '../../simulation/presentation/atlas_ui.dart'
-    show Frame, brass, ivory, pine, night, rim;
+    show Frame, atlasFallbacks, brass, ivory, pine, night, rim;
 import '../../simulation/presentation/atlas_art.dart';
 import '../domain/atlas.dart';
 import '../domain/landmarks.dart';
@@ -759,7 +759,7 @@ class _WorldMapViewState extends State<WorldMapView>
                 country: c,
                 world: widget.world,
                 year: widget.year,
-                open: widget.isSelectingOrigin || id != null
+                open: widget.isSelectingOrigin || id != null || widget.onInspect == null
                     ? null
                     : () => widget.onInspect?.call(c),
               );
@@ -1273,11 +1273,13 @@ class _StaticLandPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: text,
-        style: TextStyle(
+        // TextPainter does not inherit the theme. Use the local degree glyph.
+        style: const TextStyle(
+          fontFamily: 'SourceSans',
           fontSize: 8.5,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.6,
-          color: Colors.white.withValues(alpha: 0.38),
+          color: Color(0x61ffffff),
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -1731,6 +1733,8 @@ class _StaticLandPainter extends CustomPainter {
         text: TextSpan(
           text: labelText,
           style: TextStyle(
+            fontFamily: 'SourceSans',
+            fontFamilyFallback: atlasFallbacks,
             fontSize: fontSize,
             fontWeight: FontWeight.w800,
             foreground: Paint()
@@ -1746,6 +1750,8 @@ class _StaticLandPainter extends CustomPainter {
         text: TextSpan(
           text: labelText,
           style: TextStyle(
+            fontFamily: 'SourceSans',
+            fontFamilyFallback: atlasFallbacks,
             color: isCoOfficial
                 ? const Color(0xFF69F0AE)
                 : (active ? _MapPalette.labelActive : Colors.white),

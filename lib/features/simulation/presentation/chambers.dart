@@ -46,7 +46,7 @@ extension _PowerRooms on _PoliticsState {
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  border: Border.all(color: rim),
+                  border: Border.all(color: onTap == null ? rim : actionRim),
                   gradient: const LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
@@ -60,6 +60,12 @@ extension _PowerRooms on _PoliticsState {
                 ),
               ),
             ),
+            if (onTap != null)
+              const Positioned(
+                top: 7,
+                right: 7,
+                child: ActionMark(label: 'Masuk'),
+              ),
             Material(
               type: MaterialType.transparency,
               child: InkWell(
@@ -120,7 +126,7 @@ extension _PowerRooms on _PoliticsState {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, size: 18),
+            const ActionMark(),
           ],
         ),
       ),

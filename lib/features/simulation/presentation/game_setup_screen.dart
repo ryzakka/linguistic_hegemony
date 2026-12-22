@@ -521,6 +521,7 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
               onPressed: () => _goToStep(_currentStep - 1),
               icon: const Icon(Icons.arrow_back),
             ),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 title,
@@ -691,7 +692,9 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
               overflow: TextOverflow.ellipsis,
             ),
             leading: Icon(row.$3, color: i == 0 ? _selectedColor : brass),
-            trailing: const Icon(Icons.chevron_right, size: 16),
+            trailing: i == _chapter
+                ? const Icon(Icons.check_circle, color: jade)
+                : const ActionMark(),
             onTap: () => setState(() => _chapter = i),
           ),
       ],
@@ -816,6 +819,13 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
                 color: color,
                 shape: const CircleBorder(),
                 child: IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shape: const CircleBorder(),
+                    side: BorderSide(
+                      color: color == _selectedColor ? ivory : rim,
+                    ),
+                  ),
                   onPressed: () => setState(() => _selectedColor = color),
                   icon: Icon(
                     Icons.check,
@@ -851,10 +861,21 @@ class _GameSetupScreenState extends ConsumerState<GameSetupScreen> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 8),
           selected: selected == v,
           selectedTileColor: const Color(0xff214b46),
-          leading: Icon(selected == v ? Icons.check_circle : icon(v)),
-          title: Text(
-            title(v),
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          leading: Icon(
+            selected == v ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: selected == v ? jade : brass,
+          ),
+          title: Row(
+            children: [
+              Icon(icon(v), size: 18, color: brass),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title(v),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
           ),
           subtitle: Text(
             effect(v),
@@ -1336,6 +1357,7 @@ class _MapGeo {
         text: TextSpan(
           text: s,
           style: TextStyle(
+            fontFamily: 'SourceSans',
             fontSize: 12,
             fontWeight: FontWeight.w900,
             foreground: Paint()
@@ -1351,6 +1373,7 @@ class _MapGeo {
         text: TextSpan(
           text: s,
           style: const TextStyle(
+            fontFamily: 'SourceSans',
             fontSize: 12,
             fontWeight: FontWeight.w900,
             color: _C.ink,

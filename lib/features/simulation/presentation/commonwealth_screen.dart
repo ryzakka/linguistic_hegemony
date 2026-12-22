@@ -66,6 +66,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.arrow_back),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     c.title,
@@ -84,58 +85,10 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
               ],
             ),
           ),
-          ColoredBox(
-            color: const Color(0xe50c2125),
-            child: Row(
-              children: [
-                for (final (i, t) in sections.indexed)
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => view(i),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: i == tab
-                              ? const Color(0xff284844)
-                              : Colors.transparent,
-                          border: Border(
-                            bottom: BorderSide(
-                              color: i == tab ? brass : rim,
-                              width: 2,
-                            ),
-                          ),
-                        ),
-                        child: Flex(
-                          direction: compact ? Axis.vertical : Axis.horizontal,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              icons[i],
-                              color: tab == i ? brass : muted,
-                              size: 19,
-                            ),
-                            if (!compact) const SizedBox(width: 8),
-                            FittedBox(
-                              child: Text(
-                                t,
-                                style: TextStyle(
-                                  color: tab == i ? ivory : muted,
-                                  fontSize: compact ? 12 : 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          AtlasTabs(
+            items: [for (final (i, t) in sections.indexed) (icons[i], t)],
+            selected: tab,
+            onSelect: (i) => view(i),
           ),
           Expanded(
             child: Scrollbar(
@@ -247,7 +200,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
       style: const TextStyle(fontWeight: FontWeight.bold, color: ivory),
     ),
     subtitle: Text(subtitle ?? '${p.occupation(c.year)} · ${p.age(c.year)} th'),
-    trailing: const Icon(Icons.chevron_right, color: muted),
+    trailing: const ActionMark(),
   );
   Widget proposal(Citizen p) {
     // Run the same immutable turn as the real vote so caps and traits match.
@@ -290,7 +243,7 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: brass),
+            const ActionMark(),
           ],
         ),
       ),
@@ -334,7 +287,13 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
       children: [
         InkWell(
           onTap: () => view(tab, c.leader.id),
-          child: Portrait(c.leader, c.year, size: 68),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Portrait(c.leader, c.year, size: 68),
+              const ActionMark(label: 'Profil'),
+            ],
+          ),
         ),
         const SizedBox(width: 16),
         Expanded(
@@ -479,6 +438,8 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
                         '${c.delegates.where((other) => c.voteOf(other) == p.id).length} suara',
                         style: display(16),
                       ),
+                      const SizedBox(height: 10),
+                      const ActionMark(label: 'Profil'),
                     ],
                   ),
                 ),
@@ -789,10 +750,13 @@ class _CommonwealthScreenState extends ConsumerState<CommonwealthScreen> {
           if (c.ruler != null)
             person(
               c.ruler!,
-              subtitle: 'Kepala pemerintahan  •  ${game.district.regime.session} ${game.district.next(c.year)}',
+              subtitle:
+                  'Kepala pemerintahan  •  ${game.district.regime.session} ${game.district.next(c.year)}',
             )
           else
-            Text('Pemerintahan transisi hingga ${game.district.regime.session} ${game.district.next(c.year)}.'),
+            Text(
+              'Pemerintahan transisi hingga ${game.district.regime.session} ${game.district.next(c.year)}.',
+            ),
           const Text(
             'Pendapatan republik +1 CIP per tahun. Sekolah dwibahasa menaikkan kohesi 5 poin dan wibawa akademik 1 poin.',
           ),

@@ -1751,12 +1751,18 @@ class _CleanDilemmaDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            o.cipCost == 0 ? 'Gratis' : '${o.cipCost} CIP',
-            style: TextStyle(
-              color: ok ? brass : coral,
-              fontWeight: FontWeight.bold,
-            ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (ok) const ActionMark(label: 'Pilih'),
+              Text(
+                o.cipCost == 0 ? 'Gratis' : '${o.cipCost} CIP',
+                style: TextStyle(
+                  color: ok ? brass : coral,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
         ],
       ),

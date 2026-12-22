@@ -550,10 +550,20 @@ class _FoundingScreenState extends State<FoundingScreen> {
       _ => d.cause,
     };
     return Material(
-      color: selected ? const Color(0xff28554c) : night,
+      color: selected
+          ? const Color(0xff28554c)
+          : hires.length == 4
+          ? night
+          : pine,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(5),
-        side: BorderSide(color: selected ? brass : rim),
+        side: BorderSide(
+          color: selected
+              ? brass
+              : hires.length == 4
+              ? rim
+              : actionRim,
+        ),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(5),
@@ -568,7 +578,7 @@ class _FoundingScreenState extends State<FoundingScreen> {
           padding: const EdgeInsets.all(11),
           child: Row(
             children: [
-              Portrait(p, 1900, size: 66),
+              Portrait(p, 1900, size: 58),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -599,6 +609,24 @@ class _FoundingScreenState extends State<FoundingScreen> {
                   ],
                 ),
               ),
+              const SizedBox(width: 6),
+              if (selected)
+                const Tooltip(
+                  message: 'Lepas rekan',
+                  child: ActionMark(icon: Icons.remove),
+                )
+              else if (hires.length == 4)
+                const Icon(
+                  Icons.lock_outline,
+                  color: muted,
+                  size: 20,
+                  semanticLabel: 'Semua kursi terisi',
+                )
+              else
+                const Tooltip(
+                  message: 'Rekrut',
+                  child: ActionMark(icon: Icons.add),
+                ),
             ],
           ),
         ),

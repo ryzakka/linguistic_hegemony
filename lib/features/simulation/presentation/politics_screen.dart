@@ -256,17 +256,22 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
             const SizedBox(width: 10),
             Column(
               children: [
-                Icon(
-                  available ? Icons.chevron_right : Icons.lock_outline,
-                  size: 19,
-                  color: tint,
-                ),
+                if (available)
+                  const ActionMark(label: 'Tinjau')
+                else
+                  const Icon(
+                    Icons.lock_outline,
+                    semanticLabel: 'Terkunci',
+                    size: 20,
+                    color: muted,
+                  ),
+                const SizedBox(height: 4),
                 Text(
                   m.order != null
                       ? 'Negara'
                       : m.cost == 0
                       ? 'Gratis'
-                      : '${m.cost}',
+                      : '${m.cost} koin',
                   style: TextStyle(color: tint, fontWeight: FontWeight.bold),
                 ),
               ],
@@ -582,7 +587,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, size: 19),
+                  ActionMark(),
                 ],
               ),
             ),
@@ -920,6 +925,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                   tooltip: 'Kembali ke peta',
                   icon: const Icon(Icons.arrow_back),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     wide ? 'Politik   /   ${c.player.name}' : 'Politik',
@@ -929,7 +935,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                 ),
                 if (wide) caption('${c.year}    /    '),
                 Text(
-                  '${life.money} koin   ·   ${life.actions}/2 ${wide ? "tindakan" : ""}',
+                  '${life.money} koin   ·   ${life.actions}/2 ${wide ? "tindakan" : "aksi"}',
                   style: const TextStyle(
                     color: brass,
                     fontWeight: FontWeight.bold,

@@ -288,7 +288,7 @@ class MapReadout extends StatelessWidget {
               ],
             ),
           ),
-          if (open != null) const Icon(Icons.chevron_right, color: brass),
+          if (open != null) const ActionMark(label: 'Buka'),
         ],
       ),
     );
