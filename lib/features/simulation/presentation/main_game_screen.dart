@@ -359,6 +359,12 @@ class MainGameScreen extends ConsumerWidget {
     final controller = ref.read(gameControllerProvider.notifier);
     final choosing = gameState.status == GameStatus.selectingOrigin;
     final council = gameState.commonwealth;
+    final reason = gameState.pauseReason;
+    final showPause = gameState.status == GameStatus.playing &&
+        gameState.activeDilemma == null && reason != null && reason != PauseReason.panel;
+    final width = MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal;
+    final stacked = width < 640;
+    final toolsTop = showPause && stacked ? 119.0 : 62.0;
 
     final unlockedIds = techNodes
         .where((t) => t.isUnlocked)
@@ -372,7 +378,7 @@ class MainGameScreen extends ConsumerWidget {
 
     Future<void> open(_Panel panel, [Country? target]) async {
       final resume = !ref.read(gameControllerProvider).isPaused;
-      controller.setPaused(true);
+      controller.setPaused(true, reason: PauseReason.panel);
       final nav = Navigator.of(context);
       try {
         switch (panel) {
@@ -564,6 +570,24 @@ class MainGameScreen extends ConsumerWidget {
                   ),
                 ),
 
+                if (showPause)
+                  Positioned.fill(
+                    top: 54,
+                    bottom: 60,
+                    child: IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border.all(color: brass, width: 2),
+                          gradient: const LinearGradient(
+                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Color(0x99632c21), Colors.transparent,
+                              Colors.transparent,Color(0x99632c21)],
+                            stops: [0,.12,.88,1],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 Positioned(
                   top: 0,
                   left: 0,
@@ -576,13 +600,23 @@ class MainGameScreen extends ConsumerWidget {
                   right: 0,
                   child: _CampaignDock(gameState, open),
                 ),
+                if (showPause)
+                  Positioned(
+                    top: 54,
+                    left: stacked || width >= 1060 ? 8 : 62,
+                    right: stacked || width >= 1060 ? 8 : width < 820 ? 286 : 336,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: _PauseRibbon(reason, gameState.gameSpeed, controller.togglePause),
+                    ),
+                  ),
                 if (!choosing) ...[
                   Positioned(
-                    top: 62,
+                    top: toolsTop,
                     right: 9,
                     child: _Briefing(gameState, step, open),
                   ),
-                  const Positioned(left: 8, top: 62, child: WingDragButton()),
+                  Positioned(left: 8, top: toolsTop, child: const WingDragButton()),
                 ],
 
                 // 6. MODAL DILEMA KEBIJAKAN / EVENT REGIONAL
@@ -1636,6 +1670,8 @@ class _CleanDilemmaDialog extends StatelessWidget {
             children: [
               if (!small)
                 Engraving(dilemma.macroRegion == null ? 2 : 3, height: 115),
+              const SizedBox(height: 8),
+              caption('Jeda otomatis • Pilih keputusan', color: coral),
               const SizedBox(height: 10),
               Row(
                 children: [

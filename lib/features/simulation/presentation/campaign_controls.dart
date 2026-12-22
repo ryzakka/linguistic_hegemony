@@ -146,6 +146,136 @@ Widget _strip(List<Widget> children, {bool bottom = false}) => DecoratedBox(
   ),
 );
 
+/// The ribbon leaves the map interactive, including the political briefing.
+class _PauseRibbon extends StatelessWidget {
+  const _PauseRibbon(this.reason, this.speed, this.onResume);
+  final PauseReason reason;
+  final int speed;
+  final VoidCallback onResume;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = reason.automatic
+        ? 'JEDA OTOMATIS'
+        : reason == PauseReason.manual
+        ? 'JEDA MANUAL'
+        : 'WAKTU DIJEDA';
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        height: 58,
+        constraints: const BoxConstraints(maxWidth: 378),
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xff692e27), Color(0xff391d20)],
+          ),
+          border: Border.all(color: brass, width: 1.5),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(10),
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Colors.black54,
+              blurRadius: 9,
+              offset: Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.pause_circle_outline, color: brass, size: 30),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: display(14, brass)),
+                      Text(
+                        reason.label,
+                        style: const TextStyle(
+                          color: ivory,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            FilledButton(
+              key: const ValueKey('resume-clock'),
+              onPressed: onResume,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.play_arrow_rounded, size: 20),
+                  Text(
+                    '${reason == PauseReason.start ? "Mulai" : "Lanjut"} $speed×',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AutoPauseSetting extends ConsumerWidget {
+  const _AutoPauseSetting();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(
+      gameControllerProvider.select((game) => game.autoPause),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        caption('Jeda otomatis'),
+        DropdownButton<AutoPause>(
+          key: const ValueKey('auto-pause'),
+          isExpanded: true,
+          value: mode,
+          icon: const Icon(Icons.expand_more, color: brass),
+          items: [
+            for (final option in AutoPause.values)
+              DropdownMenuItem(value: option, child: Text(option.label)),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              ref.read(gameControllerProvider.notifier).setAutoPause(value);
+            }
+          },
+        ),
+        Text(
+          mode.description,
+          style: const TextStyle(color: muted, height: 1.25),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+}
+
 class _CampaignHeader extends StatelessWidget {
   const _CampaignHeader(this.game, this.controller, this.open);
   final GameState game;
@@ -298,7 +428,7 @@ class _CampaignHeader extends StatelessWidget {
                       if (expanded)
                         Flexible(
                           child: Text(
-                            paused ? 'Jalankan' : 'Jeda',
+                            paused ? 'Lanjutkan' : 'Jeda',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -533,7 +663,7 @@ class _BriefingState extends State<_Briefing> {
                       children: [
                         Text(
                           [
-                            if (game.isPaused) 'JEDA' else 'ARAHAN',
+                            'ARAHAN',
                             if (narrow)
                               '${game.culturalPoints} CIP'
                             else
@@ -750,6 +880,9 @@ Future<_Choice?> _orders(
                                 _Panel.identity,
                               ),
                               if (playing) ...[
+                                const Divider(color: rim),
+                                const _AutoPauseSetting(),
+                                const Divider(color: rim),
                                 action(
                                   Icons.public,
                                   'Pengaruh dunia',

@@ -150,6 +150,8 @@ Buka **Menu kampanye** untuk memeriksa pengaruh dunia, peringkat bahasa, dewan p
 
 ### Kecepatan waktu
 
+Saat muncul pita merah tua di peta, baca alasan jeda dan tekan **Lanjut** untuk kembali ke kecepatan sebelumnya. Buka **Menu kampanye → Jeda otomatis** untuk memilih **Peristiwa penting** (bawaan), **Hanya dilema** atau **Semua kabar politik**. [Lihat aturan jeda](docs/perjalanan-politik.md#mengatur-jeda-waktu).
+
 Setiap langkah simulasi memajukan kalender 15 hari. Di layar kecil, ketuk angka kecepatan untuk berganti antara 1×, 2× dan 4×. Laporan, sidang, riset dan agenda menjeda waktu selama dibaca. Saat ditutup, simulasi kembali ke keadaan sebelumnya.
 
 | Tombol | Tindakan |

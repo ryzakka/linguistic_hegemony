@@ -194,7 +194,6 @@ class GameController extends StateNotifier<GameState> {
       currentDate: DateTime(1900, 1, 1),
       rivals: freshRivals,
       countries: freshRivals.syncRivalDominance(freshCountries),
-      isPaused: true,
       status: GameStatus.selectingOrigin,
       activeBubbles: const [],
       activeArcs: const [],
@@ -278,7 +277,7 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(
       countries: updatedCountries,
       status: GameStatus.playing,
-      isPaused: true,
+      pauseReason: PauseReason.start,
       selectedCountryId: countryId,
       playerHubId: countryId,
       activeBubbles: const [],
@@ -1292,7 +1291,6 @@ class GameController extends StateNotifier<GameState> {
       (state.globalPrestige + option.prestigeDelta).clamp(1.0, 100.0),
       chronicleLog: logUpdate,
       clearDilemma: true,
-      isPaused: false,
     );
 
     if (forcedCrisis != null && victimCountry != null) {
@@ -1456,7 +1454,7 @@ class GameController extends StateNotifier<GameState> {
     _ticker?.cancel();
     _ticker = null;
     if (state.status == GameStatus.playing) {
-      state = state.copyWith(isPaused: true);
+      state = state.copyWith(pauseReason: PauseReason.restored);
       saveNow();
     }
   }
@@ -2561,7 +2559,6 @@ class GameController extends StateNotifier<GameState> {
       activeArcs: validArcs,
       history: updatedHistory,
       activeDilemma: triggeredDilemma,
-      isPaused: triggeredDilemma != null ? true : state.isPaused,
       rivalCounterAttacksFaced: counterAttacksToday,
       chronicleLog: logAfter,
     );
@@ -2583,24 +2580,12 @@ class GameController extends StateNotifier<GameState> {
         countries: state.countries.map(politics.named).toList(),
       );
       final next = previous.advance(nextDate.year, district: current.district);
-      final major =
-          next.life.actor != previous.life.actor ||
-          next.party.report != previous.party.report ||
-          next.party.lastCongress != previous.party.lastCongress ||
-          next.party.lastMotion != previous.party.lastMotion ||
-          next.life.network.invitation != null ||
-          next.life.network.deadline == next.year ||
-          (previous.life.network.patron != null && next.life.network.patron == null) ||
-          current.district.due(next.year) ||
-          current.district.government?.generation != state.district.government?.generation ||
-          current.district.regime != state.district.regime ||
-          (next.sponsor != null && !next.life.pledged) ||
-          next.life.office != previous.life.office ||
-          next.life.achieved(next.life.ambition) !=
-              previous.life.achieved(previous.life.ambition);
+      // Keep the same autosave coverage even when an alert is silenced.
+      final alert = current.annualAlert(previous, next, state.district);
+      final stop = alert != null && current.autoPause.stopsAt(alert);
       state = current.copyWith(
         commonwealth: next,
-        isPaused: current.isPaused || major,
+        pauseReason: stop ? alert : null,
         culturalPoints: current.culturalPoints + previous.annualIncome,
       );
       if (politics.events.isNotEmpty &&
@@ -2610,7 +2595,7 @@ class GameController extends StateNotifier<GameState> {
       if (next.archive.length > previous.archive.length) {
         _pushNews(next.archive.first, next.title, state.playerColor);
       }
-      if (major) saveNow();
+      if (alert != null) saveNow();
     }
     _checkAndRewardEraMandate();
 
@@ -3799,23 +3784,26 @@ class GameController extends StateNotifier<GameState> {
     state = state.copyWith(newsFeed: list);
   }
 
-  void setPaused(bool paused) {
-    if (state.status != GameStatus.playing) return;
-    if (state.isPaused == paused) return;
-    state = state.copyWith(isPaused: paused);
+  void setAutoPause(AutoPause preference) {
+    if (state.autoPause == preference) return;
+    state = state.copyWith(autoPause: preference);
+    saveNow();
   }
 
-  void togglePause() {
-    if (state.status == GameStatus.selectingOrigin) return;
-    state = state.copyWith(isPaused: !state.isPaused);
+  void setPaused(bool paused, {PauseReason reason = PauseReason.manual}) {
+    if (state.status != GameStatus.playing || state.activeDilemma != null ||
+        state.isPaused == paused) {
+      return;
+    }
+    state = state.copyWith(pauseReason: reason, resumeClock: !paused);
   }
+
+  void togglePause() => setPaused(!state.isPaused);
 
   void setSpeed(int speed) {
     if (state.status != GameStatus.playing || state.activeDilemma != null) return;
-    state = state.copyWith(gameSpeed: speed, isPaused: false);
-    if (state.status == GameStatus.playing) {
-      _startSimulation();
-    }
+    state = state.copyWith(gameSpeed: speed, resumeClock: true);
+    _startSimulation();
   }
 
   bool spendPoints(int amount) {

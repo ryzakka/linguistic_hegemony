@@ -1,4 +1,6 @@
 import 'dart:ui' as ui;
+import 'package:linguistic_hegemony/features/map/domain/map_event.dart';
+import 'package:linguistic_hegemony/features/simulation/data/campaign_save_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:linguistic_hegemony/features/simulation/presentation/atlas_art.dart';
 import 'package:flutter/services.dart';
@@ -82,6 +84,131 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 450));
   }
+
+  testWidgets('Annual advice only pauses with all political alerts', (t) async {
+    ctrl.selectOriginCountry('USA');
+    final december = game().copyWith(currentDate: DateTime(1900, 12, 26));
+    for (final mode in AutoPause.values) {
+      ctrl.loadRestoredGame(december.copyWith(autoPause: mode), [], 0, [], []);
+      ctrl.setSpeed(1);
+      await t.pump(const Duration(milliseconds: 810));
+      expect(game().commonwealth!.sponsor, isNotNull);
+      expect(
+        game().pauseReason,
+        mode == AutoPause.all ? PauseReason.offer : null,
+      );
+      expect(game().isPaused, mode == AutoPause.all);
+    }
+    scope.dispose();
+  });
+
+  testWidgets('Intrigue stops only once, or stays live with only dilemmas', (
+    t,
+  ) async {
+    ctrl.selectOriginCountry('GBR');
+    final december = game().copyWith(
+      currentDate: DateTime(1900, 12, 26),
+      commonwealth: Commonwealth.found(movement: Movement.party),
+    );
+    ctrl.loadRestoredGame(december, [], 0, [], []);
+    ctrl.setSpeed(2);
+    await t.pump(const Duration(milliseconds: 420));
+    expect(game().pauseReason, PauseReason.intrigue);
+    final id = game().commonwealth!.party.insider;
+    expect(ctrl.politicalAction(Move.meet, target: id), true);
+    final resolved = game().copyWith(currentDate: DateTime(1901, 12, 26));
+    ctrl.loadRestoredGame(resolved, [], 0, [], []);
+    ctrl.setSpeed(2);
+    await t.pump(const Duration(milliseconds: 420));
+    expect(game().commonwealth!.party.plotting, isFalse);
+    expect(game().isPaused, isFalse);
+    ctrl.loadRestoredGame(december, [], 0, [], []);
+    ctrl.setAutoPause(AutoPause.dilemmas);
+    ctrl.setSpeed(4);
+    await t.pump(const Duration(milliseconds: 210));
+    expect(game().commonwealth!.party.plotting, isTrue);
+    expect(game().isPaused, isFalse);
+    scope.dispose();
+  });
+
+  testWidgets('Dilemmas block speed and preserve a simultaneous alert', (
+    t,
+  ) async {
+    ctrl.selectOriginCountry('GBR');
+    const choice = DilemmaOption(label: 'Terima', effectSummary: 'Tetap');
+    const dilemma = DilemmaEvent(
+      id: 'clock',
+      title: 'Pilihan',
+      description: 'Uji',
+      targetCountryId: 'GLOBAL',
+      options: [choice],
+    );
+    ctrl.setSpeed(2);
+    final running = game();
+    for (final cause in [null, PauseReason.intrigue]) {
+      ctrl.loadRestoredGame(
+        running.copyWith(activeDilemma: dilemma, pauseReason: cause),
+        [],
+        0,
+        [],
+        [],
+      );
+      ctrl.togglePause();
+      ctrl.setSpeed(4);
+      await t.pump(const Duration(milliseconds: 500));
+      expect(game().currentDate, running.currentDate);
+      expect(game().isPaused, true);
+      expect(game().gameSpeed, 2);
+      ctrl.resolveDilemma(choice);
+      expect(game().isPaused, cause != null);
+      expect(game().pauseReason, cause);
+    }
+    scope.dispose();
+  });
+
+  test('Save restoration remembers preferences, also handles legacy data', () {
+    final data = <String, dynamic>{
+      'currentDate': '1900-01-01',
+      'playerHubId': 'GBR',
+    };
+    GameState read() =>
+        CampaignSaveStorage.reconstructGameState(data, game().countries);
+    expect(read().autoPause, AutoPause.important);
+    expect(read().gameSpeed, 1);
+    data.addAll({'autoPause': 'unknown', 'gameSpeed': 0});
+    expect(read().autoPause, AutoPause.important);
+    expect(read().gameSpeed, 1);
+    data.addAll({'autoPause': 'dilemmas', 'gameSpeed': 4});
+    final restored = read();
+    expect(restored.pauseReason, PauseReason.restored);
+    expect(restored.autoPause, AutoPause.dilemmas);
+    expect(restored.gameSpeed, 4);
+  });
+
+  testWidgets('Pause ribbon, settings and space bar work on phones', (t) async {
+    ctrl.selectOriginCountry('IDN');
+    await render(t, const Size(320, 620));
+    expect(find.text('Kampanye siap'), findsOneWidget);
+    await tap(t, find.byKey(const ValueKey('resume-clock')));
+    expect(game().isPaused, false);
+    await t.sendKeyEvent(LogicalKeyboardKey.space);
+    await t.pump();
+    expect(find.text('JEDA MANUAL'), findsOneWidget);
+    final date = game().currentDate;
+    await tap(t, find.byTooltip('Menu kampanye'));
+    await tap(t, find.byKey(const ValueKey('auto-pause')));
+    await tap(t, find.text('Hanya dilema').last);
+    await tap(t, find.byTooltip('Tutup'));
+    expect(game().autoPause, AutoPause.dilemmas);
+    expect(game().pauseReason, PauseReason.manual);
+    expect(game().currentDate, date);
+    await tap(t, find.text('Lanjut 1×'));
+    await t.pump(const Duration(seconds: 1));
+    expect(game().currentDate.isAfter(date), true);
+    expect(find.text('JEDA MANUAL'), findsNothing);
+    await t.pumpWidget(const SizedBox.shrink());
+    scope.dispose();
+  });
 
   testWidgets(
     'Historical city search and conflict links focus the correct territory',

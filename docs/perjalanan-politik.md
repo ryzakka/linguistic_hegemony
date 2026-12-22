@@ -16,6 +16,18 @@ Contoh pembukaan di Hindia Belanda dengan keluarga guru, partai politik dan ideo
 
 Buka **Politik** dengan tombol P. Gunakan **Spasi** untuk menjalankan atau menjeda waktu. Penghasilan dan dua tindakan baru tersedia setiap Januari. Tindakan yang sama hanya bisa dijalankan sekali per tahun. Menjawab tawaran, memilih pewaris dan pensiun tidak menghabiskan tindakan.
 
+## Mengatur jeda waktu
+
+Pita merah tua dan bingkai emas menandai kalender yang berhenti. Pita menunjukkan alasan jeda serta kecepatan saat dilanjutkan. Tekan **Spasi** atau tombol putar untuk melanjutkan. Membuka laporan, riset atau agenda hanya menahan waktu selama panel terbuka. Jika waktu sudah dijeda sebelumnya, menutup panel mempertahankan jeda itu.
+
+Buka **Menu kampanye → Jeda otomatis** untuk memilih seberapa sering waktu berhenti.
+
+- **Peristiwa penting** merupakan pengaturan awal. Waktu berhenti untuk intrik baru, skandal, pergantian generasi, tenggat janji faksi, perubahan rezim, hasil pencalonan, mosi, pergantian ketua yang melibatkan pemain, dan perubahan jabatan.
+- **Hanya dilema** membiarkan waktu berjalan saat ada kabar politik. Pantau kartu arahan untuk intrik dan tenggat janji.
+- **Semua kabar politik** juga menjeda waktu saat ada undangan, tawaran pengurus, laporan kongres, dan perkara yang sudah selesai.
+
+Kartu dilema selalu menunggu keputusan. Jika ada peristiwa politik yang juga memicu jeda pada saat yang sama, pita akan menunjukkan alasannya setelah kamu memilih. Simpanan mengingat kecepatan dan pilihan jeda. Saat dimuat, waktu menunggu kamu menekan **Lanjut**.
+
 ## Mengapa dukungan berubah?
 
 Layar **Karier** menunjukkan perkiraan dari 100 poin dukungan. Dalam pemilu, setiap poin mewakili satu kursi. Pengaruh rata-rata, organisasi politik, reputasi pribadi, kohesi, petahana, sekutu dan kefasihan warga mengangkat perkiraan. Kekuatan pesaing, ketegangan lokal, perang, blokade serta krisis dapat menguranginya. Nilai saat penetapan mandat menentukan hasil. Angka hari ini bisa berubah saat pergantian tahun.
@@ -91,7 +103,7 @@ Buka **Politik → Intrik**. Pilih **Laporan** untuk memeriksa ancaman, **Partai
 
 ### Ketika orang dalam bersekongkol
 
-Waktu berhenti saat komplotan terbentuk. Kamu punya waktu sampai pergantian tahun. Periksa nama kedua pelaku dan tuduhan mereka di **Laporan**. Tokoh ambisius dan pengurus yang kurang loyal lebih rentan direkrut. Sekutu dengan loyalitas di bawah 70 bisa membelot.
+Kecuali dalam mode **Hanya dilema**, waktu berhenti saat komplotan terbentuk. Kamu punya waktu sampai pergantian tahun. Periksa nama kedua pelaku dan tuduhan mereka di **Laporan**. Tokoh ambisius dan pengurus yang kurang loyal lebih rentan direkrut. Sekutu dengan loyalitas di bawah 70 bisa membelot.
 
 Baca motif orang dalam sebelum menghabiskan tindakan. Motif tetap sama hingga perkara selesai, termasuk setelah menyimpan dan memuat ulang gim.
 

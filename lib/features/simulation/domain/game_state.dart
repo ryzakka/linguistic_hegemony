@@ -7,6 +7,8 @@ import 'language_family.dart';
 import 'regional_politics.dart';
 import 'rival_language.dart';
 
+part 'campaign_clock.dart';
+
 enum GameStatus {
   selectingOrigin,
   playing,
@@ -178,7 +180,9 @@ class GameState {
   final WorldPolitics world;
   final Commonwealth? commonwealth;
   final DateTime currentDate;
-  final bool isPaused;
+  final PauseReason? pauseReason;
+  final AutoPause autoPause;
+  bool get isPaused => pauseReason != null || activeDilemma != null;
   final int gameSpeed;
   final double aiTranslationProgress;
   final double globalThreat;
@@ -237,7 +241,8 @@ class GameState {
     this.world = WorldPolitics.january1900,
     this.commonwealth,
     required this.currentDate,
-    this.isPaused = true,
+    this.pauseReason = PauseReason.start,
+    this.autoPause = AutoPause.important,
     this.gameSpeed = 1,
     this.aiTranslationProgress = 0.0,
     this.globalThreat = 0.05,
@@ -593,7 +598,9 @@ class GameState {
     WorldPolitics? world,
     Commonwealth? commonwealth,
     DateTime? currentDate,
-    bool? isPaused,
+    PauseReason? pauseReason,
+    bool resumeClock = false,
+    AutoPause? autoPause,
     int? gameSpeed,
     double? aiTranslationProgress,
     double? globalThreat,
@@ -643,7 +650,8 @@ class GameState {
       world: world ?? this.world,
       commonwealth: commonwealth ?? this.commonwealth,
       currentDate: currentDate ?? this.currentDate,
-      isPaused: isPaused ?? this.isPaused,
+      pauseReason: resumeClock ? null : (pauseReason ?? this.pauseReason),
+      autoPause: autoPause ?? this.autoPause,
       gameSpeed: gameSpeed ?? this.gameSpeed,
       aiTranslationProgress:
       aiTranslationProgress ?? this.aiTranslationProgress,
