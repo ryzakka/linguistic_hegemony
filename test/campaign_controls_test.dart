@@ -185,6 +185,25 @@ void main() {
     expect(restored.gameSpeed, 4);
   });
 
+  testWidgets('Holding Space changes the campaign clock only once', (t) async {
+    ctrl.selectOriginCountry('IDN');
+    await render(t, const Size(1160, 700));
+    const key = LogicalKeyboardKey.space;
+    for (final paused in [false, true]) {
+      final before = game().currentDate;
+      await t.sendKeyDownEvent(key);
+      await t.pump();
+      expect(game().isPaused, paused);
+      await t.sendKeyRepeatEvent(key);
+      await t.pump(const Duration(seconds: 1));
+      await t.sendKeyUpEvent(key);
+      expect(game().isPaused, paused);
+      expect(game().currentDate == before, paused);
+    }
+    await t.pumpWidget(const SizedBox.shrink());
+    scope.dispose();
+  });
+
   testWidgets('Pause ribbon, settings and space bar work on phones', (t) async {
     ctrl.selectOriginCountry('IDN');
     await render(t, const Size(320, 620));

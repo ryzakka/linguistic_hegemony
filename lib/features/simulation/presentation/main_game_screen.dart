@@ -483,25 +483,25 @@ class MainGameScreen extends ConsumerWidget {
       bindings: {
         if (gameState.status == GameStatus.playing &&
             gameState.activeDilemma == null) ...{
-          const SingleActivator(LogicalKeyboardKey.space):
+          const SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
               controller.togglePause,
-          const SingleActivator(LogicalKeyboardKey.keyT): () =>
+          const SingleActivator(LogicalKeyboardKey.keyT, includeRepeats: false): () =>
               open(_Panel.research),
-          const SingleActivator(LogicalKeyboardKey.digit1): () =>
+          const SingleActivator(LogicalKeyboardKey.digit1, includeRepeats: false): () =>
               controller.setSpeed(1),
-          const SingleActivator(LogicalKeyboardKey.digit2): () =>
+          const SingleActivator(LogicalKeyboardKey.digit2, includeRepeats: false): () =>
               controller.setSpeed(2),
-          const SingleActivator(LogicalKeyboardKey.digit4): () =>
+          const SingleActivator(LogicalKeyboardKey.digit4, includeRepeats: false): () =>
               controller.setSpeed(4),
           if (council != null)
-            const SingleActivator(LogicalKeyboardKey.keyP): () =>
+            const SingleActivator(LogicalKeyboardKey.keyP, includeRepeats: false): () =>
                 open(_Panel.politics),
           if (council != null)
-            const SingleActivator(LogicalKeyboardKey.keyS): () =>
+            const SingleActivator(LogicalKeyboardKey.keyS, includeRepeats: false): () =>
                 open(_Panel.founders),
-          const SingleActivator(LogicalKeyboardKey.keyA): () =>
+          const SingleActivator(LogicalKeyboardKey.keyA, includeRepeats: false): () =>
               open(_Panel.agenda),
-          const SingleActivator(LogicalKeyboardKey.keyF): () =>
+          const SingleActivator(LogicalKeyboardKey.keyF, includeRepeats: false): () =>
               open(_Panel.search),
         },
       },
