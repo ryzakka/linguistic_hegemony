@@ -4,6 +4,7 @@ import 'package:linguistic_hegemony/features/map/domain/atlas.dart';
 import 'package:linguistic_hegemony/features/map/presentation/world_map_view.dart';
 import 'package:linguistic_hegemony/features/map/presentation/world_map_controller.dart';
 import 'package:linguistic_hegemony/features/map/presentation/political_map.dart';
+import 'package:linguistic_hegemony/features/map/presentation/map_miniatures.dart';
 import 'package:linguistic_hegemony/features/simulation/domain/game_state.dart';
 import 'package:linguistic_hegemony/features/simulation/domain/language_family.dart';
 import 'package:linguistic_hegemony/features/simulation/domain/regional_politics.dart';
@@ -209,6 +210,25 @@ void main() {
       await tester.tapAt(size.center(Offset.zero));
       await tester.pump();
       expect(selected, 'IND');
+      Future<void> changeDetail(AtlasDetail detail) async {
+        await tester.tap(find.byTooltip('Detail peta'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(detail.label));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<AtlasDetailButton>(find.byType(AtlasDetailButton))
+              .detail,
+          detail,
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      await changeDetail(AtlasDetail.forces);
+      expect(find.byType(MiniatureMarker), findsWidgets);
+      await changeDetail(AtlasDetail.borders);
+      expect(find.byType(MiniatureMarker), findsNothing);
+      await changeDetail(AtlasDetail.cities);
       await tester.tap(find.byTooltip('Seluruh dunia'));
       await tester.pumpAndSettle();
       expect(

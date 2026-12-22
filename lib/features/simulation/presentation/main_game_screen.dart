@@ -6,6 +6,8 @@ import 'package:intl/intl.dart';
 import '../../../core/audio/sound_fx.dart';
 import '../../map/domain/map_event.dart';
 import '../../map/domain/atlas.dart';
+import '../../map/domain/landmarks.dart';
+import '../../map/presentation/map_miniatures.dart';
 import '../../map/presentation/world_map_controller.dart';
 import '../../map/presentation/world_map_view.dart';
 import '../../tech_tree/presentation/tech_tree_controller.dart';
@@ -242,7 +244,7 @@ class MainGameScreen extends ConsumerWidget {
               builder: (context, refresh) {
                 final matches = countries.where(
                   (country) =>
-                      '${country.name} ${country.id} ${atlas1900[country.id]?.freeName} ${atlas1900[country.id]?.name} ${game.world.jurisdiction(country, game.currentDate.year)} ${atlas1900[game.world.sovereign(country.id)]?.name}'
+                      '${country.name} ${country.id} ${landmarks[country.id]?.name ?? ''} ${atlas1900[country.id]?.freeName} ${atlas1900[country.id]?.name} ${game.world.jurisdiction(country, game.currentDate.year)} ${atlas1900[game.world.sovereign(country.id)]?.name}'
                           .toLowerCase()
                           .contains(search),
                 );
@@ -255,7 +257,7 @@ class MainGameScreen extends ConsumerWidget {
                           Expanded(
                             child: TextField(
                               decoration: const InputDecoration(
-                                hintText: 'Cari wilayah atau nama historis',
+                                hintText: 'Cari kota atau wilayah',
                                 prefixIcon: Icon(Icons.search),
                               ),
                               onChanged: (v) => refresh(
@@ -280,12 +282,19 @@ class MainGameScreen extends ConsumerWidget {
                               ),
                             for (final country in matches)
                               ListTile(
+                                leading: landmarks[country.id] == null
+                                    ? null
+                                    : MapPiece(landmarks[country.id]!.art),
                                 title: Text(country.name),
                                 subtitle: Text(
-                                  game.world.jurisdiction(
-                                    country,
-                                    game.currentDate.year,
-                                  ),
+                                  [
+                                    if (landmarks[country.id] case final city?)
+                                      city.name,
+                                    game.world.jurisdiction(
+                                      country,
+                                      game.currentDate.year,
+                                    ),
+                                  ].join(' · '),
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: () => Navigator.pop(context, country),
@@ -303,7 +312,14 @@ class MainGameScreen extends ConsumerWidget {
       ),
     );
     if (choice != null && context.mounted) {
-      map.focus(choice);
+      final city = landmarks[choice.id];
+      map.focus(
+        choice,
+        city:
+            search.isNotEmpty &&
+            city != null &&
+            city.name.toLowerCase().contains(search),
+      );
       if (game.status == GameStatus.selectingOrigin) {
         await _confirmOrigin(context, game, controller, choice);
       } else {
@@ -380,7 +396,16 @@ class MainGameScreen extends ConsumerWidget {
               ),
             );
           case _Panel.key:
-            await showPoliticalKey(context, gameState.world);
+            final choice = await showPoliticalKey(
+              context,
+              gameState.world,
+              countries: gameState.countries,
+              year: gameState.currentDate.year,
+            );
+            if (choice != null && context.mounted) {
+              ref.read(worldMapControllerProvider).focus(choice, city: true);
+              if (!choosing) controller.selectCountryForInspection(choice.id);
+            }
           case _Panel.news:
             await _showNewsList(context, [
               for (final n in gameState.newsFeed)

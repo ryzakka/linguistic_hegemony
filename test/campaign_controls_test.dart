@@ -60,6 +60,37 @@ void main() {
     await t.pump(const Duration(milliseconds: 450));
   }
 
+  testWidgets(
+    'Historical city search and conflict links focus the correct territory',
+    (t) async {
+      ctrl.selectOriginCountry('DEU');
+      await render(t, const Size(390, 844));
+      await tap(t, find.byTooltip('Cari wilayah'));
+      await t.enterText(find.byType(TextField), 'batavia');
+      await t.pump();
+      await tap(t, find.byType(ListTile).first);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(game().selectedCountryId, 'IDN');
+      expect(
+        t.getCenter(find.byKey(const ValueKey('atlas-IDN'))).dx,
+        closeTo(195, 1),
+      );
+      await tap(t, find.byTooltip('Legenda politik'));
+      final aceh = find.widgetWithText(ActionChip, 'Aceh');
+      await t.ensureVisible(aceh);
+      await tap(t, aceh);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(game().selectedCountryId, 'ACE');
+      expect(
+        t.getCenter(find.byKey(const ValueKey('atlas-ACE'))).dx,
+        closeTo(195, 1),
+      );
+      expect(game().isPaused, isTrue);
+      await t.pumpWidget(const SizedBox.shrink());
+      scope.dispose();
+    },
+  );
+
   for (final size in [
     const Size(320, 620),
     const Size(375, 744),

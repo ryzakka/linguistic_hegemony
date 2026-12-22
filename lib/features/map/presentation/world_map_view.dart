@@ -1,6 +1,6 @@
 import 'dart:math';
 import 'dart:ui' as ui;
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import '../../simulation/domain/country.dart';
@@ -10,7 +10,9 @@ import '../domain/map_event.dart';
 import '../../simulation/domain/regional_politics.dart';
 import '../../simulation/presentation/atlas_ui.dart' show Frame, brass;
 import '../domain/atlas.dart';
+import '../domain/landmarks.dart';
 import 'political_map.dart';
+import 'map_miniatures.dart';
 import 'sea_router.dart';
 import 'world_map_controller.dart';
 
@@ -87,6 +89,20 @@ class _WorldMapViewState extends State<WorldMapView>
     with TickerProviderStateMixin {
   final _hover = ValueNotifier<String?>(null);
   Size? _viewport;
+  AtlasDetail _detail = AtlasDetail.cities;
+  List<AtlasPin> _pins = const [];
+
+  Country? _pinAt(Offset point) {
+    // At world scale a miniature may cover several neighbours. Preserve
+    // territorial hit testing there, but keep offshore pieces reachable.
+    for (final pin in _pins) {
+      if (pin.bounds.contains(point)) {
+        if (_currentZoom < .8) return _countryAtScene(point) ?? pin.country;
+        return pin.country;
+      }
+    }
+    return null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -239,7 +255,13 @@ class _WorldMapViewState extends State<WorldMapView>
     if (_currentZoom != z) setState(() => _currentZoom = z);
   }
 
-  void _focus(Country c) {
+  void _focus(Country c, {bool city = false}) {
+    final landmark = landmarks[c.id];
+    if (city && landmark != null) {
+      setState(() => _detail = AtlasDetail.cities);
+      _move(WorldMapView.latLonToOffset(landmark.lat, landmark.lon), 3.4);
+      return;
+    }
     final point = WorldMapView.latLonToOffset(
       c.labelCoord.first,
       c.labelCoord.last,
@@ -336,7 +358,7 @@ class _WorldMapViewState extends State<WorldMapView>
 
   void _handleCanvasTap(TapUpDetails details) {
     final scenePoint = _transformController.toScene(details.localPosition);
-    final country = _countryAtScene(scenePoint);
+    final country = _pinAt(scenePoint) ?? _countryAtScene(scenePoint);
     if (country != null) {
       widget.onCountryTap?.call(country);
     } else {
@@ -392,12 +414,44 @@ class _WorldMapViewState extends State<WorldMapView>
 
     final compact = view.height < 490;
     final political = widget.colorMode == MapColorMode.political;
+    final bases =
+        widget.isSelectingOrigin || (political && _detail == AtlasDetail.forces)
+        ? const <({BaseMarker marker, Offset pos})>[]
+        : _layoutMarkers();
+    final reserved = [
+      for (final entry in bases)
+        Rect.fromCenter(
+          center: entry.pos,
+          width: (_currentZoom > 2.9 ? 116 : 28) / _currentZoom,
+          height: 38 / _currentZoom,
+        ),
+      for (final bubble in widget.bubbles)
+        Rect.fromCenter(
+          center: WorldMapView.latLonToOffset(bubble.lat, bubble.lon),
+          width: 44 / _currentZoom,
+          height: 44 / _currentZoom,
+        ),
+    ];
+    _pins = !political
+        ? const []
+        : layoutMiniatures(
+            countries: widget.countries,
+            world: widget.world,
+            year: widget.year,
+            zoom: _currentZoom,
+            detail: _detail,
+            selected: widget.selectedCountryId,
+            project: WorldMapView.latLonToOffset,
+            reserved: reserved,
+          );
+    final clearances = [...reserved, for (final p in _pins) p.bounds];
     _StaticLandPainter painter(_LandLayer layer) => _StaticLandPainter(
       layer: layer,
       world: widget.world,
       year: widget.year,
       zoom: _currentZoom,
       signature: sig,
+      clearances: clearances,
       pathsVersion: _pathsVersion,
       land: _landUnion,
       countries: widget.countries,
@@ -454,7 +508,10 @@ class _WorldMapViewState extends State<WorldMapView>
       children: [
         MouseRegion(
           onExit: (_) => _hover.value = null,
-          onHover: (e) => _hover.value = _countryAtGlobal(e.position)?.id,
+          onHover: (e) => _hover.value =
+              (_pinAt(_transformController.toScene(e.localPosition)) ??
+                      _countryAtGlobal(e.position))
+                  ?.id,
           child: ColoredBox(
             color: _MapPalette.oceanEdge,
             child: GestureDetector(
@@ -512,6 +569,7 @@ class _WorldMapViewState extends State<WorldMapView>
                                 ? const SizedBox.shrink()
                                 : CustomPaint(
                                     painter: _HoverPainter(
+                                      zoom: _currentZoom,
                                       path: _countryPaths[id]!,
                                       color: brass,
                                     ),
@@ -533,6 +591,7 @@ class _WorldMapViewState extends State<WorldMapView>
                                 }
                                 return CustomPaint(
                                   painter: _HoverPainter(
+                                    zoom: _currentZoom,
                                     path: path,
                                     color: hover.ok
                                         ? widget.playerColor
@@ -558,27 +617,34 @@ class _WorldMapViewState extends State<WorldMapView>
                             ),
                           ),
                         ),
-                      for (final entry in _layoutMarkers())
-                        if (!widget.isSelectingOrigin)
-                          Positioned(
-                            left: entry.pos.dx - 110,
-                            top: entry.pos.dy - 15,
-                            width: 220,
-                            child: IgnorePointer(
-                              child: Transform.scale(
-                                alignment: const Alignment(0, -.38),
-                                scale: (.86 / _currentZoom).clamp(.12, 1.16),
-                                child: _BaseMarkerPin(
-                                  marker: entry.marker,
-                                  showLabel:
-                                      _currentZoom > 2.9 ||
-                                      (_currentZoom > 1.15 &&
-                                          entry.marker.countryId ==
-                                              widget.selectedCountryId),
-                                ),
+                      for (final pin in _pins)
+                        Positioned.fromRect(
+                          key: ValueKey('atlas-${pin.country.id}'),
+                          rect: pin.bounds,
+                          child: IgnorePointer(
+                            child: MiniatureMarker(pin, _currentZoom),
+                          ),
+                        ),
+                      for (final entry in bases)
+                        Positioned(
+                          left: entry.pos.dx - 110,
+                          top: entry.pos.dy - 15,
+                          width: 220,
+                          child: IgnorePointer(
+                            child: Transform.scale(
+                              alignment: const Alignment(0, -.38),
+                              scale: (.86 / _currentZoom).clamp(.12, 1.16),
+                              child: _BaseMarkerPin(
+                                marker: entry.marker,
+                                showLabel:
+                                    _currentZoom > 2.9 ||
+                                    (_currentZoom > 1.15 &&
+                                        entry.marker.countryId ==
+                                            widget.selectedCountryId),
                               ),
                             ),
                           ),
+                        ),
                       if (widget.bubbles.isNotEmpty)
                         Positioned.fill(
                           child: RepaintBoundary(
@@ -616,7 +682,26 @@ class _WorldMapViewState extends State<WorldMapView>
                   control(
                     Icons.menu_book_outlined,
                     'Legenda politik',
-                    widget.onLegend ?? () => showPoliticalKey(context, widget.world),
+                    widget.onLegend ??
+                        () async {
+                          final choice = await showPoliticalKey(
+                            context,
+                            widget.world,
+                            countries: widget.countries,
+                            year: widget.year,
+                          );
+                          if (choice != null && mounted) {
+                            _focus(choice, city: true);
+                          }
+                        },
+                  ),
+                if (political)
+                  AtlasDetailButton(
+                    _detail,
+                    (value) => setState(() {
+                      _hover.value = null;
+                      _detail = value;
+                    }),
                   ),
                 control(Icons.add, 'Perbesar', () => _zoom(1.5)),
                 control(Icons.remove, 'Perkecil', () => _zoom(1 / 1.5)),
@@ -628,13 +713,12 @@ class _WorldMapViewState extends State<WorldMapView>
         Positioned(
           left: 10,
           bottom: 70,
-          width: min(340.0, view.width - (compact ? 208 : 72)),
+          width: min(340.0, max(0.0, view.width - (compact ? 248 : 72))),
           child: ValueListenableBuilder<String?>(
             valueListenable: _hover,
             builder: (_, id, child) {
               final active = id ?? widget.selectedCountryId;
-              if (active == null ||
-                  (compact && view.width < 480)) {
+              if (active == null || (compact && view.width < 480)) {
                 return const SizedBox.shrink();
               }
               final c = widget.countries
@@ -642,6 +726,7 @@ class _WorldMapViewState extends State<WorldMapView>
                   .firstOrNull;
               if (c == null) return const SizedBox.shrink();
               return MapReadout(
+                detail: political ? _detail : AtlasDetail.borders,
                 country: c,
                 world: widget.world,
                 year: widget.year,
@@ -769,6 +854,7 @@ enum _LandLayer { base, fills, relief, overlay }
 
 class _StaticLandPainter extends CustomPainter {
   final _LandLayer layer;
+  final List<Rect> clearances;
   final int signature;
   final int pathsVersion;
   final Path land;
@@ -790,6 +876,7 @@ class _StaticLandPainter extends CustomPainter {
 
   _StaticLandPainter({
     required this.layer,
+    required this.clearances,
     required this.world,
     required this.year,
     required this.zoom,
@@ -1416,6 +1503,7 @@ class _StaticLandPainter extends CustomPainter {
         world,
         selectedCountryId,
         WorldMapView.latLonToOffset,
+        clearances,
       );
     }
     for (final country in countries) {
@@ -1604,7 +1692,8 @@ class _StaticLandPainter extends CustomPainter {
             old.playerColor != playerColor ||
             old.writingScript != writingScript;
       case _LandLayer.overlay:
-        return old.signature != signature ||
+        return !listEquals(old.clearances, clearances) ||
+            old.signature != signature ||
             old.colorMode != colorMode ||
             old.selectedCountryId != selectedCountryId ||
             old.zoom != zoom ||
@@ -2638,7 +2727,12 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
 class _HoverPainter extends CustomPainter {
   final Path path;
   final Color color;
-  const _HoverPainter({required this.path, required this.color});
+  final double zoom;
+  const _HoverPainter({
+    required this.path,
+    required this.color,
+    required this.zoom,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2647,7 +2741,7 @@ class _HoverPainter extends CustomPainter {
       path,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.5
+        ..strokeWidth = (2.5 / zoom).clamp(.4, 4.0)
         ..strokeJoin = StrokeJoin.round
         ..color = color,
     );
@@ -2655,7 +2749,7 @@ class _HoverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _HoverPainter old) =>
-      old.path != path || old.color != color;
+      old.path != path || old.color != color || old.zoom != zoom;
 }
 
 class _BaseMarkerPin extends StatelessWidget {

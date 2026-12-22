@@ -34,9 +34,12 @@ class WorldMapController {
   /// Negara yang sedang dibidik saat menyeret (null = tidak membidik).
   final ValueNotifier<WingHover?> wingHover = ValueNotifier<WingHover?>(null);
 
-  ValueChanged<Country>? _focus;
-  void focus(Country c) => _focus?.call(c);
-  void attach(Country? Function(Offset) resolver, ValueChanged<Country> focus) {
+  void Function(Country, {bool city})? _focus;
+  void focus(Country c, {bool city = false}) => _focus?.call(c, city: city);
+  void attach(
+    Country? Function(Offset) resolver,
+    void Function(Country, {bool city}) focus,
+  ) {
     _resolver = resolver;
     _focus = focus;
   }
