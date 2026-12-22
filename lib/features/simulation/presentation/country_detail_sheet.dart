@@ -1,4 +1,7 @@
 import 'atlas_ui.dart' as atlas;
+import 'atlas_art.dart';
+import '../../map/domain/landmarks.dart';
+import '../../map/presentation/map_miniatures.dart';
 import 'political_art.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -383,24 +386,13 @@ class _HudHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color.lerp(playerColor, _Palette.inkDeep, 0.35)!, _Palette.inkDeep],
-              ),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              country.id,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 13,
-                letterSpacing: 1,
-              ),
+          Tooltip(
+            message: [country.id, if (landmarks[country.id] case final city?) city.name].join(' · '),
+            child: AtlasBezel(
+              size: compact ? 38 : 46,
+              child: landmarks[country.id] == null
+                  ? const AtlasIcon(AtlasObject.map, size: 28)
+                  : MapPiece(landmarks[country.id]!.art, size: compact ? 28 : 36),
             ),
           ),
           const SizedBox(width: 10),

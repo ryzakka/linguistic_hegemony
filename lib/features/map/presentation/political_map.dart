@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../simulation/domain/country.dart';
 import '../../simulation/domain/regional_politics.dart';
 import '../../simulation/presentation/atlas_ui.dart';
+import '../../simulation/presentation/atlas_art.dart';
 import '../domain/atlas.dart';
 import '../domain/landmarks.dart';
 import 'map_miniatures.dart';
@@ -51,7 +52,8 @@ Color politicalTint(WorldPolitics world, String id) {
     _empires[power] ??
         _tints[power.codeUnits.fold(0, (a, b) => a * 31 + b) % _tints.length],
   );
-  return power == id ? base : Color.lerp(base, const Color(0xffffedbf), .23)!;
+  final ink = Color.lerp(base, const Color(0xffd9b879), .14)!;
+  return power == id ? ink : Color.lerp(ink, const Color(0xffffedbf), .23)!;
 }
 
 const _short = {
@@ -233,7 +235,11 @@ class MapReadout extends StatelessWidget {
           Container(width: 5, height: 40, color: politicalTint(world, c.id)),
           if (art != null && detail != AtlasDetail.borders) ...[
             const SizedBox(width: 8),
-            MapPiece(art, size: 42),
+            AtlasBezel(
+              size: 49,
+              accent: conflict ? coral : politicalTint(world, c.id),
+              child: MapPiece(art, size: 37),
+            ),
           ],
           const SizedBox(width: 10),
           Expanded(
@@ -311,6 +317,8 @@ Future<Country?> showPoliticalKey(
               children: [
                 Row(
                   children: [
+                    const AtlasIcon(AtlasObject.map, size: 32),
+                    const SizedBox(width: 10),
                     Expanded(child: heading('Peta politik', size: 21)),
                     CloseButton(onPressed: () => Navigator.pop(ctx)),
                   ],

@@ -20,6 +20,7 @@ import 'commonwealth_screen.dart';
 import 'politics_screen.dart';
 import '../domain/commonwealth.dart';
 import 'atlas_ui.dart';
+import 'atlas_art.dart';
 import 'founding.dart';
 import '../domain/regional_politics.dart';
 import 'country_detail_sheet.dart';
@@ -147,9 +148,32 @@ class MainGameScreen extends ConsumerWidget {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              caption('Markas utama   /   1900'),
-              const SizedBox(height: 6),
-              heading(country.name),
+              Row(
+                children: [
+                  AtlasBezel(
+                    accent: politicalTint(game.world, country.id),
+                    child: landmarks[country.id] != null
+                        ? MapPiece(landmarks[country.id]!.art, size: 40)
+                        : const AtlasIcon(AtlasObject.map, size: 38),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        caption('Markas utama   /   1900'),
+                        const SizedBox(height: 4),
+                        heading(country.name, size: 21),
+                        if (landmarks[country.id] case final city?)
+                          Text(
+                            city.name,
+                            style: const TextStyle(color: jade, fontSize: 15),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           content: SizedBox(
@@ -1128,7 +1152,9 @@ class _LayerMenu extends StatelessWidget {
       (e) => e.$1 == mode,
       orElse: () => _items.first,
     );
-    final lightAccent = Color.lerp(accentColor, Colors.white, 0.25)!;
+    final lightAccent = mode == MapColorMode.political
+        ? brass
+        : Color.lerp(accentColor, ivory, 0.42)!;
     return PopupMenuButton<MapColorMode>(
       tooltip: 'Mode peta',
       onSelected: onSelected,
@@ -1169,13 +1195,17 @@ class _LayerMenu extends StatelessWidget {
         height: 40,
         padding: const EdgeInsets.only(left: 8, right: 4),
         decoration: BoxDecoration(
-          color: accentColor.withValues(alpha: 0.20),
+          color: pine,
+          border: Border.all(color: rim),
           borderRadius: BorderRadius.circular(5),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(cur.$3, size: 17, color: lightAccent),
+            if (mode == MapColorMode.political)
+              const AtlasIcon(AtlasObject.globe, size: 23)
+            else
+              Icon(cur.$3, size: 17, color: lightAccent),
             const SizedBox(width: 5),
             Text(
               cur.$2,
@@ -1542,7 +1572,7 @@ Future<void> _showNewsList(BuildContext context, List<(String, String)> items) {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.newspaper, color: brass),
+                  const AtlasIcon(AtlasObject.newspaper),
                   const SizedBox(width: 10),
                   Expanded(child: heading('Kabar dunia', size: 20)),
                   IconButton(

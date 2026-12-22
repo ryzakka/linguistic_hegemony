@@ -122,9 +122,9 @@ _Step _nextStep(GameState game, bool rail, bool sea) {
 
 Widget _strip(List<Widget> children, {bool bottom = false}) => DecoratedBox(
   decoration: BoxDecoration(
-    color: night,
+    gradient: railFinish,
     border: bottom
-        ? const Border(top: BorderSide(color: rim))
+        ? const Border(top: BorderSide(color: brass))
         : const Border(bottom: BorderSide(color: rim)),
     boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 10)],
   ),
@@ -249,7 +249,7 @@ class _CampaignHeader extends StatelessWidget {
           if (w >= 1120)
             TextButton.icon(
               onPressed: () => open(_Panel.routes),
-              icon: const Icon(Icons.route, size: 18),
+              icon: const AtlasIcon(AtlasObject.compass, size: 27),
               label: Text(game.globalizationPhase.shortLabel),
             ),
         ] else if (choosing || expanded)
@@ -345,25 +345,28 @@ class _CampaignDock extends StatelessWidget {
           const SizedBox(width: 10),
         ], bottom: true);
       }
+      // Leave room for both the title and status on smaller tablets.
+      final compact = wide && box.maxWidth < 1120;
+      final gap = compact ? 6.0 : 10.0;
       Widget item(
         _Panel panel,
-        IconData icon,
+        AtlasObject icon,
         String title,
         String detail, {
-        Widget? portrait,
         int flex = 1,
         Color tint = brass,
       }) {
-        final symbol = portrait ?? Icon(icon, color: tint, size: 23);
+        final symbol = AtlasIcon(icon, size: wide ? (compact ? 32 : 38) : 30);
         final label = Text(
           title,
           style: TextStyle(
             fontSize: wide
-                ? 16
+                ? (compact ? 14 : 16)
                 : box.maxWidth < 380
                 ? 11.5
                 : 13,
-            color: ivory,
+            fontFamily: wide ? "Cinzel" : "SourceSans",
+            color: tint == coral ? coral : ivory,
             fontWeight: FontWeight.bold,
           ),
           maxLines: 1,
@@ -373,7 +376,7 @@ class _CampaignDock extends StatelessWidget {
           flex: wide ? flex : 1,
           child: Container(
             decoration: const BoxDecoration(
-              border: Border(right: BorderSide(color: Color(0xff345051))),
+              border: Border(right: BorderSide(color: rim)),
             ),
             child: Tooltip(
               message: detail,
@@ -382,11 +385,13 @@ class _CampaignDock extends StatelessWidget {
                 child: SizedBox.expand(
                   child: wide
                       ? Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: compact ? 6 : 12,
+                          ),
                           child: Row(
                             children: [
                               symbol,
-                              const SizedBox(width: 10),
+                              SizedBox(width: gap),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -398,7 +403,7 @@ class _CampaignDock extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: compact ? 12 : 13,
                                         color: tint == coral ? coral : muted,
                                       ),
                                     ),
@@ -425,7 +430,7 @@ class _CampaignDock extends StatelessWidget {
         if (c != null)
           item(
             _Panel.politics,
-            Icons.how_to_vote,
+            AtlasObject.parliament,
             'Politik',
             '${c.life.actions}/2 tindakan',
             tint: jade,
@@ -433,27 +438,26 @@ class _CampaignDock extends StatelessWidget {
         if (c != null)
           item(
             _Panel.founders,
-            Icons.groups,
+            AtlasObject.gavel,
             'Sidang',
             'Kohesi ${c.cohesion}%',
-            portrait: Portrait(c.leader, c.year, size: wide ? 42 : 28),
           ),
         item(
           _Panel.research,
-          Icons.account_tree_outlined,
+          AtlasObject.microscope,
           'Riset',
           '${game.culturalPoints} CIP',
           tint: jade,
         ),
         item(
           _Panel.report,
-          Icons.location_on_outlined,
+          AtlasObject.map,
           'Wilayah',
           game.selectedCountry?.name ?? 'Cari wilayah',
         ),
         item(
           _Panel.agenda,
-          Icons.assignment_outlined,
+          AtlasObject.scroll,
           'Agenda',
           urgent > 0
               ? '$urgent krisis'
@@ -464,7 +468,7 @@ class _CampaignDock extends StatelessWidget {
         ),
         item(
           _Panel.news,
-          Icons.newspaper,
+          AtlasObject.newspaper,
           'Kabar',
           game.newsFeed.firstOrNull?.title ?? 'Belum ada kabar',
           flex: 2,
@@ -497,9 +501,17 @@ class _BriefingState extends State<_Briefing> {
     return Frame(
       padding: EdgeInsets.zero,
       child: SizedBox(
-        width: folded ? 44 : math.min(narrow ? 268.0 : 300.0, size.width - 78),
+        width: folded ? 44 : math.min(narrow ? 268.0 : 318.0, size.width - 78),
         child: Row(
           children: [
+            if (!folded && !narrow)
+              const Padding(
+                padding: EdgeInsets.only(left: 10),
+                child: AtlasBezel(
+                  size: 43,
+                  child: AtlasIcon(AtlasObject.scroll),
+                ),
+              ),
             if (!folded)
               Expanded(
                 child: InkWell(
@@ -635,7 +647,20 @@ Future<_Choice?> _orders(
         Color color = brass,
       }) => ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-        leading: Icon(icon, color: color),
+        leading: switch (panel) {
+          _Panel.politics ||
+          _Panel.council => const AtlasIcon(AtlasObject.parliament),
+          _Panel.founders => const AtlasIcon(AtlasObject.gavel),
+          _Panel.research => const AtlasIcon(AtlasObject.microscope),
+          _Panel.search ||
+          _Panel.report ||
+          _Panel.key => const AtlasIcon(AtlasObject.map),
+          _Panel.news => const AtlasIcon(AtlasObject.newspaper),
+          _Panel.identity || _Panel.guide => const AtlasIcon(AtlasObject.pen),
+          _Panel.victory => const AtlasIcon(AtlasObject.globe),
+          _Panel.routes => const AtlasIcon(AtlasObject.compass),
+          _ => Icon(icon, color: color),
+        },
         title: Text(
           title,
           style: const TextStyle(
@@ -678,6 +703,12 @@ Future<_Choice?> _orders(
                 children: [
                   Row(
                     children: [
+                      if (MediaQuery.sizeOf(context).width >= 360) ...[
+                        AtlasIcon(
+                          menu ? AtlasObject.compass : AtlasObject.scroll,
+                        ),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                         child: heading(menu ? 'Kampanye' : 'Agenda', size: 20),
                       ),

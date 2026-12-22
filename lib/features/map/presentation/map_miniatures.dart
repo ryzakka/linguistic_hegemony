@@ -3,6 +3,7 @@ import '../../simulation/domain/country.dart';
 import '../../simulation/domain/institutions.dart';
 import '../../simulation/domain/regional_politics.dart';
 import '../../simulation/presentation/atlas_ui.dart';
+import '../../simulation/presentation/atlas_art.dart';
 import '../domain/landmarks.dart';
 
 enum AtlasDetail {
@@ -193,6 +194,25 @@ class MiniatureMarker extends StatelessWidget {
             Stack(
               alignment: Alignment.center,
               children: [
+                Positioned(
+                  bottom: 0,
+                  child: Container(
+                    width: size * .88,
+                    height: size * .2,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(size),
+                      gradient: RadialGradient(
+                        radius: 1,
+                        colors: [
+                          pin.conflict
+                              ? const Color(0xff7f2d19)
+                              : const Color(0x9044321b),
+                          Colors.transparent,
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 Container(
                   width: size,
                   height: size,
@@ -226,9 +246,25 @@ class MiniatureMarker extends StatelessWidget {
                 height: 17,
                 padding: const EdgeInsets.symmetric(horizontal: 5),
                 decoration: BoxDecoration(
-                  color: pin.conflict ? const Color(0xff792e1f) : night,
-                  border: Border.all(color: pin.mobilized ? brass : rim),
-                  borderRadius: BorderRadius.circular(4),
+                  gradient: pin.conflict
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xff9a412c), Color(0xff4d1a15)],
+                        )
+                      : railFinish,
+                  border: Border.all(
+                    color: pin.mobilized || pin.conflict ? ivory : brass,
+                    width: .8,
+                  ),
+                  borderRadius: BorderRadius.circular(3),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black54,
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,

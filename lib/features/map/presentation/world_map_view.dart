@@ -8,7 +8,9 @@ import '../../simulation/domain/game_state.dart';
 import '../../simulation/domain/language_family.dart';
 import '../domain/map_event.dart';
 import '../../simulation/domain/regional_politics.dart';
-import '../../simulation/presentation/atlas_ui.dart' show Frame, brass;
+import '../../simulation/presentation/atlas_ui.dart'
+    show Frame, brass, ivory, pine, night, rim;
+import '../../simulation/presentation/atlas_art.dart';
 import '../domain/atlas.dart';
 import '../domain/landmarks.dart';
 import 'political_map.dart';
@@ -497,7 +499,14 @@ class _WorldMapViewState extends State<WorldMapView>
     Widget control(IconData icon, String hint, VoidCallback? callback) =>
         IconButton(
           tooltip: hint,
-          icon: Icon(icon, size: 19, color: brass),
+          icon: switch (icon) {
+            Icons.public => const AtlasIcon(AtlasObject.globe, size: 24),
+            Icons.menu_book_outlined => const AtlasIcon(
+              AtlasObject.map,
+              size: 24,
+            ),
+            _ => Icon(icon, size: 20, color: brass),
+          },
           onPressed: callback,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints.tightFor(width: 36, height: 36),
@@ -512,8 +521,15 @@ class _WorldMapViewState extends State<WorldMapView>
               (_pinAt(_transformController.toScene(e.localPosition)) ??
                       _countryAtGlobal(e.position))
                   ?.id,
-          child: ColoredBox(
-            color: _MapPalette.oceanEdge,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: _MapPalette.oceanEdge,
+              image: DecorationImage(
+                image: AssetImage('assets/atlas/cartographer.webp'),
+                alignment: Alignment(-.55, 0),
+                fit: BoxFit.cover,
+              ),
+            ),
             child: GestureDetector(
               onTapUp: _handleCanvasTap,
               child: InteractiveViewer(
@@ -528,6 +544,19 @@ class _WorldMapViewState extends State<WorldMapView>
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0xe600080a),
+                                offset: Offset(1, 5),
+                                blurRadius: 14,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       Positioned.fill(
                         child: RawImage(
                           image: _chart,
@@ -749,9 +778,9 @@ class _WorldMapViewState extends State<WorldMapView>
 class _MapPalette {
   const _MapPalette._();
 
-  static const Color oceanTop = Color(0xFF173F4A);
-  static const Color oceanMid = Color(0xFF23626B);
-  static const Color oceanBottom = Color(0xFF102F3B);
+  static const Color oceanTop = Color(0xFF143C40);
+  static const Color oceanMid = Color(0xFF23605F);
+  static const Color oceanBottom = Color(0xFF102D34);
   static const Color oceanDeep = Color(0xFF071C26);
   static const Color oceanEdge = Color(0xFF0A242B);
   static const Color shallow = Color(0xFFA4D8C8);
@@ -780,15 +809,15 @@ class _MapPalette {
   };
   static const Set<String> borealIds = {'CAN', 'RUS', 'NOR', 'FIN'};
 
-  static const Color closedBorder = Color(0xFFE53935);
-  static const Color selectedBorder = Color(0xFFFFDF83);
+  static const Color closedBorder = Color(0xFFB43828);
+  static const Color selectedBorder = Color(0xFFFFDA85);
 
   static const Color crisis = Color(0xFFD32F2F);
   static const Color airport = Color(0xFF0288D1);
   static const Color seaport = Color(0xFF00897B);
   static const Color landport = Color(0xFFF59E0B);
   static const Color lockedBadge = Color(0xFF475569);
-  static const Color labelActive = Color(0xFFFFDF83);
+  static const Color labelActive = Color(0xFFFFDA85);
 
   static const Color routeRival = Color(0xFFD500F9);
 }
@@ -1021,6 +1050,9 @@ class _StaticLandPainter extends CustomPainter {
         _paintLandRelief(canvas);
 
       case _LandLayer.overlay:
+        if (colorMode == MapColorMode.political && zoom > 1) {
+          _paintFineBorders(canvas);
+        }
         _paintHighlightedBorders(canvas);
         _paintMarkersAndLabels(canvas);
         _paintFrame(canvas, size);
@@ -1320,20 +1352,45 @@ class _StaticLandPainter extends CustomPainter {
 
   void _paintFrame(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    canvas.drawRect(
-      rect.deflate(3),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.22)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-    canvas.drawRect(
-      rect.deflate(8),
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.10)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
+    final stroke = Paint()..style = PaintingStyle.stroke;
+    final unit = (1 / zoom).clamp(.5, 4.0);
+    for (final (inset, width, color) in const [
+      (3.0, 6.0, night),
+      (1.0, 1.4, brass),
+      (4.5, .85, brass),
+      (7.0, .6, rim),
+    ]) {
+      canvas.drawRect(
+        rect.deflate(inset * unit),
+        stroke
+          ..color = color
+          ..strokeWidth = width * unit,
+      );
+    }
+    final tick = Paint()
+      ..color = brass
+      ..strokeWidth = unit;
+    for (int i = 1; i < 72; i++) {
+      final x = size.width * i / 72;
+      final y = size.height * i / 36;
+      final length = (i % 6 == 0 ? 8 : 4) * unit;
+      for (final sign in [1, -1]) {
+        final start = (sign == 1 ? 0 : size.height) + sign * unit;
+        canvas.drawLine(
+          Offset(x, start),
+          Offset(x, start + sign * length),
+          tick,
+        );
+        if (i < 36) {
+          final edge = (sign == 1 ? 0 : size.width) + sign * unit;
+          canvas.drawLine(
+            Offset(edge, y),
+            Offset(edge + sign * length, y),
+            tick,
+          );
+        }
+      }
+    }
   }
 
   void _drawScriptParticle(Canvas canvas, Offset pt, Paint paint) {
@@ -1405,8 +1462,8 @@ class _StaticLandPainter extends CustomPainter {
         canvas.save();
         canvas.clipPath(path);
         final ink = Paint()
-          ..color = const Color(0x34fff0cb)
-          ..strokeWidth = 1.5;
+          ..color = const Color(0x44fff0cb)
+          ..strokeWidth = 1.05;
         for (double x = bounds.left - bounds.height; x < bounds.right; x += 9) {
           canvas.drawLine(
             Offset(x, bounds.bottom),
@@ -1418,7 +1475,11 @@ class _StaticLandPainter extends CustomPainter {
       }
       final division = atlas1900[country.id]?.divisionOf != null;
       borderPaint
-        ..strokeWidth = division ? .65 : 1.5
+        ..strokeWidth = division
+            ? .48
+            : colorMode == MapColorMode.political
+            ? .76
+            : 1.5
         ..color = division ? const Color(0x66382b20) : const Color(0xe6382b20);
       canvas.drawPath(path, borderPaint);
 
@@ -1442,6 +1503,31 @@ class _StaticLandPainter extends CustomPainter {
     }
   }
 
+  // Re-ink the cached atlas at screen resolution. A thin paper-coloured
+  // keyline keeps the borders distinct from the topographic relief.
+  void _paintFineBorders(Canvas canvas) {
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round;
+    for (final entry in countryPaths.entries) {
+      final division = atlas1900[entry.key]?.divisionOf != null;
+      if (!division) {
+        canvas.drawPath(
+          entry.value,
+          outline
+            ..color = const Color(0x99ffe5b0)
+            ..strokeWidth = 2.4 / zoom,
+        );
+      }
+      canvas.drawPath(
+        entry.value,
+        outline
+          ..color = division ? const Color(0x993a3126) : const Color(0xff483424)
+          ..strokeWidth = (division ? .8 : 1.25) / zoom,
+      );
+    }
+  }
+
   void _paintHighlightedBorders(Canvas canvas) {
     for (final country in countries) {
       final path = countryPaths[country.id];
@@ -1454,8 +1540,8 @@ class _StaticLandPainter extends CustomPainter {
             ..color = _MapPalette.closedBorder.withValues(alpha: 0.35)
             ..style = PaintingStyle.stroke
             ..strokeJoin = StrokeJoin.round
-            ..strokeWidth = 5.0
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+            ..strokeWidth = (5 / zoom).clamp(.6, 6.5)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.5 / zoom),
         );
         canvas.drawPath(
           path,
@@ -1463,7 +1549,7 @@ class _StaticLandPainter extends CustomPainter {
             ..color = _MapPalette.closedBorder
             ..style = PaintingStyle.stroke
             ..strokeJoin = StrokeJoin.round
-            ..strokeWidth = 1.4,
+            ..strokeWidth = (1.8 / zoom).clamp(.3, 3.0),
         );
       }
     }
@@ -1476,10 +1562,10 @@ class _StaticLandPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = _MapPalette.selectedBorder.withValues(alpha: 0.55)
+          ..color = const Color(0xcf4f3317)
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = (5 / zoom).clamp(1.0, 6.5),
+          ..strokeWidth = (4.7 / zoom).clamp(.7, 6.5),
       );
       canvas.drawPath(
         path,
@@ -1489,7 +1575,7 @@ class _StaticLandPainter extends CustomPainter {
               : _MapPalette.selectedBorder
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
-          ..strokeWidth = (2 / zoom).clamp(.6, 3.0),
+          ..strokeWidth = (2.6 / zoom).clamp(.4, 3.6),
       );
     }
   }
@@ -2615,13 +2701,13 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
   @override
   Widget build(BuildContext context) {
     final (Color color, IconData icon) = switch (widget.bubble.type) {
-      BubbleType.purism => (const Color(0xFFE53935), Icons.gavel_rounded),
+      BubbleType.purism => (const Color(0xffa23b28), Icons.gavel_rounded),
       BubbleType.dialectWarning => (
-        const Color(0xFF8E24AA),
+        const Color(0xff70436b),
         Icons.menu_book_rounded,
       ),
       BubbleType.rivalBacklash => (
-        const Color(0xFFFF6D00),
+        const Color(0xffac5429),
         Icons.shield_rounded,
       ),
       BubbleType.origin => (widget.playerColor, Icons.flag_rounded),
@@ -2656,9 +2742,9 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     center: const Alignment(-0.3, -0.45),
-                    colors: [Color.lerp(color, Colors.white, 0.28)!, color],
+                    colors: [Color.lerp(color, pine, .34)!, night],
                   ),
-                  border: Border.all(color: Colors.white, width: 2.8),
+                  border: Border.all(color: brass, width: 2.0),
                   boxShadow: [
                     BoxShadow(
                       color: color.withValues(alpha: 0.55),
@@ -2672,14 +2758,14 @@ class _CleanMapPinBubbleState extends State<_CleanMapPinBubble>
                     ),
                   ],
                 ),
-                child: Icon(icon, size: 22, color: Colors.white),
+                child: Icon(icon, size: 22, color: ivory),
               ),
             ),
             const SizedBox(height: 3),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+                color: night,
                 borderRadius: BorderRadius.circular(7),
                 border: Border.all(
                   color: color.withValues(alpha: 0.8),
@@ -2780,13 +2866,10 @@ class _BaseMarkerPin extends StatelessWidget {
             width: size,
             height: size,
             decoration: BoxDecoration(
-              color: isPlayer ? m.color : const Color(0xff142f31),
+              color: isPlayer ? Color.lerp(m.color, night, .42) : pine,
               shape: isLandmark ? BoxShape.rectangle : BoxShape.circle,
               borderRadius: isLandmark ? BorderRadius.circular(8) : null,
-              border: Border.all(
-                color: isPlayer ? Colors.white : brass,
-                width: 2.6,
-              ),
+              border: Border.all(color: isPlayer ? ivory : brass, width: 2.6),
               boxShadow: const [
                 BoxShadow(color: Colors.black45, blurRadius: 5),
               ],
@@ -2794,7 +2877,7 @@ class _BaseMarkerPin extends StatelessWidget {
             child: Icon(
               icon,
               size: size * 0.58,
-              color: isPlayer ? Colors.white : brass,
+              color: isPlayer ? ivory : brass,
             ),
           ),
           if (showLabel)
@@ -2808,9 +2891,9 @@ class _BaseMarkerPin extends StatelessWidget {
               child: Text(
                 m.label,
                 style: const TextStyle(
-                  fontSize: 9,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: ivory,
                 ),
               ),
             ),

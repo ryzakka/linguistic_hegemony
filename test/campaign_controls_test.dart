@@ -1,4 +1,6 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:linguistic_hegemony/features/simulation/presentation/atlas_art.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +24,27 @@ void main() {
       )..addFont(rootBundle.load('assets/type/$file.ttf'))).load();
     }
   });
+
+  test(
+    'The nine campaign icons and desk painting decode from the bundle',
+    () async {
+      expect(AtlasObject.values, hasLength(9));
+      for (final asset in ['cartographer', 'instruments']) {
+        final bytes = await rootBundle.load('assets/atlas/$asset.webp');
+        final codec = await ui.instantiateImageCodec(
+          bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+        );
+        final image = (await codec.getNextFrame()).image;
+        if (asset == 'instruments') {
+          expect(image.width, image.height);
+        } else {
+          expect(image.height, greaterThan(image.width));
+        }
+        image.dispose();
+        codec.dispose();
+      }
+    },
+  );
 
   late ProviderContainer scope;
   late GameController ctrl;
@@ -95,6 +118,7 @@ void main() {
     const Size(320, 620),
     const Size(375, 744),
     const Size(640, 320),
+    const Size(940, 640),
     const Size(1280, 720),
   ]) {
     testWidgets('Founding, dashboard and agenda at $size', (t) async {
@@ -106,6 +130,19 @@ void main() {
       await t.pump();
       expect(find.text('Ajukan delegasi 1905'), findsOneWidget);
       expect(find.text('Politik'), findsOneWidget);
+      for (final object in [
+        AtlasObject.parliament,
+        AtlasObject.gavel,
+        AtlasObject.microscope,
+        AtlasObject.map,
+        AtlasObject.scroll,
+        AtlasObject.newspaper,
+      ]) {
+        expect(
+          find.byWidgetPredicate((w) => w is AtlasIcon && w.object == object),
+          findsWidgets,
+        );
+      }
       await tap(t, find.text('Agenda'));
       expect(find.textContaining('Hadiah   ·'), findsOneWidget);
       await tap(t, find.byTooltip('Tutup'));
