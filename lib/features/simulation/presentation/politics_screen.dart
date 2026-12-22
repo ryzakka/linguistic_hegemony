@@ -88,6 +88,11 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   String title(Move m) => m == Move.run ? district.registration : m.title;
 
   String effect(Move m) => [
+    if (m.marriage)
+      '${c.proposal(m).name} · ${c.proposal(m).age(c.year)} tahun.',
+    for (final asset in Estate.values)
+      if (asset.start == m && !life.estates.containsKey(asset))
+        'Aset baru • ${asset.label}.',
     if (m.power != null) '${m.power!.label} +${c.gain(m)}.',
     if (m == Move.run)
       'Bersaing untuk 100 ${district.unit}. Petahana otomatis ikut lagi.'
@@ -134,6 +139,17 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                 )
               else if (target != null)
                 Text(c.people[target].name, style: display(17, brass)),
+              if (m.marriage) _candidate(c.proposal(m)),
+              if (m == Move.retire && c.party.plotting && !c.plotBlocked)
+                const Text(
+                  'Tuduhan yang belum ditangani akan menjadi skandal keluarga.',
+                  style: TextStyle(color: coral),
+                ),
+              if (m == Move.retire && ties.patron != null)
+                Text(
+                  'Pewaris menanggung janji kepada ${ties.patron!.label}.',
+                  style: const TextStyle(color: brass),
+                ),
               if (m == Move.retire)
                 Text(
                   'Penerus • ${c.people[life.heir!].name}',
@@ -319,7 +335,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         stat('Reputasi', life.reputation, color: brass),
         section('Keuangan pribadi'),
         Text(
-          '${life.money} koin   ·   +${life.income + (district.government?.personalIncome ?? 0)} / tahun',
+          '${life.money} koin   ·   +${c.incomeIn(district)} / tahun',
           style: const TextStyle(
             color: jade,
             fontWeight: FontWeight.bold,
@@ -588,6 +604,10 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   List<Widget> coalition() => [
     const PoliticalBanner(PoliticalScene.pact, 'Meja perundingan'),
     link('Rundingkan dukungan faksi', Icons.groups, () => select(6)),
+    if (life.lastInitiative != null) ...[
+      section('Gerak pengurus'),
+      Text(c.constituencyNews, style: const TextStyle(color: brass)),
+    ],
     section('Sekutu pengurus'),
     const Text(
       'Satu sekutu dapat membawa suara hingga penetapan mandat. Sekutu meninggalkan koalisi bila keluar dari pengurus atau kepercayaannya turun di bawah 45.',
@@ -617,6 +637,20 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
           ),
         ],
       ),
+      Text(
+        '${traits[p.trait]} · ${p.aim}',
+        style: const TextStyle(color: brass),
+      ),
+      Text('${p.constituency.label} · Basis ${p.following}/4'),
+      if (c.partners.any((other) => (p.ties[other.id] ?? 0) != 0))
+        Text(
+          [
+            for (final other in c.partners)
+              if ((p.ties[other.id] ?? 0) != 0)
+                '${other.name} ${p.ties[other.id]! > 0 ? "+" : ""}${p.ties[other.id]}',
+          ].join('  ·  '),
+          style: const TextStyle(color: muted),
+        ),
       if (p.memories.isNotEmpty)
         Text(p.memories.first, style: const TextStyle(color: muted)),
       pair(order(Move.meet, target: p.id), order(Move.pact, target: p.id)),
@@ -719,13 +753,71 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     ];
   }
 
+  Widget _candidate(Citizen p) => Row(
+    children: [
+      Portrait(p, c.year, size: 58),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading(p.name, size: 17),
+            Text('${p.occupation(c.year)} · ${traits[p.trait]}'),
+            Text(p.constituency.label, style: const TextStyle(color: brass)),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _estate(Estate a, int year) {
+    final reason = a.interruption(district, life);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: PowerSeal(a.power),
+      title: Text('${a.label} · $year'),
+      subtitle: Text(
+        reason == null
+            ? '+${a.revenue(district)} koin, ${a.power.label} +1/tahun. ${switch (a) {
+                Estate.school => 'Pendapatan dari kurikulum multibahasa.',
+                Estate.firm => 'Traktat dan kereta memperkuat perdagangan.',
+                Estate.paper => 'Radio memperluas jangkauan. Era digital menekan penjualan.',
+              }}'
+            : '$reason • kegiatan terhenti',
+        style: TextStyle(color: reason == null ? jade : coral),
+      ),
+    );
+  }
+
   List<Widget> family() => [
     PoliticalBanner(PoliticalScene.dynasty, 'Warisan ${c.player.surname}'),
     const Text(
       'Pemain beralih saat wafat atau pensiun. Penerus menerima 70% kas, sebagian reputasi dan jaringan, lalu membangun karier sendiri.',
     ),
-    if (c.player.partner != null)
-      Text('Pasangan • ${c.people[c.player.partner!].name}'),
+    if (c.spouse case final Citizen spouse) ...[
+      section('Pasangan'),
+      _candidate(spouse),
+      if (spouse.alive) ...[
+        Text(
+          'Tinjauan keluarga pada Januari ${c.year + 3 - c.year % 3}. Dukung program pada ${c.year + 2 - c.year % 3} agar hubungan naik 6. Jika terlewat, hubungan turun 3.',
+        ),
+        Text(
+          'Hubungan pribadi ${spouse.ties[life.actor] ?? 0}  ·  ${(spouse.ties[life.actor] ?? 0) >= 0 ? "Mendukung" : "Menjauh"}',
+          style: const TextStyle(color: brass),
+        ),
+        order(spouse.constituency.campaign),
+      ],
+    ] else ...[
+      section('Aliansi keluarga'),
+      Text(
+        life.deferMarriage
+            ? 'Pernikahan otomatis ditunda.'
+            : 'Jika tidak memilih, tokoh dapat menikah sendiri saat pergantian tahun.',
+      ),
+      pair(order(Move.marryTrade), order(Move.marryLabor)),
+      if (!life.deferMarriage) order(Move.deferMarriage),
+    ],
+    section('Anak dan pendidikan'),
     for (final p in c.people.where((p) => p.parent == life.actor))
       Text('${p.name}  ·  ${p.age(c.year)} tahun  ·  ${p.occupation(c.year)}'),
     link(
@@ -733,6 +825,25 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
       Icons.account_tree_outlined,
       () => organization(2),
     ),
+    section('Harta keluarga • +${c.estateIncome(district)} koin/tahun'),
+    if (life.estates.isEmpty)
+      link(
+        'Bangun usaha, sekolah atau surat kabar',
+        Icons.account_balance,
+        () => select(1),
+      ),
+    for (final e in life.estates.entries) _estate(e.key, e.value),
+    if (life.estates.containsKey(Estate.school) && district.dependent)
+      Text(
+        c.supportsAutonomy(district)
+            ? 'Jaringan alumni memperkuat otonomi daerah +1 per tahun damai.'
+            : 'Sekolah aktif membantu otonomi dengan gerakan kemerdekaan atau pengaruh budaya 45.',
+      ),
+    if (c.scandal || ties.patron != null)
+      const Text(
+        'Skandal dan janji faksi tetap membebani penerus.',
+        style: TextStyle(color: coral),
+      ),
     section('Pewaris dewasa'),
     const Text(
       'Keluarga yang lebih muda diprioritaskan. Jika belum tersedia, pilih penerus angkat. Tanpa penunjukan, calon terbaik yang memenuhi syarat dipilih saat wafat.',
@@ -912,7 +1023,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                                                     '${c.occupation}  ·  ${c.player.age(c.year)} tahun',
                                                   ),
                                                   Text(
-                                                    'Reputasi ${life.reputation}  ·  +${life.income + (district.government?.personalIncome ?? 0)} koin/tahun',
+                                                    'Reputasi ${life.reputation}  ·  +${c.incomeIn(district)} koin/tahun',
                                                     style: const TextStyle(
                                                       color: jade,
                                                     ),

@@ -12,6 +12,12 @@ Raih 25 dukungan untuk masuk dewan. Buka **Politik → Negara** untuk memeriksa 
 
 Pilih satu dari delapan ambisi. Kemajuan dinasti, kemerdekaan, ekonomi, reformasi, perebutan kekuasaan, politik di balik layar, kepemimpinan internasional, dan dominasi budaya memberi jalur pencapaian berbeda. Kampanye tetap berjalan setelah suatu tujuan tercapai.
 
+### Tokoh dan warisan keluarga
+
+Di **Politik → Koalisi**, ikuti siapa yang menggalang pendukung dan siapa yang berseberangan. Buka **Intrik** untuk membaca motif orang dalam sebelum bertindak. Di **Dinasti**, pilih pasangan, periksa pendapatan aset dan tinjau janji yang akan diwarisi penerus.
+
+[Panduan keluarga dan suksesi](docs/perjalanan-politik.md#aliansi-keluarga) · [Uji keseimbangan dan prioritas desain](docs/simulasi-tokoh.md)
+
 ### Kantor pribadi
 
 Masuk melalui **Politik → Karier**. Buka lukisan ruang sidang untuk menggalang suara, temui menteri di kabinet, periksa suksesi kerajaan di istana, atau rundingkan traktat dengan utusan asing. Ketuk potret pemimpin faksi untuk membaca ingatannya dan menyelidiki rahasia pribadinya.

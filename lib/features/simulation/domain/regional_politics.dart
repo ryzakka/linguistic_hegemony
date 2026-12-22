@@ -177,6 +177,7 @@ class WorldPolitics {
     String? managed,
     String? home,
     FactionNetwork? contacts,
+    bool schoolMovement = false,
   }) {
     final result = <String, RegionPolitics>{};
     final news = <String>[];
@@ -296,7 +297,13 @@ class WorldPolitics {
           rule +
               random.nextInt(3) +
               (year >= 1945 ? 1 : 0) +
-              (localSchools ? 1 : 0),
+              (localSchools ? 1 : 0) +
+              (schoolMovement &&
+                      home != null &&
+                      polity(home) == c.id &&
+                      until <= year
+                  ? 1
+                  : 0),
         );
         if (rule == 100 && year >= until) {
           since = year;

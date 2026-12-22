@@ -300,6 +300,11 @@ class GameState {
           globalHegemonyProgress >= .65 ||
           (capturedSuperpowersCount >= 4 && globalHegemonyProgress >= .40),
       ai: aiTranslationProgress >= 1,
+      digital: digitalEra,
+      rail: techApplied.containsKey('vec_rail_telegraph'),
+      radio: techApplied.containsKey('vec_radio_gramophone'),
+      restrictedSchools: region.policy == LanguagePolicy.protection,
+      multilingual: region.policy == LanguagePolicy.plural,
     );
   }
 

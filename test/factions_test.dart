@@ -352,7 +352,7 @@ void main() {
     },
   );
   test(
-    'Succession clears agreements and old saves start with neutral contacts',
+    'An heir keeps the outstanding demand and old saves start with neutral contacts',
     () {
       final save = Commonwealth.found().toJson();
       save['life'].remove('network');
@@ -363,7 +363,19 @@ void main() {
       final next = signed
           .pursue(Move.heir, uk, target: heir.id)
           .pursue(Move.retire, uk);
-      expect(next.life.network.patron, isNull);
+      expect(next.life.network.patron, Bloc.clergy);
+      expect(
+        next.life.network.diary(Bloc.clergy).join(),
+        contains('Pertemuan'),
+      );
+      final inherited = resume(next).advance(1901, district: uk);
+      final kept = inherited.pursue(inherited.life.network.demand!, uk);
+      expect(kept.life.network.patron, isNull);
+      expect(kept.life.network.aligned(Bloc.clergy, 1901), true);
+      expect(
+        next.advance(1903, district: uk).life.network.trust(Bloc.clergy),
+        lessThan(45),
+      );
       expect(next.life.network.trust(Bloc.clergy), 52);
       expect(next.life.actor, heir.id);
     },

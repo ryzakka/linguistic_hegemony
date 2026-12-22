@@ -2576,6 +2576,7 @@ class GameController extends StateNotifier<GameState> {
         managed: previous.life.executive ? state.playerHubId : null,
         home: state.playerHubId,
         contacts: previous.life.network,
+        schoolMovement: previous.supportsAutonomy(state.district),
       );
       final current = state.copyWith(
         world: politics,

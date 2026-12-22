@@ -94,6 +94,42 @@ enum Office {
 }
 
 enum Move {
+  marryTrade(
+    'Menikah dengan keluarga pedagang',
+    80,
+    null,
+    'Industrialis +15, serikat buruh −10. Pasangan mendukung usaha keluarga.',
+  ),
+  marryLabor(
+    'Menikah dengan keluarga pekerja',
+    40,
+    null,
+    'Serikat buruh +15, industrialis −10. Pasangan menggalang dukungan warga.',
+  ),
+  deferMarriage(
+    'Tunda pernikahan',
+    0,
+    null,
+    'Hentikan pernikahan otomatis. Anda tetap bisa memilih pasangan kelak.',
+  ),
+  backChallenger(
+    'Dukung pencalonannya',
+    25,
+    null,
+    'Basis pendukungnya naik 2 tingkat. Anda kehilangan 10 suara pada kongres berikutnya jika ia masih di pengurus.',
+  ),
+  grant(
+    'Danai perkumpulannya',
+    110,
+    null,
+    'Ia menarik tuduhan dan mendapat 1 tingkat basis pendukung.',
+  ),
+  reconcile(
+    'Minta maaf di depan umum',
+    0,
+    null,
+    'Reputasi −6. Hubungan pribadi +15. Ia menarik tuduhan.',
+  ),
   foundParty(
     'Dirikan partai',
     100,
@@ -325,9 +361,22 @@ enum Move {
     'Pensiun permanen. Beralih ke pewaris dengan 70% kekayaan dan sebagian jaringan.',
   );
 
-  bool get intrigue =>
-      const {foundParty, conspire, reply, noConfidence}.contains(this);
-  bool get confidential => this == investigate || this == protect;
+  bool get marriage => this == marryTrade || this == marryLabor;
+  bool get intrigue => const {
+    backChallenger,
+    grant,
+    reconcile,
+    foundParty,
+    conspire,
+    reply,
+    noConfidence,
+  }.contains(this);
+  bool get confidential =>
+      this == deferMarriage ||
+      this == investigate ||
+      this == protect ||
+      this == grant ||
+      this == backChallenger;
   bool get isFaction => const {
     visitBloc,
     contract,
@@ -338,6 +387,7 @@ enum Move {
     petition,
   }.contains(this);
   bool get usesAction =>
+      this != Move.deferMarriage &&
       this != Move.heir &&
       this != Move.retire &&
       this != Move.promise &&
@@ -383,7 +433,15 @@ class Constituency {
     Regime.autonomous => Office.regional,
     _ => Office.deputy,
   };
-  final bool dependent, crisis, dominant, ai;
+  final bool dependent,
+      crisis,
+      dominant,
+      ai,
+      digital,
+      restrictedSchools,
+      multilingual,
+      rail,
+      radio;
   final int tension, treaties, literacy;
   const Constituency({
     this.government,
@@ -394,6 +452,11 @@ class Constituency {
     this.literacy = 0,
     this.dominant = false,
     this.ai = false,
+    this.digital = false,
+    this.radio = false,
+    this.rail = false,
+    this.restrictedSchools = false,
+    this.multilingual = false,
   });
 }
 
@@ -409,6 +472,23 @@ const _training = [
 /// Each Commonwealth snapshot owns its own political record. All writes
 /// happen on the private copy held by a _Session.
 class PoliticalLife {
+  bool _deferMarriage = false;
+  bool get deferMarriage => _deferMarriage;
+  final Map<Estate, int> _estates = {};
+  Map<Estate, int> get estates => Map.unmodifiable(_estates);
+  final Set<Estate> _suspended = {};
+  void _restoreEstate(Map<String, dynamic> j) {
+    _deferMarriage = j['deferMarriage'] ?? false;
+    for (final e in (j['estates'] as Map? ?? {}).entries) {
+      _estates[Estate.values.byName(e.key)] = e.value;
+    }
+    for (final name in j['suspended'] ?? []) {
+      _suspended.add(Estate.values.byName(name));
+    }
+  }
+
+  String? _lastInitiative;
+  String? get lastInitiative => _lastInitiative;
   PartyPolitics _party = PartyPolitics();
   PartyPolitics get party => _party;
   FactionNetwork _network = FactionNetwork();
@@ -535,6 +615,10 @@ class PoliticalLife {
   void _rep(int n) => _reputation = (_reputation + n).clamp(0, 100);
   void _note(int year, String note) => _history.insert(0, '$year · $note');
   Map<String, dynamic> toJson() => {
+    'initiative': _lastInitiative,
+    'deferMarriage': _deferMarriage,
+    'estates': {for (final e in _estates.entries) e.key.name: e.value},
+    'suspended': [for (final a in _suspended) a.name],
     'network': _network.toJson(),
     'party': _party.toJson(),
     'origin': origin.name,
@@ -587,6 +671,8 @@ class PoliticalLife {
           j['sponsor'],
           j['pledged'] ?? false,
         )
+        .._restoreEstate(j)
+        .._lastInitiative = j['initiative']
         .._network = FactionNetwork.fromJson(j['network'])
         .._party = j['party'] == null
             ? PartyPolitics()
@@ -698,6 +784,14 @@ extension PoliticalCareer on Commonwealth {
       ? 'Kerabat'
       : 'Anak angkat';
   String? blocked(Move m, Constituency district, {int? target}) {
+    if (m.marriage || m == Move.deferMarriage) {
+      if (target != null || player.partner != null || player.age(year) < 18) {
+        return 'Tidak memenuhi syarat pernikahan.';
+      }
+      if (m == Move.deferMarriage && life.deferMarriage) {
+        return 'Pernikahan sudah ditunda.';
+      }
+    }
     if (m.intrigue) {
       if (target != null) return 'Tindakan ini tidak memerlukan sasaran.';
       final issue = _intrigueBlock(m, district);
@@ -868,7 +962,22 @@ extension PoliticalCareer on Commonwealth {
     if (m.usesAction) l._used.add(m);
     l._money -= m.cost;
     if (m.power != null) l._boost(m.power!, gain(m));
+    for (final a in Estate.values) {
+      if (m == a.start) l._estates.putIfAbsent(a, () => year);
+    }
     switch (m) {
+      case Move.marryTrade:
+      case Move.marryLabor:
+        l._deferMarriage = false;
+        e._marry(m);
+        return e.finish();
+      case Move.deferMarriage:
+        l._deferMarriage = true;
+        l._note(year, 'Pernikahan otomatis ditunda.');
+        return e.finish();
+      case Move.grant:
+      case Move.reconcile:
+      case Move.backChallenger:
       case Move.foundParty:
       case Move.conspire:
       case Move.reply:
@@ -991,6 +1100,7 @@ extension PoliticalCareer on Commonwealth {
       e.politicalNote('${player.name} · $entry');
     }
     if (g != null) l.network._act(e, g, m, target);
+    e._resolveDemand(m);
     e.honors(district);
     return e.finish();
   }
@@ -1042,11 +1152,32 @@ extension _PoliticalYear on _Session {
           orElse: () => ballot.partners.first,
         );
     final wasExecutive = l.executive;
-    l.network._inherit();
+    _passOnTies(previous, successor);
+    l.network._inherit(year, previous.name);
+    if (l.network.patron != null) {
+      politicalNote(
+        'Janji keluarga kepada ${l.network.patron!.label} berlaku hingga ${l.network.deadline} • ${l.network.demand!.title}.',
+      );
+    }
     final party = l.party;
-    party._endPlot();
-    party._scandalUntil = 0;
-    party._report = null;
+    if (party.plotting) {
+      // A personal accusation ends with the old career, but the instigator
+      // can damage the family name even when the old leader retires.
+      final threat =
+          !ballot.plotBlocked &&
+          people[party.insider!].alive &&
+          board.contains(party.insider);
+      if (threat) {
+        party._scandalUntil = year + 1;
+        party._report =
+            '$year · Tuduhan terhadap ${previous.name} membayangi ${successor.name} hingga ${party.scandalUntil}.';
+        politicalNote(party.report!);
+      } else {
+        party._report = '$year · Komplotan bubar saat pergantian generasi.';
+      }
+      party._endPlot();
+    }
+    if (party.endorsed == successor.id) party._endorsed = null;
     if (party.chair == previous.id ||
         party.chair != null && !people[party.chair!].alive) {
       party._chair = board.firstWhere(
@@ -1057,6 +1188,7 @@ extension _PoliticalYear on _Session {
       // A succession replaces this year's political session.
       party._congress = year + 1;
     }
+    l._deferMarriage = false;
     l._actor = successor.id;
     l._line.add(successor.id);
     l._transfers++;
@@ -1077,9 +1209,11 @@ extension _PoliticalYear on _Session {
     l._running = false;
     l._ally = null;
     l._heir = null;
-    l._sponsor = null;
-    l._pledged = false;
-    l._used.clear();
+    if (!l.pledged || l.sponsor == successor.id || !people[l.sponsor!].alive) {
+      l._sponsor = null;
+      l._pledged = false;
+    }
+    if (!previous.alive) l._used.clear();
     if (wasExecutive ||
         l.head == successor.id ||
         l.head != null && !people[l.head!].alive) {
@@ -1095,10 +1229,9 @@ extension _PoliticalYear on _Session {
     final l = life;
     l._used.clear();
     final g = district.government;
-    l._money += l.income + (g?.personalIncome ?? 0);
+    _householdYear(district);
     if (l.heir != null && !people[l.heir!].alive) l._heir = null;
-    if (l.sponsor != null &&
-        (!people[l.sponsor!].alive || !people[l.actor].alive || !l.pledged)) {
+    if (l.sponsor != null && (!people[l.sponsor!].alive || !l.pledged)) {
       l._sponsor = null;
       l._pledged = false;
     }
@@ -1119,12 +1252,13 @@ extension _PoliticalYear on _Session {
       politicalNote('${people[l.ally!].name} keluar dari koalisi.');
       l._ally = null;
     }
+    if (g != null) l.network._advance(this, g);
     if (!people[l.actor].alive) {
       transfer();
       return;
     }
-    if (g != null) l.network._advance(this, g);
     _partyYear(district);
+    _mobilizeMembers(district);
     final ballot = finish();
     if (l.head != null && !people[l.head!].alive) l._head = ballot.rival.id;
     if (district.offer(year) && l.sponsor == null) {

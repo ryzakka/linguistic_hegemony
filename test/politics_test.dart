@@ -409,7 +409,9 @@ void main() {
           final ctrl = scope.read(gameControllerProvider.notifier);
           GameState game() => scope.read(gameControllerProvider);
           ctrl.prepareNewGroup(
-            commonwealth: Commonwealth.found(movement: Movement.party),
+            commonwealth: Commonwealth.found(
+              movement: Movement.party,
+            ).pursue(Move.deferMarriage, free),
             languageName: 'Lingua',
             family: LanguageFamily.austronesian,
             doctrine: LanguageDoctrine.tradePidgin,
@@ -461,6 +463,14 @@ void main() {
           expect(find.text('Skandal pers'), findsOneWidget);
           await tap('Mosi');
           expect(find.text('Ajukan mosi tidak percaya'), findsOneWidget);
+          await tap('Dinasti');
+          final proposal = game().commonwealth!.proposal(Move.marryLabor);
+          await tap(Move.marryLabor.title);
+          expect(find.text(proposal.name), findsOneWidget);
+          await tap('Putuskan');
+          await t.pump(const Duration(seconds: 3));
+          expect(game().commonwealth!.spouse!.name, proposal.name);
+          expect(game().commonwealth!.life.actions, 0);
           await t.pumpWidget(const SizedBox.shrink());
         } finally {
           scope.dispose();

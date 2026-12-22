@@ -6,6 +6,8 @@ part 'political_life.dart';
 part 'factions.dart';
 part 'power_rooms.dart';
 part 'intrigue.dart';
+part 'agency.dart';
+part 'household.dart';
 
 /// The order of these six disciplines is part of the save format.
 enum Discipline {
@@ -162,7 +164,7 @@ enum CouncilAction {
 }
 
 class Citizen {
-  final int id, born, portrait, trait, trust, experience;
+  final int id, born, portrait, trait, trust, experience, following;
   final int? parent, partner, mentor, died;
   final String name;
   final Discipline study;
@@ -191,6 +193,7 @@ class Citizen {
     this.sponsored = false,
     this.trust = 60,
     this.experience = 0,
+    this.following = 0,
     this.memories = const [],
     this.ties = const {},
   });
@@ -232,6 +235,7 @@ class Citizen {
     int rapport = 0,
     bool? sponsored,
     int training = 0,
+    int? following,
     String? note,
   }) => Citizen(
     id: id,
@@ -246,6 +250,7 @@ class Citizen {
     died: died ?? this.died,
     study: study ?? this.study,
     sponsored: sponsored ?? this.sponsored,
+    following: following ?? this.following,
     experience: min(24, experience + training),
     trust: (trust + rapport).clamp(0, 100),
     memories: note == null ? memories : [note, ...memories],
@@ -263,6 +268,7 @@ class Citizen {
     'died': died,
     'trust': trust,
     'experience': experience,
+    'following': following,
     'sponsored': sponsored,
     'memories': memories,
     'ties': {for (final e in ties.entries) e.key.toString(): e.value},
@@ -280,6 +286,7 @@ class Citizen {
     died: j['died'],
     trust: j['trust'],
     experience: j['experience'],
+    following: j['following'] ?? 0,
     sponsored: j['sponsored'],
     memories: List<String>.from(j['memories']),
     ties: {
@@ -415,7 +422,8 @@ class Commonwealth {
     ];
   }
 
-  int backing(Citizen p) => p.score(year) + (p.id == nominee ? 35 : 0);
+  int backing(Citizen p) =>
+      p.score(year) + 4 * p.following + (p.id == nominee ? 35 : 0);
   int voteOf(Citizen voter) {
     int weight(Citizen candidate) =>
         backing(candidate) +
@@ -769,6 +777,7 @@ class _Session {
       // The active household may raise two heirs. Spouses do not
       // independently spawn a duplicate generation.
       if ((i < 5 || initial.parent != null) &&
+          (i != life.actor || !life.deferMarriage) &&
           initial.partner == null &&
           age >= 25 + (old.seed + i * 3) % 8 &&
           (i >= 5 || year >= 1901 + (old.seed + i * 3) % 5)) {
@@ -881,7 +890,10 @@ class _Session {
       if (program == null) cohesion -= 2;
       program = null;
       if (!old.lifetime || leaderLeft) {
-        int score(int id) => people[id].score(year) + (id == nominee ? 35 : 0);
+        int score(int id) =>
+            people[id].score(year) +
+            4 * people[id].following +
+            (id == nominee ? 35 : 0);
         final ballot = finish();
         final votes = board.map((id) => ballot.voteOf(people[id])).toList();
         int votesFor(int id) => votes.where((v) => v == id).length;

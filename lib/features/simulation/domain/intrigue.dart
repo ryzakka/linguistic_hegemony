@@ -10,6 +10,12 @@ class PartyPolitics {
   int? _insider;
   int _deadline = 0;
   bool _betrayal = false;
+  Motive _motive = Motive.confidence;
+  bool _settled = false;
+  int? _endorsed;
+  Motive get motive => _motive;
+  bool get settled => _settled;
+  int? get endorsed => _endorsed;
 
   int? get chair => _chair;
   int get congress => _congress;
@@ -48,6 +54,8 @@ class PartyPolitics {
     _broker = null;
     _deadline = 0;
     _betrayal = false;
+    _settled = false;
+    _motive = Motive.confidence;
   }
 
   Map<String, dynamic> toJson() => {
@@ -59,6 +67,9 @@ class PartyPolitics {
     'broker': broker?.name,
     'insider': insider,
     'deadline': deadline,
+    'motive': motive.name,
+    'settled': settled,
+    'endorsed': endorsed,
     'betrayal': betrayal,
     'scandalUntil': scandalUntil,
     'nextPlot': _nextPlot,
@@ -73,6 +84,9 @@ class PartyPolitics {
     if (j['broker'] != null) _broker = Bloc.values.byName(j['broker']);
     _insider = j['insider'];
     _deadline = j['deadline'];
+    _motive = Motive.values.byName(j['motive'] ?? 'confidence');
+    _settled = j['settled'] ?? false;
+    _endorsed = j['endorsed'];
     _betrayal = j['betrayal'];
     _scandalUntil = j['scandalUntil'];
     _nextPlot = j['nextPlot'];
@@ -95,12 +109,19 @@ extension Intrigue on Commonwealth {
   Citizen get challenger =>
       party.founded && !chairsParty && people[party.chair!].alive
       ? people[party.chair!]
-      : rival;
+      : endorsedRival ?? rival;
+
+  Citizen? get endorsedRival =>
+      partners.where((p) => p.id == party.endorsed).firstOrNull;
+
+  int get endorsementPenalty => endorsedRival == null ? 0 : 10;
 
   int get congressVotes {
     final electors = partners;
     final loyaltySum = electors.fold<int>(0, (n, p) => n + loyalty(p));
     return (16 +
+            grassrootsVotes -
+            endorsementPenalty +
             loyaltySum ~/ (4 * electors.length) +
             life.power(Power.party) ~/ 4 +
             life.reputation ~/ 4 +
@@ -131,16 +152,34 @@ extension Intrigue on Commonwealth {
     return Division._(n.seats(g, own), supporting, own - defection);
   }
 
+  Move? get counterMove {
+    final id = party.insider;
+    if (id == null || party.motive == Motive.refusal) return null;
+    return party.motive.remedy ?? people[id].constituency.campaign;
+  }
+
   bool get plotBlocked {
     final b = party.broker;
     if (b == null) return false;
-    return life.network.trust(b) >= 60 ||
+    return party.settled ||
+        life.network.trust(b) >= 60 ||
+        life.network.aligned(b, year) ||
         life.network.file(b) == FileStatus.public ||
-        loyalty(people[party.insider!]) >= 70;
+        party.motive == Motive.confidence &&
+            loyalty(people[party.insider!]) >= 70;
   }
 
   String? _intrigueBlock(Move m, Constituency d) {
     switch (m) {
+      case Move.grant:
+      case Move.backChallenger:
+      case Move.reconcile:
+        if (!party.plotting || counterMove != m || plotBlocked) {
+          return 'Tidak ada tuntutan ini.';
+        }
+        if (m == Move.backChallenger && party.endorsed != null) {
+          return 'Sudah menjanjikan dukungan di kongres.';
+        }
       case Move.foundParty:
         if (party.founded) return 'Partai sudah berdiri.';
         if (life.ally == null) return 'Teken koalisi dengan seorang pengurus.';
@@ -181,6 +220,7 @@ extension _PartySession on _Session {
     }
     final id = votes >= 51 ? life.actor : rival.id;
     p._found(id, year);
+    p._endorsed = null;
     final verdict =
         '${people[id].name} memimpin ${c.partyName}. Anda meraih $votes dari 100 suara kongres.';
     p._lastCongress = '$year · $verdict';
@@ -234,8 +274,46 @@ extension _PartySession on _Session {
     politicalNote(verdict);
   }
 
+  void _resolveDemand(Move move) {
+    final p = life.party;
+    if (p.settled ||
+        p.motive == Motive.confidence ||
+        move != finish().counterMove) {
+      return;
+    }
+    final id = p.insider!;
+    p._settled = true;
+    record(
+      id,
+      'Menarik tuduhan setelah ${move.title.toLowerCase()}.',
+      rapport: 5,
+    );
+    life._note(
+      year,
+      '${people[id].name} menarik tuduhan setelah ${move.title.toLowerCase()}.',
+    );
+  }
+
   void _intrigueAction(Move move, Constituency district) {
     switch (move) {
+      case Move.grant:
+      case Move.backChallenger:
+      case Move.reconcile:
+        final id = life.party.insider!;
+        if (move == Move.reconcile) {
+          life._rep(-6);
+          relate(id, life.actor, 15);
+          politicalNote(
+            '${people[life.actor].name} meminta maaf kepada ${people[id].name}.',
+          );
+        } else {
+          final bid = move == Move.backChallenger;
+          if (bid) life.party._endorsed = id;
+          people[id] = people[id].update(
+            following: min(4, people[id].following + (bid ? 2 : 1)),
+          );
+        }
+        _resolveDemand(move);
       case Move.foundParty:
         life.party._found(life.actor, year);
         life._boost(Power.party, 10);
@@ -264,6 +342,7 @@ extension _PartySession on _Session {
   void _partyYear(Constituency d) {
     final p = life.party;
     final g = d.government;
+    if (p.endorsed != null && !board.contains(p.endorsed)) p._endorsed = null;
     if (p.plotting && year >= p.deadline) {
       final b = p.broker!;
       final id = p.insider!;
@@ -323,18 +402,37 @@ extension _PartySession on _Session {
     // Ambition and personal affinity make some insiders easier to recruit.
     int bid(Citizen member) =>
         member.skill(Discipline.politics.index) +
-        (member.trait == 2 ? 15 : 0) -
+        (member.trait == 2 ? 15 : 0) +
+        3 * member.following +
+        (member.constituency.campaign == organizer.campaign ? 10 : 0) -
         c.loyalty(member);
     final insider = betrayal
         ? people[life.ally!]
         : susceptible.reduce((a, b) => bid(a) >= bid(b) ? a : b);
+    // A neutral patron needs a credible opening, not just a party to attack.
+    if (!betrayal &&
+        !life.governs &&
+        n.trust(organizer) >= 40 &&
+        insider.trait != 2 &&
+        insider.following == 0 &&
+        c.loyalty(insider) >= 55 &&
+        !g.due(year + 1)) {
+      return;
+    }
+    p._motive = c.motiveOf(insider);
+    if (p._motive == Motive.leadership &&
+        (!c.chairsParty || p.endorsed != null)) {
+      p._motive = Motive.principle;
+    }
     p._broker = organizer;
     p._insider = insider.id;
     p._deadline = year + 1;
     p._betrayal = betrayal;
-    p._nextPlot = year + 4;
+    // Neutral contacts wait for a new opening. Hostile groups move sooner.
+    p._nextPlot =
+        year + (n.trust(organizer) < 25 ? 4 : 5 + (insider.trait == 5 ? 1 : 0));
     final note =
-        '${insider.name} bertemu diam-diam dengan ${BlocLeader.at(organizer, g, year).name}. Tanggapi sebelum Januari ${year + 1}.';
+        '${p.motive.label} • ${insider.name} bertemu diam-diam dengan ${BlocLeader.at(organizer, g, year).name}. Tanggapi sebelum Januari ${year + 1}.';
     p._report = '$year · $note';
     life._note(year, note);
   }

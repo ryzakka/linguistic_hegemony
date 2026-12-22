@@ -170,6 +170,9 @@ extension _IntrigueDesk on _PoliticsState {
     final agent = c.people[p.insider!];
     final leader = person(b);
     final danger = !c.plotBlocked;
+    final response = c.counterMove;
+    final personal = p.motive == Motive.confidence;
+    final afterVisit = (ties.trust(b) + 15).clamp(0, 100);
     return [
       caption(
         danger
@@ -182,7 +185,9 @@ extension _IntrigueDesk on _PoliticsState {
         _citizen(
           agent,
           p.betrayal ? 'Sekutu yang goyah' : 'Orang dalam',
-          'Loyalitas ${c.loyalty(agent)}  ·  Target 70',
+          personal
+              ? 'Loyalitas ${c.loyalty(agent)}  ·  Target 70'
+              : '${traits[agent.trait]} · ${agent.constituency.label}',
         ),
         _portrait(
           LeaderPortrait(leader, size: 64),
@@ -201,6 +206,23 @@ extension _IntrigueDesk on _PoliticsState {
           style: TextStyle(color: coral),
         ),
       if (danger) ...[
+        section(p.motive.label),
+        Text(switch (p.motive) {
+          Motive.refusal =>
+            '“Keputusan saya sudah bulat.” Konflik prinsip atau permusuhan pribadi menutup jalur damai. Hadapi ${leader.name} atau siapkan hak jawab.',
+          Motive.confidence =>
+            '“Saya ingin didengar.” Naikkan loyalitas ${agent.name} ke 70.',
+          Motive.leadership =>
+            '“Dukung pencalonan saya di kongres.” Harga kesepakatan ini adalah 10 suara Anda.',
+          Motive.principle =>
+            '“Buktikan dukungan Anda untuk ${agent.constituency.label}.” Ia hanya mundur jika Anda menjalankan programnya.',
+          Motive.funds =>
+            '“Kami memerlukan modal.” Danai ${agent.constituency.label} dengan 110 koin.',
+          Motive.grievance =>
+            '“Pulihkan nama baik saya di muka umum.” Permintaan maaf akan mengurangi reputasi Anda.',
+        }),
+        if (response != null)
+          order(response, target: personal ? agent.id : null, primary: true),
         section('Risiko • reputasi −10'),
         const Text(
           'Skandal menekan proyeksi mandat dan suara kongres selama tiga tahun.',
@@ -213,18 +235,23 @@ extension _IntrigueDesk on _PoliticsState {
             'Oposisi akan mengajukan mosi. Seperempat kursi Anda berbalik menentang kabinet.',
             style: TextStyle(color: coral),
           ),
-        section('Pilih satu cara untuk menggagalkan intrik'),
-        const Text(
-          'Naikkan loyalitas orang dalam ke 70 atau kepercayaan penggerak ke 60. Anda juga dapat menyelidiki lalu membocorkan rahasia penggerak di berkas faksi.',
+        section('Hadapi penggerak • ${leader.name}'),
+        Text(
+          'Kepercayaan setelah pertemuan $afterVisit/60. ${afterVisit < 60 ? "Satu pertemuan belum cukup." : "Cukup untuk menarik dukungan penggerak."}',
         ),
-        pair(
-          order(Move.meet, target: agent.id),
-          order(Move.visitBloc, target: b.index),
+        order(Move.visitBloc, target: b.index),
+        const SizedBox(height: 8),
+        Text(
+          ties.file(b) == FileStatus.protected
+              ? 'Rahasia sudah dilindungi. Dapatkan dukungan faksi lewat kesepakatan.'
+              : 'Anda juga bisa memenuhi tuntutan faksi atau membocorkan rahasia pemimpinnya.',
         ),
       ] else
-        const Text(
-          'Pertahankan dukungan hingga Januari agar komplotan bubar.',
-          style: TextStyle(color: jade),
+        Text(
+          p.settled
+              ? '${agent.name} sudah menarik tuduhan. Perkara ditutup pada Januari.'
+              : 'Pertahankan dukungan hingga Januari agar komplotan bubar.',
+          style: const TextStyle(color: jade),
         ),
       link('Berkas ${leader.name}', Icons.folder_open, () => audience(b)),
     ];
@@ -274,6 +301,14 @@ extension _IntrigueDesk on _PoliticsState {
       Text(
         'Ketua mendapat +4 pada proyeksi mandat. Jika rival memimpin, dampaknya −2. Ketua organisasi tetap ${c.leader.name}.',
       ),
+      Text(
+        'Dukungan perkumpulan • ${c.grassrootsVotes >= 0 ? "+" : ""}${c.grassrootsVotes} suara',
+      ),
+      if (c.endorsedRival case final Citizen candidate)
+        Text(
+          'Janji kepada ${candidate.name} • −10 suara',
+          style: const TextStyle(color: coral),
+        ),
       if (p.lastCongress != null)
         Text(p.lastCongress!, style: const TextStyle(color: brass)),
       section('Bersiap menghadapi kongres'),

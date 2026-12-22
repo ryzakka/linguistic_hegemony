@@ -482,16 +482,22 @@ class FactionNetwork {
     _deadline = 0;
   }
 
-  void _inherit() {
+  void _inherit(int year, String predecessor) {
     _invitation = null;
-    _clearPromise();
+    // An heir without a ministry can still champion the same constituency.
+    if (_patron case final Bloc patron) {
+      if (_demand == patron.policy) _demand = patron.campaign;
+      _deadline = max(year + 1, _deadline);
+      _remember(
+        patron,
+        '$year · Janji $predecessor diteruskan • ${_demand!.title}.',
+      );
+    }
     _until.clear();
     _milestones.clear();
     _appointments.clear();
-    _diary.clear();
     for (final b in Bloc.values) {
       _trust[b] = 45 + (trust(b) - 45) ~/ 2;
-      _memories.remove(b);
     }
   }
 

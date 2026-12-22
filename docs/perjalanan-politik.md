@@ -93,13 +93,20 @@ Buka **Politik → Intrik**. Pilih **Laporan** untuk memeriksa ancaman, **Partai
 
 Waktu berhenti saat komplotan terbentuk. Kamu punya waktu sampai pergantian tahun. Periksa nama kedua pelaku dan tuduhan mereka di **Laporan**. Tokoh ambisius dan pengurus yang kurang loyal lebih rentan direkrut. Sekutu dengan loyalitas di bawah 70 bisa membelot.
 
-Pilih salah satu cara berikut dan periksa apakah status berubah menjadi **Ancaman terkendali**.
+Baca motif orang dalam sebelum menghabiskan tindakan. Motif tetap sama hingga perkara selesai, termasuk setelah menyimpan dan memuat ulang gim.
 
-- Pilih **Bangun relasi** agar loyalitas orang dalam mencapai 70.
-- Pilih **Temui pemimpin** untuk mengangkat kepercayaan penggerak ke 60.
-- Buka berkas penggerak dan bocorkan rahasianya. Penyelidikan dan pembocoran menghabiskan dua tindakan jika berkas masih tertutup. Periksa risiko putusnya dukungan politik.
+| Motif | Pilihan yang tersedia | Harga politik |
+|---|---|---|
+| Merasa diabaikan | Bangun relasi sampai loyalitas mencapai 70 | 40 koin dan satu tindakan |
+| Menuntut tindakan nyata | Jalankan program perkumpulannya, misalnya buka sekolah atau terbitkan surat kabar | Biaya program dan reaksi faksi yang bersangkutan |
+| Mengincar kursi ketua | Dukung pencalonannya | 25 koin, basis pesaing naik dua tingkat dan suaramu berkurang 10 pada kongres berikutnya jika ia masih menjadi pengurus |
+| Kekurangan modal | Danai perkumpulannya | 110 koin dan basisnya naik satu tingkat |
+| Menuntut pemulihan nama baik | Minta maaf di depan umum | Reputasi turun 6 dan hubungan pribadi naik 15 |
+| Menolak perundingan | Hadapi penggerak intrik melalui faksinya | Tokoh idealis yang berbeda ideologi atau pengurus dengan hubungan pribadi −15 atau lebih buruk menolak tawaran pribadi |
 
-Pertahankan kondisi itu sampai Januari. Jika intrik berhasil, reputasimu turun 10. Selama tahun skandal dan dua tahun sesudahnya, proyeksi mandat turun 6 dan dukungan kongres turun 15 suara. **Terbitkan hak jawab** memerlukan 60 koin dan satu tindakan, memulihkan 4 reputasi dan mengakhiri kedua penalti sementara. Sekutu yang membelot perlu dirangkul kembali.
+**Jalur faksi** tetap terbuka. Naikkan kepercayaan penggerak ke 60, dapatkan dukungan resmi faksinya atau publikasikan rahasianya. Membuka berkas yang masih tertutup lalu membocorkannya membutuhkan dua tindakan. Rahasia yang sudah dilindungi tidak bisa dibocorkan. Pertimbangkan apakah manfaat meredam intrik sepadan dengan hilangnya dukungan faksi.
+
+Periksa status **Ancaman terkendali**. Jika orang dalam sudah menyatakan menarik tuduhan karena tuntutannya dipenuhi, keputusan itu berlaku sampai Januari. Jika bergantung pada kepercayaan, jaga agar dukungan tetap cukup saat pergantian tahun. Jika intrik berhasil, reputasimu turun 10. Selama tahun skandal dan dua tahun sesudahnya, proyeksi mandat turun 6 dan dukungan kongres turun 15 suara. **Terbitkan hak jawab** memerlukan 60 koin dan satu tindakan, memulihkan 4 reputasi dan mengakhiri kedua penalti sementara. Sekutu yang membelot perlu dirangkul kembali.
 
 ### Memimpin partai
 
@@ -120,6 +127,12 @@ Misalnya, kabinet Inggris memiliki 60 kursi tanpa dukungan tambahan. Skandal mem
 ## Politik internal dan faksi
 
 Buka **Politik → Faksi**. Pada layar lebar, pilih kelompok dari daftar di kiri. Pada layar kecil, gunakan **Pilih faksi**. Untuk membandingkan kekuatan politik di negara lain, pilih wilayah di peta, lalu buka **Data → Negara**.
+
+### Menilai kekuatan pengurus
+
+Buka **Politik → Koalisi**. Setiap dua tahun, seorang pengurus mencari rekan untuk memperluas perkumpulannya. Pilihannya dipengaruhi keahlian politik, sifat, program sidang, hubungan lama dan kondisi wilayah. Pengurus lain bisa menerima, menolak atau berdamai. Lihat hasilnya di **Gerak pengurus** serta perubahan hubungan di bawah nama masing-masing.
+
+Setiap tingkat basis pendukung memberi empat poin pada bobot pencalonan ketua organisasi. Dalam kongres partai, basis pesaing dan pengurus dengan loyalitas di bawah 55 mengurangi suaramu. Basis anggota lain dengan loyalitas minimal 70 menambah suaramu. Kontribusi tiap orang dibatasi empat suara. Periksa rinciannya di **Intrik → Partai**.
 
 ### Membentuk kabinet tanpa menang mutlak
 
@@ -176,9 +189,33 @@ Wilayah kolonial menyetor sebagian hasil produksi kepada pemerintah pusat. Otono
 
 ## Dinasti dan ambisi
 
+### Aliansi keluarga
+
+Buka **Politik → Dinasti** saat masih lajang. Periksa nama, profesi dan sifat calon. Menikah dengan keluarga pedagang memerlukan 80 koin, menambah kepercayaan industrialis 15 dan mengurangi kepercayaan serikat buruh 10. Menikah dengan keluarga pekerja memerlukan 40 koin dan membalik kelompok penerima manfaat. Masing-masing memakai satu tindakan. **Tunda pernikahan** menghentikan pernikahan otomatis untuk tokoh ini tanpa menghabiskan tindakan. Pilihan manual tetap tersedia.
+
+Pasangan meninjau programnya setiap tiga tahun. Lihat tahun yang tertera di **Dinasti**. Menjalankan program pada tahun sebelum tinjauan menambah hubungan pribadi 6. Melewatkannya mengurangi hubungan 3. Selama hubungan bernilai nol atau positif, pasangan menambah dua poin pengaruh pada bidang programnya saat tinjauan.
+
+### Harta keluarga
+
+Di **Politik → Pengaruh**, tindakan pertama untuk setiap jenis aset mendirikannya. Mengulang tindakan mengembangkan pengaruh. Setiap aset aktif memberi satu poin pengaruh pada bidangnya setiap Januari. Konflik dan krisis di markas menghentikan manfaat tahunan sampai kondisi pulih.
+
+| Aset | Pendapatan tahunan | Penyebab gangguan |
+|---|---|---|
+| Rumah dagang | 8 koin, tambahan 2 per traktat sampai 6 traktat serta 4 dari jalur kereta | Kepercayaan serikat buruh di bawah 25 sebelum perlindungan buruh disahkan |
+| Surat kabar | 10 koin atau 4 di era digital, tambahan 4 dari radio | Sensor di rezim penunjukan ketika kepercayaan kelompok ketertiban di bawah 25 dan pers belum dilindungi |
+| Sekolah rakyat | 8 koin jika kurikulum multibahasa berlaku | Kuota bahasa asing |
+
+Di wilayah yang masih diperintah negara lain, sekolah aktif juga memperkuat otonomi satu poin setiap tahun damai jika tokoh berasal dari gerakan kemerdekaan atau pengaruh budaya mencapai 45. Dampaknya terbatas pada wilayah politik markas.
+
+### Suksesi dan utang politik
+
 Pada tab **Dinasti**, pilih pewaris yang lebih muda dan sudah berusia 18 tahun. Keluarga mendapat prioritas. Jika belum ada calon dari keluarga, tersedia jalur pengangkatan. Didik calon penerus atau berikan beasiswa melalui **Sidang → Keluarga**. Saat tokoh wafat tanpa penunjukan, gim memilih calon yang memenuhi syarat dengan skor tertinggi, dengan pengurus dewasa sebagai cadangan.
 
 Mulai usia 55, tokoh dapat pensiun setelah menetapkan pewaris. Penerus membawa 70% koin, sebagian reputasi dan pengaruh, serta keahlian dan ideologinya sendiri. Ia harus mencari sekutu dan jabatan baru. Perubahan pengurus atau kekalahan pemilu tidak memindahkan kendali pemain.
+
+Aset keluarga tetap utuh. Pensiun tidak mengembalikan tindakan tahun berjalan. Pengurus membawa separuh nilai hubungan pribadi dengan pendahulu ke hubungan mereka dengan penerus, termasuk dendam. Sebagian kepercayaan serta catatan pemimpin faksi tetap ada. Dukungan formal dan jabatan menteri berakhir.
+
+Janji faksi yang belum selesai diteruskan dengan sedikitnya satu tahun untuk bertindak. Jika janji tersebut membutuhkan wewenang pemerintahan, penerus menjalankan program publik faksi itu. Janji kepada pengurus yang masih hidup juga tetap berlaku kecuali ia sendiri menjadi penerus. Skandal aktif terus berjalan. Intrik yang belum ditangani saat suksesi bisa membebani nama keluarga hingga akhir tahun berikutnya.
 
 Tab **Ambisi** mencatat delapan tujuan yang bisa diraih lintas generasi. Ambisi utama memberi 10 reputasi dan tujuan lain memberi 4. Kampanye tetap berjalan saat bahasa mendominasi dunia atau riset penerjemahan mencapai 100%. Saat riset penuh, pengaruh budaya turun dua poin per tahun.
 
