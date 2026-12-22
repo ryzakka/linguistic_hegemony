@@ -372,11 +372,13 @@ class Engraving extends StatelessWidget {
   final int index;
   final double height;
   final String sheet;
+  final double aspectRatio;
   const Engraving(
     this.index, {
     super.key,
     required this.height,
     this.sheet = 'academy',
+    this.aspectRatio = 16 / 9,
   });
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -386,8 +388,8 @@ class Engraving extends StatelessWidget {
       child: LayoutBuilder(
         builder: (_, box) {
           final w = box.maxWidth, h = box.maxHeight;
-          final halfW = w > h * 16 / 9 ? w : h * 16 / 9;
-          final halfH = halfW * 9 / 16;
+          final halfW = w > h * aspectRatio ? w : h * aspectRatio;
+          final halfH = halfW / aspectRatio;
           return Stack(
             children: [
               Positioned(

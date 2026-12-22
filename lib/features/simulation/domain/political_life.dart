@@ -94,6 +94,32 @@ enum Office {
 }
 
 enum Move {
+  investigate(
+    'Selidiki rahasia',
+    45,
+    null,
+    'Buka berkas pribadi pemimpin ini tanpa mengubah kepercayaan.',
+  ),
+  protect('Jaga rahasia', 0, null, 'Kepercayaan +20. Berkas ditutup permanen.'),
+  disclose(
+    'Bocorkan ke pers',
+    0,
+    null,
+    'Pers +8, reputasi +4. Kepercayaan −40 dan harta tokoh berkurang separuh. Berkas ditutup permanen.',
+  ),
+  appoint(
+    'Angkat menjadi menteri',
+    60,
+    null,
+    'Kepercayaan menteri baru +10, pendahulunya −15.',
+  ),
+  petition(
+    'Gelar pemungutan suara',
+    30,
+    null,
+    'Petisi membutuhkan 51 suara. Lolos memberi reputasi +5 dan kepercayaan pengusul +8. Jika gagal, reputasi −3 dan kepercayaan −5.',
+  ),
+
   visitBloc('Temui pemimpin', 35, null, 'Kepercayaan pribadi +15.'),
   contract(
     'Sepakati tuntutan',
@@ -274,7 +300,16 @@ enum Move {
     'Pensiun permanen. Beralih ke pewaris dengan 70% kekayaan dan sebagian jaringan.',
   );
 
-  bool get isFaction => this == Move.visitBloc || this == Move.contract;
+  bool get confidential => this == investigate || this == protect;
+  bool get isFaction => const {
+    visitBloc,
+    contract,
+    investigate,
+    protect,
+    disclose,
+    appoint,
+    petition,
+  }.contains(this);
   bool get usesAction =>
       this != Move.heir &&
       this != Move.retire &&
@@ -632,7 +667,13 @@ extension PoliticalCareer on Commonwealth {
       return 'Tidak ada tuntutan baru.';
     }
     if (m.isFaction) {
-      final reason = life.network._block(m, target, district.government, year);
+      final reason = life.network._block(
+        m,
+        target,
+        district.government,
+        year,
+        life,
+      );
       if (reason != null) return reason;
     } else if (target != null && (target < 0 || target >= people.length)) {
       return 'Tokoh tidak ditemukan.';
@@ -770,6 +811,7 @@ extension PoliticalCareer on Commonwealth {
     if (endsOffice) {
       session.life._office = Office.deputy;
       session.life._head = null;
+      session.life.network._appointments.clear();
       session.politicalNote(
         'Mandat eksekutif berakhir saat konstitusi berganti.',
       );
@@ -786,6 +828,11 @@ extension PoliticalCareer on Commonwealth {
     l._money -= m.cost;
     if (m.power != null) l._boost(m.power!, gain(m));
     switch (m) {
+      case Move.investigate:
+      case Move.protect:
+      case Move.disclose:
+      case Move.appoint:
+      case Move.petition:
       case Move.visitBloc:
       case Move.contract:
         break;
@@ -850,6 +897,7 @@ extension PoliticalCareer on Commonwealth {
       case Move.resign:
         if (l.executive) l._head = rival.id;
         l._office = Office.opposition;
+        l.network._appointments.clear();
         l._seats = 0;
         l._running = false;
         l._rep(3);
@@ -888,7 +936,11 @@ extension PoliticalCareer on Commonwealth {
     final entry =
         '${m == Move.run ? district.registration : m.title}${recipient.isEmpty ? "" : " • $recipient"}';
     e.record(player.id, entry);
-    e.politicalNote('${player.name} · $entry');
+    if (m.confidential) {
+      l._note(year, entry);
+    } else {
+      e.politicalNote('${player.name} · $entry');
+    }
     if (g != null) l.network._act(e, g, m, target);
     e.honors(district);
     return e.finish();
@@ -1073,7 +1125,10 @@ extension _PoliticalYear on _Session {
       }
       l._ally = null;
     }
-    if (g != null) l.network._invite(this, g);
+    if (g != null) {
+      l.network._yearInOffice(this, g);
+      l.network._invite(this, g);
+    }
     honors(district);
   }
 }

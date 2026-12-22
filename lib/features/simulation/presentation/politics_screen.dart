@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/commonwealth.dart';
+import '../domain/country.dart';
 import '../domain/game_state.dart';
 import '../domain/institutions.dart';
 import 'atlas_ui.dart';
@@ -11,6 +12,7 @@ import 'game_controller.dart';
 import 'political_art.dart';
 
 part 'faction_desk.dart';
+part 'chambers.dart';
 
 class PoliticsScreen extends ConsumerStatefulWidget {
   const PoliticsScreen({super.key});
@@ -20,6 +22,11 @@ class PoliticsScreen extends ConsumerStatefulWidget {
 
 class _PoliticsState extends ConsumerState<PoliticsScreen> {
   int page = 0;
+  _Room? room;
+  Bloc petitioner = Bloc.reform;
+  String? mission;
+  void changePetition(Bloc b) => setState(() => petitioner = b);
+  void changeMission(String? id) => setState(() => mission = id);
   Bloc? focusBloc;
   void openBloc(Bloc b) {
     setState(() => focusBloc = b);
@@ -37,7 +44,24 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     super.dispose();
   }
 
+  void enter(_Room? next) {
+    setState(() {
+      page = 0;
+      room = next;
+    });
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
+  void audience(Bloc b) {
+    setState(() {
+      page = 6;
+      focusBloc = b;
+    });
+    if (scroll.hasClients) scroll.jumpTo(0);
+  }
+
   void select(int p) {
+    room = null;
     if (p == 6) focusBloc = currentOffer;
     setState(() => page = p);
     if (scroll.hasClients) scroll.jumpTo(0);
@@ -309,11 +333,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     final forecast = c.forecast(district);
     final hub = game.countries.firstWhere((v) => v.id == game.playerHubId);
     return [
-      PoliticalBanner(
-        PoliticalScene.debate,
-        hub.name,
-        subtitle: '${district.regime.session}  /  ${district.next(c.year)}',
-      ),
+      ...office(hub),
       if (currentOffer case final Bloc faction)
         link(
           ties.patron == null
@@ -577,6 +597,15 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         g.regime.label,
         subtitle: '${g.regime.session}  /  ${district.next(c.year)}',
       ),
+      pair(
+        link('Buka ruang kabinet', Icons.groups, () => enter(_Room.cabinet)),
+        link(
+          g.sovereign == null ? 'Buka ruang sidang' : 'Buka istana',
+          Icons.account_balance,
+          () => enter(g.sovereign == null ? _Room.parliament : _Room.palace),
+        ),
+      ),
+      const SizedBox(height: 10),
       Text(g.charter, style: const TextStyle(color: brass)),
       if (g.sovereign != null) Text('Takhta • ${g.sovereign}'),
       if (c.ruler != null && !g.regime.local)
@@ -787,7 +816,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: switch (page) {
-                      0 => career(),
+                      0 => room == null ? career() : visit(room!),
                       1 => influence(),
                       2 => coalition(),
                       3 => government(),
@@ -821,7 +850,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (!split) ...[
+                                    if (!split && room == null) ...[
                                       Frame(
                                         padding: const EdgeInsets.all(10),
                                         child: Row(
@@ -884,7 +913,8 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
 
 /// Five concentric benches with 12 + 16 + 20 + 24 + 28 seats.
 class _Seats extends CustomPainter {
-  const _Seats(this.count);
+  const _Seats(this.count, [this.groups]);
+  final Map<Bloc, int>? groups;
   final int count;
   @override
   void paint(Canvas canvas, Size size) {
@@ -907,12 +937,18 @@ class _Seats extends CustomPainter {
     }
     points.sort((a, b) => a.angle.compareTo(b.angle));
     final paint = Paint();
+    final colors = [
+      ...List.filled(count, brass),
+      if (groups != null)
+        for (final group in groups!.entries)
+          ...List.filled(group.value, _ribbons[group.key.index]),
+    ];
     for (final (i, p) in points.indexed) {
-      paint.color = i < count ? brass : const Color(0xff486967);
+      paint.color = i < colors.length ? colors[i] : const Color(0xff486967);
       canvas.drawCircle(p.at, unit * .042, paint);
     }
   }
 
   @override
-  bool shouldRepaint(_Seats old) => old.count != count;
+  bool shouldRepaint(_Seats old) => old.count != count || old.groups != groups;
 }

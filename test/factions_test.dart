@@ -30,6 +30,107 @@ void main() {
   final uk = district('GBR');
   final usa = district('USA');
   final russia = district('RUS');
+  test('Consultative division counts each seat once and cannot enact laws', () {
+    final c = representative(33);
+    final g = usa.government!;
+    final vote = c.life.network.vote(c.life, g, c.year, Bloc.reform);
+    expect(vote.yes, 33 + vote.seats[Bloc.reform]!);
+    final passed = resume(
+      c.pursue(Move.petition, usa, target: Bloc.reform.index),
+    );
+    expect(passed.life.network.lastVote, contains('${vote.yes} setuju'));
+    expect(passed.life.laws, 0);
+    expect(passed.life.reputation, c.life.reputation + (vote.passed ? 5 : -3));
+    expect(
+      passed.blocked(Move.petition, usa, target: Bloc.order.index),
+      isNotNull,
+    );
+    expect(
+      c.blocked(Move.petition, usa, target: Bloc.industry.index),
+      isNotNull,
+    );
+    final citizen = Commonwealth.found();
+    final defeat = citizen.pursue(
+      Move.petition,
+      usa,
+      target: Bloc.people.index,
+    );
+    expect(defeat.life.network.lastVote, contains('ditolak'));
+    final met = citizen.pursue(Move.visitBloc, usa, target: Bloc.order.index);
+    final win = met.pursue(Move.petition, usa, target: Bloc.reform.index);
+    expect(win.life.network.lastVote, contains('diterima'));
+    expect(win.life.power(Power.press), met.life.power(Power.press) + 5);
+  });
+
+  test(
+    'Cabinet appointments displace rivals and expire with the executive',
+    () {
+      final c = representative(62, office: Office.president);
+      final g = usa.government!;
+      const p = Portfolio.treasury;
+      final old = c.life.network.minister(p, g);
+      final next = p.other(old);
+      expect(c.blocked(Move.appoint, usa, target: next.index), isNotNull);
+      final met = c.pursue(Move.visitBloc, usa, target: next.index);
+      final cabinet = resume(met.pursue(Move.appoint, usa, target: next.index));
+      expect(cabinet.life.network.trust(old), 30);
+      expect(cabinet.life.network.trust(next), 70);
+      expect(cabinet.life.network.minister(p, g), next);
+      expect(c.life.network.minister(p, g), old);
+      final january = cabinet.advance(1901, district: usa);
+      expect(january.life.power(p.power), cabinet.life.power(p.power) + 1);
+      final retired = january.pursue(Move.resign, usa);
+      expect(retired.life.network.minister(p, g), old);
+      expect(retired.blocked(Move.appoint, usa, target: next.index), isNotNull);
+    },
+  );
+
+  test('Files have exclusive outcomes, personal finances and succession', () {
+    const b = Bloc.industry;
+    final g = uk.government!;
+    final leader = BlocLeader.at(b, g, 1900);
+    final start = Commonwealth.found();
+    expect(start.blocked(Move.disclose, uk, target: b.index), isNotNull);
+    final known = resume(start.pursue(Move.investigate, uk, target: b.index));
+    final protected = known.pursue(Move.protect, uk, target: b.index);
+    final published = resume(known.pursue(Move.disclose, uk, target: b.index));
+    expect(known.life.network.file(b), FileStatus.known);
+    expect(protected.life.network.trust(b), 65);
+    expect(published.life.network.file(b), FileStatus.public);
+    expect(published.life.network.wealth(leader), leader.fortune ~/ 2);
+    expect(published.life.network.trust(b), 5);
+    expect(published.life.network.trust(Bloc.union), 50);
+    expect(published.life.network.diary(b).first, contains('dibocorkan'));
+    final attack = published.advance(1903, district: uk);
+    expect(attack.life.network.wealth(leader), leader.fortune ~/ 2 - 60);
+    expect(attack.life.network.diary(b).first, contains('kampanye'));
+    expect(attack.blocked(Move.protect, uk, target: b.index), isNotNull);
+    final newTerm = resume(attack).advance(leader.until + 1, district: uk);
+    expect(newTerm.life.network.file(b), FileStatus.sealed);
+    expect(newTerm.life.network.diary(b).join(), isNot(contains('dibocorkan')));
+  });
+
+  test(
+    'Saves without cabinet or personal files keep their existing memory',
+    () {
+      final j = Commonwealth.found()
+          .pursue(Move.visitBloc, uk, target: 0)
+          .toJson();
+      for (final k in [
+        'diary',
+        'wealth',
+        'files',
+        'appointments',
+        'lastVote',
+      ]) {
+        j['life']['network'].remove(k);
+      }
+      final c = resume(Commonwealth.fromJson(j));
+      expect(c.life.network.diary(Bloc.reform).single, contains('Pertemuan'));
+      expect(c.life.network.file(Bloc.reform), FileStatus.sealed);
+      expect(c.life.network.lastVote, isNull);
+    },
+  );
   test(
     'Independence dissolves a court agreement without punishing the player',
     () {

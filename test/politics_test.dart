@@ -53,13 +53,16 @@ void main() {
       'powers',
       'factions',
       'politics',
+      'chambers',
     ]) {
       final data = await rootBundle.load('assets/atlas/$sheet.webp');
       final codec = await ui.instantiateImageCodec(
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
       );
       final image = (await codec.getNextFrame()).image;
-      if (sheet == 'politics') {
+      if (sheet == 'chambers') {
+        expect(image.width / image.height, 1.5);
+      } else if (sheet == 'politics') {
         expect(image.width / image.height, closeTo(16 / 9, .02));
       } else {
         expect(image.width, image.height);
@@ -310,6 +313,19 @@ void main() {
           await t.pumpAndSettle();
           expect(t.takeException(), isNull);
         }
+
+        await tap('Dewan');
+        expect(find.text('Gelar pemungutan suara'), findsOneWidget);
+        await tap('Batasi jam kerja pabrik');
+        await tap('Gelar pemungutan suara');
+        await tap('Batal');
+        await tap('Kantor');
+        await tap('Administrasi');
+        expect(find.text('PEJABAT DAERAH'), findsOneWidget);
+        await tap('Kantor');
+        await tap('Diplomasi');
+        expect(find.text('Mitra perundingan'), findsOneWidget);
+        await tap('Kantor');
 
         // The semicircle needs space around its central seat count.
         final benches = find.ancestor(

@@ -478,12 +478,38 @@ class GameController extends StateNotifier<GameState> {
     return (activeSources.first, RouteType.air);
   }
 
-  ({bool ok, int cost, String reason}) checkTreatyUpgrade(String countryId) {
+  BlocLeader treatyEnvoy(Country partner) {
+    final government = state.world.government(partner.id);
+    final office = switch (partner.officialStatus) {
+      OfficialLanguageStatus.unrecognized => Bloc.industry,
+      OfficialLanguageStatus.commercialAccess => Bloc.reform,
+      _ => government.sovereign == null ? Bloc.order : Bloc.court,
+    };
+    return BlocLeader.at(office, government, state.currentDate.year);
+  }
+
+  ({bool ok, int cost, String reason}) checkTreatyUpgrade(
+    String countryId, {
+    bool concede = false,
+  }) {
     final idx = state.countries.indexWhere((c) => c.id == countryId);
     if (idx == -1) {
       return (ok: false, cost: 0, reason: 'Negara tidak ditemukan');
     }
     final c = state.countries[idx];
+    if (concede) {
+      final group = state.commonwealth;
+      if (group == null || state.status != GameStatus.playing ||
+          state.activeDilemma != null ||
+          state.world.polity(countryId) == state.district.government?.id) {
+        return (ok: false, cost: 0, reason: 'Konsesi tidak tersedia.');
+      }
+      final price = treatyEnvoy(c).concessionCost;
+      if (group.life.reputation < price) {
+        return (ok: false, cost: 0, reason: 'Perlu reputasi $price.');
+      }
+    }
+    final saving = concede ? 2 : 0;
     final hasDiscount =
     _unlockedTechIds().contains('soc_heritage_coexistence');
     final disc = (hasDiscount ? 2 : 0) + (state.commonwealth?.discount ?? 0);
@@ -498,7 +524,7 @@ class GameController extends StateNotifier<GameState> {
 
     switch (c.officialStatus) {
       case OfficialLanguageStatus.unrecognized:
-        final cost = max(3, 6 - disc);
+        final cost = max(3, 6 - disc) - saving;
         if (c.hasDigitalFirewall && !_canPenetrateFirewall()) {
           return (
           ok: false,
@@ -529,7 +555,7 @@ class GameController extends StateNotifier<GameState> {
         );
 
       case OfficialLanguageStatus.commercialAccess:
-        final cost = max(5, 10 - disc);
+        final cost = max(5, 10 - disc) - saving;
         if (c.adoptionRatio < 0.08) {
           return (
           ok: false,
@@ -557,7 +583,7 @@ class GameController extends StateNotifier<GameState> {
         );
 
       case OfficialLanguageStatus.electiveCurriculum:
-        final cost = max(8, 15 - disc);
+        final cost = max(8, 15 - disc) - saving;
         if (c.deepFluencyRatio < 0.18) {
           return (
           ok: false,
@@ -603,12 +629,14 @@ class GameController extends StateNotifier<GameState> {
     return '$yr • Konvensi Kamar Dagang & Penyiaran ${c.name}';
   }
 
-  bool advanceOfficialStatus(String countryId) {
-    final check = checkTreatyUpgrade(countryId);
+  bool advanceOfficialStatus(String countryId, {bool concede = false}) {
+    final check = checkTreatyUpgrade(countryId, concede: concede);
     if (!check.ok) return false;
-    if (!spendPoints(check.cost)) return false;
 
     final target = state.countries.firstWhere((c) => c.id == countryId);
+    final group = concede
+        ? state.commonwealth!.concedeCredit(treatyEnvoy(target), target.name)
+        : state.commonwealth;
     final nextStatus = switch (target.officialStatus) {
       OfficialLanguageStatus.unrecognized =>
       OfficialLanguageStatus.commercialAccess,
@@ -686,6 +714,8 @@ class GameController extends StateNotifier<GameState> {
 
     state = state.copyWith(
       countries: updated,
+      commonwealth: group,
+      culturalPoints: state.culturalPoints - check.cost,
       activeArcs: nextArcs,
       globalPrestige: (state.globalPrestige + prestigeGain).clamp(1.0, 100.0),
       chronicleLog: log,
@@ -1315,6 +1345,7 @@ class GameController extends StateNotifier<GameState> {
       Move.takeover => state.world.enact(hub, tension: 25),
       _ => state.world,
     };
+    final confidential = move.confidential;
     state = state.copyWith(
       commonwealth: next,
       world: world,
@@ -1336,9 +1367,13 @@ class GameController extends StateNotifier<GameState> {
         100.0,
         state.globalVirality + (move == Move.print ? 2 : 0),
       ),
-      chronicleLog: [...state.chronicleLog, next.archive.first],
+      chronicleLog: confidential
+          ? state.chronicleLog
+          : [...state.chronicleLog, next.archive.first],
     );
-    _pushNews(next.archive.first, next.player.name, state.playerColor);
+    if (!confidential) {
+      _pushNews(next.archive.first, next.player.name, state.playerColor);
+    }
     saveNow();
     return true;
   }

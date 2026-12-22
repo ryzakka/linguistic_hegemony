@@ -298,6 +298,18 @@ class BlocLeader {
 
 /// Saved per campaign. Only _Session mutates a copy of this network.
 class FactionNetwork {
+  final Map<Bloc, FileStatus> _files = {};
+  final Map<Bloc, int> _wealth = {};
+  final Map<Bloc, List<String>> _diary = {};
+  final Map<Portfolio, Bloc> _appointments = {};
+  String? _lastVote;
+  String? get lastVote => _lastVote;
+
+  void _remember(Bloc b, String line) {
+    _diary[b] = [line, ...diary(b)].take(5).toList();
+    _memories[b] = line;
+  }
+
   final Map<Bloc, int> _trust = {}, _until = {}, _weights = {};
   final Map<Bloc, String> _memories = {};
   final Map<Bloc, int> _milestones = {};
@@ -384,12 +396,20 @@ class FactionNetwork {
   }
 
   void _shift(Bloc b, int delta, int year, String reason) {
-    _trust[b] = (trust(b) + delta).clamp(0, 100);
-    _memories[b] = '$year · $reason (${delta >= 0 ? "+" : ""}$delta)';
+    final before = trust(b);
+    _trust[b] = (before + delta).clamp(0, 100);
+    final change = trust(b) - before;
+    _remember(b, '$year · $reason (${change >= 0 ? "+" : ""}$change)');
     if (trust(b) < 45) _until.remove(b);
   }
 
-  String? _block(Move m, int? target, Government? g, int year) {
+  String? _block(
+    Move m,
+    int? target,
+    Government? g,
+    int year,
+    PoliticalLife life,
+  ) {
     if (g == null ||
         target == null ||
         target < 0 ||
@@ -400,6 +420,9 @@ class FactionNetwork {
     if (!b.present(g)) return 'Faksi tidak aktif.';
     if (m == Move.visitBloc) {
       return trust(b) >= 100 ? 'Kepercayaan sudah penuh.' : null;
+    }
+    if (m != Move.contract) {
+      return _roomBlock(m, BlocLeader.at(b, g, year), life, g);
     }
     if (_patron != null) return 'Selesaikan janji yang sedang berjalan.';
     if (aligned(b, year)) return 'Masih mendukung hingga ${until(b)}.';
@@ -422,12 +445,14 @@ class FactionNetwork {
       final b = Bloc.values[target!];
       if (m == Move.visitBloc) {
         _shift(b, 15, year, 'Pertemuan pribadi');
-      } else {
+      } else if (m == Move.contract) {
         _demand = request(b, e.life, g, year);
         _patron = b;
         _invitation = null;
         _deadline = year + 2;
-        _memories[b] = '$year · Menanti ${_demand!.title} hingga $_deadline';
+        _remember(b, '$year · Menanti ${_demand!.title} hingga $_deadline');
+      } else {
+        _roomAction(e, g, m, b);
       }
       return;
     }
@@ -462,6 +487,8 @@ class FactionNetwork {
     _clearPromise();
     _until.clear();
     _milestones.clear();
+    _appointments.clear();
+    _diary.clear();
     for (final b in Bloc.values) {
       _trust[b] = 45 + (trust(b) - 45) ~/ 2;
       _memories.remove(b);
@@ -494,6 +521,10 @@ class FactionNetwork {
       final leader = BlocLeader.at(b, g, y);
       if (leader.until == y + 19) {
         _milestones.remove(b);
+        _files.remove(b);
+        _wealth.remove(b);
+        _diary.remove(b);
+        _appointments.removeWhere((_, minister) => minister == b);
         final wasAlly = aligned(b, y - 1);
         _until.remove(b);
         _trust[b] = 45 + (trust(b) - 45) ~/ 2;
@@ -562,6 +593,15 @@ class FactionNetwork {
   }
 
   Map<String, dynamic> toJson() => {
+    'files': {for (final e in _files.entries) e.key.name: e.value.name},
+    'wealth': {for (final e in _wealth.entries) e.key.name: e.value},
+    'diary': {
+      for (final e in _diary.entries) e.key.name: [...e.value],
+    },
+    'appointments': {
+      for (final e in _appointments.entries) e.key.name: e.value.name,
+    },
+    'lastVote': _lastVote,
     'invitation': _invitation?.name,
     'milestones': {for (final x in _milestones.entries) x.key.name: x.value},
     'trust': {for (final x in _trust.entries) x.key.name: x.value},
@@ -581,6 +621,19 @@ class FactionNetwork {
       }
     }
 
+    _lastVote = j['lastVote'];
+    if (j['wealth'] != null) read('wealth', _wealth);
+    for (final e in (j['files'] as Map? ?? {}).entries) {
+      _files[Bloc.values.byName(e.key)] = FileStatus.values.byName(e.value);
+    }
+    for (final e in (j['diary'] as Map? ?? {}).entries) {
+      _diary[Bloc.values.byName(e.key)] = List<String>.from(e.value);
+    }
+    for (final e in (j['appointments'] as Map? ?? {}).entries) {
+      _appointments[Portfolio.values.byName(e.key)] = Bloc.values.byName(
+        e.value,
+      );
+    }
     if (j['milestones'] != null) read('milestones', _milestones);
     read('trust', _trust);
     read('until', _until);

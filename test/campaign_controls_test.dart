@@ -207,6 +207,77 @@ void main() {
       scope.dispose();
     },
   );
+  test('Confidential files never publish news or public chronicles', () {
+    ctrl.selectOriginCountry('GBR');
+    final before = game();
+    for (final move in [Move.investigate, Move.protect]) {
+      expect(ctrl.politicalAction(move, target: Bloc.order.index), isTrue);
+    }
+    final after = game();
+    expect(after.chronicleLog, before.chronicleLog);
+    expect(after.commonwealth!.archive, before.commonwealth!.archive);
+    expect(after.newsFeed, before.newsFeed);
+    expect(
+      after.commonwealth!.life.network.file(Bloc.order),
+      FileStatus.protected,
+    );
+    expect(after.commonwealth!.life.history.first, contains('Jaga rahasia'));
+  });
+
+  testWidgets('A counterproposal charges both ledgers only on signature', (
+    t,
+  ) async {
+    ctrl.selectOriginCountry('DEU');
+    ctrl.councilAction(
+      CouncilAction.support,
+      game().commonwealth!.proposers.first.id,
+    );
+    expect(
+      scope.read(techTreeProvider.notifier).unlockNode('vec_rail_telegraph'),
+      isTrue,
+    );
+    expect(ctrl.advanceOfficialStatus('DEU', concede: true), isFalse);
+    final target = game().countries.firstWhere(
+      (v) => ctrl.checkTreatyUpgrade(v.id, concede: true).ok,
+    );
+    ctrl.selectCountryForInspection(target.id);
+    final price = ctrl.treatyEnvoy(target).concessionCost;
+    final terms = ctrl.checkTreatyUpgrade(target.id);
+    final offer = ctrl.checkTreatyUpgrade(target.id, concede: true);
+    expect(offer.cost, terms.cost - 2);
+    final funds = game().culturalPoints;
+    final rep = game().commonwealth!.life.reputation;
+    await render(t, const Size(1280, 720));
+    Future<void> open(Finder f) async {
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await tap(t, f);
+      await t.pumpAndSettle();
+    }
+
+    await open(find.text('Politik'));
+    await open(find.text('Istana'));
+    expect(find.text('GARIS SUKSESI'), findsOneWidget);
+    await open(find.text('Kantor'));
+    await open(find.text('Kabinet'));
+    expect(find.text('DEWAN MENTERI'), findsOneWidget);
+    await open(find.text('Kantor'));
+    await open(find.text('Diplomasi'));
+    await open(find.textContaining('Terima konsesi'));
+    await open(find.text('Batal'));
+    expect(game().culturalPoints, funds);
+    expect(game().commonwealth!.life.reputation, rep);
+    await open(find.textContaining('Terima konsesi'));
+    await open(find.text('Tanda tangani'));
+    expect(
+      game().selectedCountry!.officialStatus.index,
+      target.officialStatus.index + 1,
+    );
+    expect(game().commonwealth!.life.reputation, rep - price);
+    expect(game().culturalPoints, funds - offer.cost);
+    await t.pumpWidget(const SizedBox.shrink());
+    scope.dispose();
+  });
   test('Digital restrictions only start with the digital era', () {
     ctrl.selectOriginCountry('DEU');
     expect(game().digitalEra, isFalse);

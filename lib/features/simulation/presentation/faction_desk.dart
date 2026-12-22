@@ -12,6 +12,25 @@ extension _FactionDesk on _PoliticsState {
       final b = Bloc.values[target!];
       final leader = BlocLeader.at(b, polity, c.year);
       return [
+        if (m == Move.petition) ...[
+          Text(leader.petition, style: display(16, brass)),
+          Text(
+            'Proyeksi • ${ties.vote(life, polity, c.year, b).yes} suara setuju. Jika lolos, ${leader.cause.label} +5.',
+          ),
+        ],
+        if (m == Move.appoint)
+          Text(
+            'Menggantikan ${person(ties.minister(leader.portfolio!, polity)).name} • ${leader.portfolio!.label}',
+          ),
+        if (m == Move.disclose && leader.portfolio != null)
+          Text(
+            'Pesaingnya, ${person(leader.portfolio!.other(b)).name}, mendapat +5 kepercayaan.',
+          ),
+        if (m == Move.disclose && ties.aligned(b, c.year) && ties.trust(b) < 85)
+          const Text(
+            'Dukungan politik akan dicabut.',
+            style: TextStyle(color: coral),
+          ),
         if (m == Move.contract) ...[
           Text(
             'Tuntutan • ${ties.request(b, life, polity, c.year).title}',
@@ -195,6 +214,10 @@ extension _FactionDesk on _PoliticsState {
             '${leader.temper.label}   ·   Menjabat hingga ${leader.until}',
             style: const TextStyle(color: muted),
           ),
+          Text(
+            '${leader.ideology.label}   ·   ${ties.wealth(leader)} koin   ·   ${ties.attitude(b)}',
+            style: const TextStyle(color: brass),
+          ),
           stat('Pengaruh', b.influence(polity), color: brass),
           stat('Kepercayaan', ties.trust(b)),
           section('Ambisi'),
@@ -205,8 +228,11 @@ extension _FactionDesk on _PoliticsState {
                 : '${goal.title}  ${goal.value}/${goal.target} · Dukungan +2 tahun jika tercapai saat bersekutu.',
             style: const TextStyle(color: brass),
           ),
-          if (ties.memory(b) != null)
-            Text(ties.memory(b)!, style: const TextStyle(color: muted)),
+          if (ties.diary(b).isNotEmpty) ...[
+            section('Ingatan pribadi'),
+            for (final line in ties.diary(b))
+              Text(line, style: const TextStyle(color: muted)),
+          ],
           if (aligned) ...[
             section('Mendukung Anda'),
             Text(
@@ -240,6 +266,33 @@ extension _FactionDesk on _PoliticsState {
               target: b.index,
               primary: ties.invitation == b,
             ),
+          section('Berkas pribadi'),
+          if (ties.file(b) == FileStatus.sealed)
+            order(Move.investigate, target: b.index)
+          else ...[
+            Text(leader.secret),
+            if (ties.file(b) == FileStatus.known) ...[
+              order(Move.protect, target: b.index),
+              order(Move.disclose, target: b.index),
+            ] else
+              Text(
+                ties.file(b) == FileStatus.protected
+                    ? 'Rahasia terjaga'
+                    : 'Sudah terbit di pers',
+                style: const TextStyle(color: brass),
+              ),
+          ],
+          if (leader.portfolio case final Portfolio p) ...[
+            section('Persaingan • ${p.label}'),
+            Text(
+              'Bersaing dengan ${person(p.other(b)).name} untuk memimpin kementerian.',
+            ),
+            link(
+              'Temui ${person(p.other(b)).name}',
+              Icons.people,
+              () => audience(p.other(b)),
+            ),
+          ],
         ],
       ),
     );
@@ -249,6 +302,12 @@ extension _FactionDesk on _PoliticsState {
     final chosen = focusBloc ?? currentOffer ?? Bloc.reform;
     final b = chosen.present(polity) ? chosen : Bloc.reform;
     return [
+      if (room != null)
+        TextButton.icon(
+          onPressed: () => enter(room),
+          icon: const Icon(Icons.arrow_back),
+          label: Text('Kembali ke ${location(room!)}'),
+        ),
       chamber(),
       const Divider(height: 24),
       LayoutBuilder(

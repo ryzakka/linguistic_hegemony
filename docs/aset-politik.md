@@ -1,8 +1,8 @@
 # Galeri politik 1900
 
-Keempat puluh ilustrasi ini dibuat khusus untuk *The Age of Ambition* dengan bantuan generasi gambar. Potret dan lencana menggambarkan tokoh dan lembaga rekaan. Pakaian serta interior mengambil inspirasi dari pergantian abad ke-20. Nama partai, jabatan, angka dan keputusan ditulis oleh gim agar tetap terbaca saat layar berubah ukuran.
+Keempat puluh empat ilustrasi ini dibuat khusus untuk *The Age of Ambition* dengan bantuan generasi gambar. Potret dan lencana menggambarkan tokoh dan lembaga rekaan. Pakaian serta interior mengambil inspirasi dari pergantian abad ke-20. Nama partai, jabatan, angka dan keputusan ditulis oleh gim agar tetap terbaca saat layar berubah ukuran.
 
-## Lima lembar gambar
+## Enam lembar gambar
 
 Gim memuat berkas WebP lokal dalam `assets/atlas/`. Lembar persegi berukuran 900 × 900 piksel, dengan sembilan sel 300 × 300 piksel. Baca setiap baris dari kiri ke kanan, mulai dari atas.
 
@@ -21,7 +21,9 @@ Gim memuat berkas WebP lokal dalam `assets/atlas/`. Lembar persegi berukuran 900
 - `factions.webp` mengikuti urutan `Bloc`. Lambang yang sama muncul di daftar faksi, profil, perundingan dan rincian negara.
 - `leaders.webp` dan `leaders_east.webp` mengikuti urutan yang sama. Negara seperti Hindia Belanda dan Aceh memulai kampanye dengan set kedua. Setiap pergantian pemimpin menukar set. Setelah dua masa jabatan, wajah bisa muncul kembali. Satu potret dapat mewakili tokoh berbeda di negara lain.
 - `powers.webp` mengikuti urutan `Power`, dengan pena dan tinta pada sel terakhir. Kartu Relasi membuka tab Koalisi untuk memilih pengurus.
-- `politics.webp` berukuran 1440 × 810 piksel. Empat adegan berukuran 720 × 405 piksel memperlihatkan pidato di dewan (Karier), perundingan (Koalisi), rapat kabinet (Negara), serta pewarisan keluarga (Dinasti).
+- `politics.webp` berukuran 1440 × 810 piksel. Empat adegan berukuran 720 × 405 piksel memperlihatkan pidato di dewan, perundingan (Koalisi), rapat kabinet (Negara), serta pewarisan keluarga (Dinasti).
+
+- `chambers.webp` berukuran 1536 × 1024 piksel. Empat lukisan berukuran 768 × 512 piksel menggambarkan parlemen, ruang kabinet, istana dan ruang diplomasi. Kantor pribadi memakai kembali `study.webp`. Lukisan ini mewakili jenis institusi secara umum. Potret menteri dan utusan diambil dari pemimpin faksi fiktif.
 
 ## Memperbarui ilustrasi
 

@@ -12,6 +12,12 @@ Raih 25 dukungan untuk masuk dewan. Buka **Politik → Negara** untuk memeriksa 
 
 Pilih satu dari delapan ambisi. Kemajuan dinasti, kemerdekaan, ekonomi, reformasi, perebutan kekuasaan, politik di balik layar, kepemimpinan internasional, dan dominasi budaya memberi jalur pencapaian berbeda. Kampanye tetap berjalan setelah suatu tujuan tercapai.
 
+### Kantor pribadi
+
+Masuk melalui **Politik → Karier**. Buka lukisan ruang sidang untuk menggalang suara, temui menteri di kabinet, periksa suksesi kerajaan di istana, atau rundingkan traktat dengan utusan asing. Ketuk potret pemimpin faksi untuk membaca ingatannya dan menyelidiki rahasia pribadinya.
+
+[Contoh petisi 78 suara dan panduan ruang kekuasaan](docs/perjalanan-politik.md#kantor-pribadi-dan-ruang-kekuasaan)
+
 ### Politik internal
 
 Buka **Politik → Faksi** untuk menemui pemimpin partai, bangsawan, industrialis, serikat buruh, perwira, pemuka agama dan elite kerajaan. Perhatikan tuntutan dan reaksi mereka sebelum mengesahkan kebijakan. Di pemerintahan parlementer, kursi satu partai mitra dapat mengubah posisi minoritas menjadi pemerintahan koalisi.

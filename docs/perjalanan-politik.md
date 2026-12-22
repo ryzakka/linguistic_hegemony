@@ -55,6 +55,36 @@ Lihat **Politik → Karier** untuk perkiraan dukungan, lalu buka **Negara** untu
 
 **Kehilangan jabatan.** Reputasi di bawah 20, legitimasi di bawah 15 atau hilangnya sekutu menteri dapat menyebabkan mosi tidak percaya pada Januari. Mosi luar biasa untuk mengambil alih kekuasaan memerlukan kedaulatan, 30 dukungan dan sekutu. Ambang pengaruh militer berubah mengikuti legitimasi, kesiapan dan tipe pemerintahan. Biayanya 150 koin, 20 reputasi dan kenaikan ketegangan 25 poin.
 
+## Kantor pribadi dan ruang kekuasaan
+
+Tekan **P** di peta atau pilih **Politik → Karier**. Lihat tamu dan surat di bawah deretan lukisan. Ketuk lukisan untuk masuk, lalu gunakan pemilih ruang di kanan atas untuk berpindah. Pilihan ruang mengikuti pemerintahan di markasmu.
+
+### Menggalang suara untuk petisi
+
+Di **Parlemen** atau **Dewan**, pilih satu dari tiga petisi. Warna setiap titik di diagram mengikuti warna partai. Pada rezim penunjukan, titik menunjukkan bobot dukungan. Baca posisi ketiga pemimpin sebelum memutuskan.
+
+Misalnya, di Rusia pada awal 1900, petisi membuka sidang untuk pers mendapat 22 suara dari Gerakan Pembaruan. Ketuk pemimpin Gerakan Ketertiban dan pilih **Temui pemimpin**. Kepercayaan naik dari 45 menjadi 60. Kembali ke Dewan dan periksa proyeksi baru. Dengan tambahan 56 suara, petisi mencapai 78 dari 100. Pertemuan dan pemungutan suara bersama-sama menghabiskan dua tindakan dan 65 koin. Pendaftaran delegasi harus menunggu Januari berikutnya jika kedua tindakan sudah terpakai.
+
+- Pengusul mendukung petisinya pada kepercayaan 40. Partai lain mengikuti koalisi atau ambang kepercayaan pemimpinnya. Setiap kursi hanya dihitung sekali.
+- Minimal 51 suara memberi 5 reputasi, 8 kepercayaan pengusul, serta 5 pengaruh pers, militer atau politik sesuai petisi. Kekalahan mengurangi 3 reputasi dan 5 kepercayaan pengusul.
+- Petisi bersifat konsultatif. Pengesahan undang-undang tetap mengikuti syarat di **Negara**.
+
+### Mengelola kabinet dan istana
+
+Ketuk potret untuk memeriksa pemimpin faksi yang mengisi kementerian. Sebagai kepala pemerintahan, buka **Perombakan kabinet** dan pilih calon dengan kepercayaan minimal 55. Pengangkatan menghabiskan 60 koin dan satu tindakan. Menteri baru mendapat 10 kepercayaan, sedangkan pendahulunya kehilangan 15. Setiap Januari, menteri dengan kepercayaan minimal 60 memberi satu poin pengaruh sesuai bidangnya selama kamu memimpin.
+
+Pemerintah wilayah yang masih bergantung pada pengangkatan pusat menampilkan **Administrasi**. Di monarki, buka **Istana** untuk melihat penguasa, perkiraan pergantian takhta, dan penasihat yang bisa ditemui. Keluarga kerajaan dan dinasti pemain memiliki jalur suksesi terpisah.
+
+### Menggunakan informasi pribadi
+
+Buka **Faksi**, pilih tokoh, lalu gulir ke **Berkas pribadi**. Penyelidikan memerlukan 45 koin dan satu tindakan. Menjaga rahasia memberi 20 kepercayaan. Membocorkannya memberi 8 pengaruh pers dan 4 reputasi, mengurangi 40 kepercayaan tokoh dan memangkas separuh hartanya. Pesaing sekementeriannya mendapat 5 kepercayaan. Kedua keputusan menutup berkas. Pemimpin pengganti membawa berkas dan harta sendiri.
+
+Mulai Januari 1903, setiap tiga tahun seorang sahabat atau lawan dapat membiayai kampanye pers. Tokoh terkaya yang memenuhi syarat menghabiskan 60 koin miliknya. Kepercayaan minimal 75 memberi 3 reputasi, sedangkan kepercayaan di bawah 25 mengurangi 3 reputasi. Sikap tersebut harus sudah terbentuk sebelum pergantian tahun. Kantor menampilkan laporan tokoh yang berpotensi turun tangan.
+
+### Berunding dengan utusan asing
+
+Pilih wilayah di peta sebelum membuka **Diplomasi**, atau ganti mitra lewat daftar. Periksa tuntutan utusan dan akses perjalanan. Jika syarat terpenuhi, kamu dapat menandatangani dengan biaya penuh atau menyerahkan hak pengumuman kepada utusan. Konsesi menghemat 2 CIP milik organisasi dengan pengorbanan 4, 6 atau 8 reputasi pribadi sesuai wataknya. Membatalkan dialog konfirmasi tidak menghabiskan sumber daya.
+
 ## Politik internal dan faksi
 
 Buka **Politik → Faksi**. Pada layar lebar, pilih kelompok dari daftar di kiri. Pada layar kecil, gunakan **Pilih faksi**. Untuk membandingkan kekuatan politik di negara lain, pilih wilayah di peta, lalu buka **Data → Negara**.
