@@ -13,6 +13,7 @@ import 'political_art.dart';
 
 part 'faction_desk.dart';
 part 'chambers.dart';
+part 'intrigue_desk.dart';
 
 class PoliticsScreen extends ConsumerStatefulWidget {
   const PoliticsScreen({super.key});
@@ -22,6 +23,14 @@ class PoliticsScreen extends ConsumerStatefulWidget {
 
 class _PoliticsState extends ConsumerState<PoliticsScreen> {
   int page = 0;
+  _File file = _File.plot;
+  bool returnToFile = false;
+
+  void openFile(_File next) {
+    file = next;
+    select(7);
+  }
+
   _Room? room;
   Bloc petitioner = Bloc.reform;
   String? mission;
@@ -53,6 +62,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
   }
 
   void audience(Bloc b) {
+    if (page == 7) returnToFile = true;
     setState(() {
       page = 6;
       focusBloc = b;
@@ -62,6 +72,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
 
   void select(int p) {
     room = null;
+    returnToFile = false;
     if (p == 6) focusBloc = currentOffer;
     setState(() => page = p);
     if (scroll.hasClients) scroll.jumpTo(0);
@@ -130,6 +141,16 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                 ),
               const SizedBox(height: 8),
               Text(effect(m)),
+              if (m == Move.noConfidence)
+                Text(
+                  'Proyeksi • ${c.confidence(district).yes} suara setuju. Pertahankan 51 kursi dengan partai mitra atau mandat sendiri sebelum Januari.',
+                  style: const TextStyle(color: brass),
+                ),
+              if (m == Move.conspire)
+                Text(
+                  '${c.people[life.ally!].name} • ${c.allyWillDefect ? "Akan membelot" : "Setia"}. Proyeksi ${c.extraordinaryVotes} suara.',
+                  style: TextStyle(color: c.allyWillDefect ? coral : jade),
+                ),
               ...reactions(m, target),
               const Divider(height: 24),
               if (m.order != null)
@@ -307,7 +328,12 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
         ),
         section(life.movement.label),
         heading(c.title, size: 16),
-        Text('Ketua • ${c.leader.name}'),
+        Text('Ketua organisasi • ${c.leader.name}'),
+        if (c.party.chair case final int id)
+          Text(
+            'Ketua partai • ${c.people[id].name}',
+            style: const TextStyle(color: brass),
+          ),
         link('Buka sidang', Icons.groups, () => organization(0)),
       ],
     ),
@@ -333,6 +359,14 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
     final forecast = c.forecast(district);
     final hub = game.countries.firstWhere((v) => v.id == game.playerHubId);
     return [
+      if (c.party.plotting || c.scandal)
+        link(
+          c.party.plotting
+              ? 'Laporan intrik • Januari ${c.party.deadline}'
+              : 'Tanggapi skandal pers',
+          Icons.visibility,
+          () => openFile(c.party.plotting ? _File.plot : _File.press),
+        ),
       ...office(hub),
       if (currentOffer case final Bloc faction)
         link(
@@ -467,7 +501,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
       ),
       const Divider(height: 24),
       Text(
-        'Faksi ${c.popularSupport(district)}   ·   Lembaga ${c.institutionalBonus(district)}   ·   Koalisi +${c.coalition}   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
+        'Partai dan skandal ${c.campaignEffect}   ·   Faksi ${c.popularSupport(district)}   ·   Lembaga ${c.institutionalBonus(district)}   ·   Koalisi +${c.coalition}   ·   Kefasihan +${district.literacy ~/ 10}   ·   Ketegangan −${district.tension ~/ 10}${district.crisis ? "   ·   Krisis −6" : ""}',
         style: const TextStyle(color: brass),
       ),
       const Text(
@@ -803,6 +837,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
               (Icons.account_tree, 'Dinasti'),
               (Icons.emoji_events, 'Ambisi'),
               (Icons.groups, 'Faksi'),
+              (Icons.visibility_outlined, 'Intrik'),
             ],
             selected: page,
             onSelect: select,
@@ -822,6 +857,7 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                       3 => government(),
                       4 => family(),
                       6 => factions(),
+                      7 => intrigueDesk(),
                       _ => legacy(),
                     },
                   ),
@@ -850,7 +886,9 @@ class _PoliticsState extends ConsumerState<PoliticsScreen> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
-                                    if (!split && room == null) ...[
+                                    if (!split &&
+                                        room == null &&
+                                        page != 7) ...[
                                       Frame(
                                         padding: const EdgeInsets.all(10),
                                         child: Row(

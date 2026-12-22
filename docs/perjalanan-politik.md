@@ -85,6 +85,38 @@ Mulai Januari 1903, setiap tiga tahun seorang sahabat atau lawan dapat membiayai
 
 Pilih wilayah di peta sebelum membuka **Diplomasi**, atau ganti mitra lewat daftar. Periksa tuntutan utusan dan akses perjalanan. Jika syarat terpenuhi, kamu dapat menandatangani dengan biaya penuh atau menyerahkan hak pengumuman kepada utusan. Konsesi menghemat 2 CIP milik organisasi dengan pengorbanan 4, 6 atau 8 reputasi pribadi sesuai wataknya. Membatalkan dialog konfirmasi tidak menghabiskan sumber daya.
 
+## Intrik dan perebutan kekuasaan
+
+Buka **Politik → Intrik**. Pilih **Laporan** untuk memeriksa ancaman, **Partai** untuk mengatur kongres, **Pers** untuk menanggapi skandal, dan **Mosi** untuk melihat kekuatan kabinet.
+
+### Ketika orang dalam bersekongkol
+
+Waktu berhenti saat komplotan terbentuk. Kamu punya waktu sampai pergantian tahun. Periksa nama kedua pelaku dan tuduhan mereka di **Laporan**. Tokoh ambisius dan pengurus yang kurang loyal lebih rentan direkrut. Sekutu dengan loyalitas di bawah 70 bisa membelot.
+
+Pilih salah satu cara berikut dan periksa apakah status berubah menjadi **Ancaman terkendali**.
+
+- Pilih **Bangun relasi** agar loyalitas orang dalam mencapai 70.
+- Pilih **Temui pemimpin** untuk mengangkat kepercayaan penggerak ke 60.
+- Buka berkas penggerak dan bocorkan rahasianya. Penyelidikan dan pembocoran menghabiskan dua tindakan jika berkas masih tertutup. Periksa risiko putusnya dukungan politik.
+
+Pertahankan kondisi itu sampai Januari. Jika intrik berhasil, reputasimu turun 10. Selama tahun skandal dan dua tahun sesudahnya, proyeksi mandat turun 6 dan dukungan kongres turun 15 suara. **Terbitkan hak jawab** memerlukan 60 koin dan satu tindakan, memulihkan 4 reputasi dan mengakhiri kedua penalti sementara. Sekutu yang membelot perlu dirangkul kembali.
+
+### Memimpin partai
+
+Jika kamu memulai permainan melalui partai politik, partai itu sudah ada. Jika memakai jalur lain, cari sekutu pengurus melalui **Koalisi** lalu pilih **Dirikan partai** di **Intrik → Partai**. Pendirian memerlukan 100 koin dan satu tindakan. Partai memakai nama organisasi dan mandat tokohmu sehingga total kursi tetap 100.
+
+Kongres biasa berlangsung empat tahun sekali. Calon dengan minimal 51 suara merebut kursi ketua. Perkuat pengaruh politik, reputasi dan loyalitas pengurus. Ketua mendapat tambahan 4 pada proyeksi mandat. Jika pesaing memimpin, proyeksi berkurang 2. Kursi ketua partai, ketua organisasi dan kepala pemerintahan diperebutkan secara terpisah.
+
+Untuk menantang ketua sebelum masa jabatannya habis, cari sekutu selain petahana dan adakan **Kongres luar biasa** dengan 65 koin. Loyalitas sekutu minimal 70 memberi tambahan 15 suara. Di bawah ambang itu, sekutu membelot, suara berkurang 20 dan pers mengungkap rencanamu. Periksa proyeksi pada dialog sebelum memutuskan.
+
+### Menjatuhkan dan mempertahankan kabinet
+
+Mosi parlementer tersedia di monarki parlementer, republik parlementer, dan wilayah berpemerintahan sendiri. Anggota oposisi membutuhkan minimal 25 kursi, 80 koin dan satu tindakan untuk menggugat kepala kabinet. Partai mitra dan pemimpin partai dengan kepercayaan minimal 70 mendukungmu. Raih 51 suara untuk mengambil alih kabinet. Amankan mayoritas formal sebelum Januari karena dukungan untuk satu mosi bisa berakhir sesudah pemungutan suara.
+
+Jika kamu memimpin, skandal akibat komplotan bisa memicu mosi di luar tahun pemilu. Seperempat kursimu berbalik arah, dibulatkan ke bawah. Partai mitra dan pemimpin dengan kepercayaan minimal 60 membela kabinet. Pemerintahan darurat dikecualikan dari pemungutan suara ini.
+
+Misalnya, kabinet Inggris memiliki 60 kursi tanpa dukungan tambahan. Skandal membuat 15 anggota membelot. Mosi lawan lolos dengan 55 suara. Kamu tetap memainkan tokoh yang sama dengan 45 kursi. Cari dukungan untuk mengajukan mosi balasan atau bentuk kabinet koalisi baru.
+
 ## Politik internal dan faksi
 
 Buka **Politik → Faksi**. Pada layar lebar, pilih kelompok dari daftar di kiri. Pada layar kecil, gunakan **Pilih faksi**. Untuk membandingkan kekuatan politik di negara lain, pilih wilayah di peta, lalu buka **Data → Negara**.

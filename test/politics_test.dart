@@ -54,13 +54,14 @@ void main() {
       'factions',
       'politics',
       'chambers',
+      'intrigue',
     ]) {
       final data = await rootBundle.load('assets/atlas/$sheet.webp');
       final codec = await ui.instantiateImageCodec(
         data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
       );
       final image = (await codec.getNextFrame()).image;
-      if (sheet == 'chambers') {
+      if (sheet == 'chambers' || sheet == 'intrigue') {
         expect(image.width / image.height, 1.5);
       } else if (sheet == 'politics') {
         expect(image.width / image.height, closeTo(16 / 9, .02));
@@ -395,6 +396,77 @@ void main() {
         scope.dispose();
       }
     });
+  }
+  for (final size in [const Size(320, 640), const Size(1280, 720)]) {
+    testWidgets(
+      'Party crisis pauses the map and permits a private intervention at $size',
+      (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = size;
+        addTearDown(t.view.reset);
+        final scope = ProviderContainer();
+        try {
+          final ctrl = scope.read(gameControllerProvider.notifier);
+          GameState game() => scope.read(gameControllerProvider);
+          ctrl.prepareNewGroup(
+            commonwealth: Commonwealth.found(movement: Movement.party),
+            languageName: 'Lingua',
+            family: LanguageFamily.austronesian,
+            doctrine: LanguageDoctrine.tradePidgin,
+            script: WritingScript.phonemicAlphabet,
+            phonology: PhonologyStyle.analyticIsolating,
+            difficulty: 'Santai',
+          );
+          ctrl.selectOriginCountry('GBR');
+          ctrl.loadRestoredGame(
+            game().copyWith(currentDate: DateTime(1900, 12, 26)),
+            [],
+            0,
+            [],
+            [],
+          );
+          ctrl.setSpeed(1);
+          await t.pump(const Duration(milliseconds: 850));
+          expect(game().commonwealth!.party.plotting, isTrue);
+          expect(game().isPaused, isTrue);
+          await t.pumpWidget(
+            UncontrolledProviderScope(
+              container: scope,
+              child: MaterialApp(
+                theme: atlasTheme,
+                home: const PoliticsScreen(),
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          Future<void> tap(String text) async {
+            final f = find.text(text).first;
+            await t.ensureVisible(f);
+            await t.pumpAndSettle();
+            await t.tap(f);
+            await t.pumpAndSettle();
+            expect(t.takeException(), isNull);
+          }
+
+          await tap('Intrik');
+          expect(find.text('Pertemuan rahasia'), findsOneWidget);
+          await tap('Bangun relasi');
+          await tap('Putuskan');
+          await t.pump(const Duration(seconds: 3));
+          expect(game().commonwealth!.plotBlocked, true);
+          expect(find.text('ANCAMAN TERKENDALI'), findsOneWidget);
+          await tap('Partai');
+          expect(find.text('Kongres partai'), findsOneWidget);
+          await tap('Pers');
+          expect(find.text('Skandal pers'), findsOneWidget);
+          await tap('Mosi');
+          expect(find.text('Ajukan mosi tidak percaya'), findsOneWidget);
+          await t.pumpWidget(const SizedBox.shrink());
+        } finally {
+          scope.dispose();
+        }
+      },
+    );
   }
   testWidgets('Full AI research and language dominance no longer end play', (
     t,

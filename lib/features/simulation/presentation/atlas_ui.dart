@@ -321,7 +321,9 @@ class AtlasTabs extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 150),
                       height: compact ? 56 : 46,
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: box.maxWidth / items.length < 62 ? 1 : 6,
+                      ),
                       decoration: BoxDecoration(
                         color: i == selected
                             ? const Color(0xb3335c52)

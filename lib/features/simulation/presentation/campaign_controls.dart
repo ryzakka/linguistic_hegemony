@@ -45,6 +45,15 @@ String _date(DateTime date) {
 
 _Step _nextStep(GameState game, bool rail, bool sea) {
   final c = game.commonwealth;
+  if (c != null && c.party.plotting && !c.plotBlocked) {
+    return (
+      title: 'Intrik • sebelum ${c.party.deadline}',
+      panel: _Panel.politics,
+    );
+  }
+  if (c != null && c.scandal) {
+    return (title: 'Tanggapi skandal', panel: _Panel.politics);
+  }
   if (c != null && c.life.successionYear == c.year && game.isPaused) {
     return (title: 'Warisan ${c.player.name}', panel: _Panel.politics);
   }

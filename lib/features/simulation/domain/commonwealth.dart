@@ -5,6 +5,7 @@ import 'institutions.dart';
 part 'political_life.dart';
 part 'factions.dart';
 part 'power_rooms.dart';
+part 'intrigue.dart';
 
 /// The order of these six disciplines is part of the save format.
 enum Discipline {
@@ -351,8 +352,10 @@ class Commonwealth {
       (name.trim(), age, study.index, trait),
       for (final i in hires) candidates[i],
     ];
+    final life = PoliticalLife.start(origin, movement, ambition, creed, study);
+    if (movement == Movement.party) life.party._found(seats.first, 1900);
     return Commonwealth._(
-      life: PoliticalLife.start(origin, movement, ambition, creed, study),
+      life: life,
       title: title.trim(),
       year: 1900,
       seed: seed,
@@ -640,18 +643,22 @@ class Commonwealth {
   factory Commonwealth.fromJson(Map<String, dynamic> j) {
     final roster = [for (final p in j['people']) Citizen.fromJson(p)];
     final actor = roster.first.alive ? roster.first : roster[j['board'].first];
+    final life = j['life'] == null
+        ? PoliticalLife.start(
+            Origin.teachers,
+            Movement.association,
+            Ambition.nation,
+            Creed.reform,
+            actor.study,
+            actor: actor.id,
+            year: j['year'],
+          )
+        : PoliticalLife.fromJson(j['life']);
+    if (life.movement == Movement.party && j['life']?['party'] == null) {
+      life.party._found(j['board'].first, j['year']);
+    }
     return Commonwealth._(
-      life: j['life'] == null
-          ? PoliticalLife.start(
-              Origin.teachers,
-              Movement.association,
-              Ambition.nation,
-              Creed.reform,
-              actor.study,
-              actor: actor.id,
-              year: j['year'],
-            )
-          : PoliticalLife.fromJson(j['life']),
+      life: life,
       title: j['title'],
       year: j['year'],
       seed: j['seed'],

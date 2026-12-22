@@ -302,6 +302,12 @@ extension _FactionDesk on _PoliticsState {
     final chosen = focusBloc ?? currentOffer ?? Bloc.reform;
     final b = chosen.present(polity) ? chosen : Bloc.reform;
     return [
+      if (returnToFile)
+        TextButton.icon(
+          onPressed: () => openFile(file),
+          icon: const Icon(Icons.arrow_back),
+          label: const Text('Kembali ke Intrik'),
+        ),
       if (room != null)
         TextButton.icon(
           onPressed: () => enter(room),

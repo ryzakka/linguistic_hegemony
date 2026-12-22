@@ -308,6 +308,8 @@ extension _PowerRooms on _PoliticsState {
         'Semua ${district.unit} Anda mendukung petisi. Jika lolos, pengaruh ${proposer.cause.label.toLowerCase()} +5. Petisi tidak mengubah hukum.',
       ),
       order(Move.petition, target: petitioner.index, primary: true),
+      if (c.canFormMinistry(district))
+        link('Mosi parlemen', Icons.how_to_vote, () => openFile(_File.motion)),
       link('Perundingan koalisi', Icons.handshake, () => select(2)),
       link(
         'Undang-undang dan kebijakan',

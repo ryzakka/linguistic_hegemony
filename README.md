@@ -18,6 +18,12 @@ Masuk melalui **Politik → Karier**. Buka lukisan ruang sidang untuk menggalang
 
 [Contoh petisi 78 suara dan panduan ruang kekuasaan](docs/perjalanan-politik.md#kantor-pribadi-dan-ruang-kekuasaan)
 
+### Intrik dan perebutan kekuasaan
+
+Pilih **Politik → Intrik** untuk menggagalkan persekongkolan, mendirikan partai, menantang ketua, menanggapi skandal atau menggugat kabinet. Ketika peta berhenti karena laporan intrik, periksa siapa yang mendekati pengurusmu sebelum memasuki Januari.
+
+[Panduan intrik dan contoh kembali dari oposisi](docs/perjalanan-politik.md#intrik-dan-perebutan-kekuasaan)
+
 ### Politik internal
 
 Buka **Politik → Faksi** untuk menemui pemimpin partai, bangsawan, industrialis, serikat buruh, perwira, pemuka agama dan elite kerajaan. Perhatikan tuntutan dan reaksi mereka sebelum mengesahkan kebijakan. Di pemerintahan parlementer, kursi satu partai mitra dapat mengubah posisi minoritas menjadi pemerintahan koalisi.

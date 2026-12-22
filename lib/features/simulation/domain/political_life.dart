@@ -94,6 +94,31 @@ enum Office {
 }
 
 enum Move {
+  foundParty(
+    'Dirikan partai',
+    100,
+    null,
+    'Bersama sekutu pengurus, bentuk partai dan pimpin hingga kongres. Pengaruh politik +10.',
+  ),
+  conspire(
+    'Gelar kongres luar biasa',
+    65,
+    null,
+    'Perlu 51 suara. Sekutu dengan loyalitas 70 memberi 15 suara tambahan. Di bawah 70, sekutu membelot, suara −20 dan skandal pecah.',
+  ),
+  reply(
+    'Terbitkan hak jawab',
+    60,
+    null,
+    'Akhiri skandal dan pulihkan 4 reputasi.',
+  ),
+  noConfidence(
+    'Ajukan mosi tidak percaya',
+    80,
+    null,
+    'Raih 51 suara untuk mengganti kabinet dan memimpin pemerintahan. Reputasi +5 jika lolos, −5 jika gagal.',
+  ),
+
   investigate(
     'Selidiki rahasia',
     45,
@@ -300,6 +325,8 @@ enum Move {
     'Pensiun permanen. Beralih ke pewaris dengan 70% kekayaan dan sebagian jaringan.',
   );
 
+  bool get intrigue =>
+      const {foundParty, conspire, reply, noConfidence}.contains(this);
   bool get confidential => this == investigate || this == protect;
   bool get isFaction => const {
     visitBloc,
@@ -382,6 +409,8 @@ const _training = [
 /// Each Commonwealth snapshot owns its own political record. All writes
 /// happen on the private copy held by a _Session.
 class PoliticalLife {
+  PartyPolitics _party = PartyPolitics();
+  PartyPolitics get party => _party;
   FactionNetwork _network = FactionNetwork();
   FactionNetwork get network => _network;
   final Origin origin;
@@ -507,6 +536,7 @@ class PoliticalLife {
   void _note(int year, String note) => _history.insert(0, '$year · $note');
   Map<String, dynamic> toJson() => {
     'network': _network.toJson(),
+    'party': _party.toJson(),
     'origin': origin.name,
     'movement': movement.name,
     'ambition': ambition.name,
@@ -531,31 +561,36 @@ class PoliticalLife {
     'line': [..._line],
     'history': [..._history],
   };
-  factory PoliticalLife.fromJson(Map<String, dynamic> j) => PoliticalLife._(
-    Origin.values.byName(j['origin']),
-    Movement.values.byName(j['movement']),
-    Ambition.values.byName(j['ambition']),
-    Creed.values.byName(j['creed']),
-    Office.values.byName(j['office']),
-    j['actor'],
-    j['money'],
-    j['reputation'],
-    j['seats'],
-    j['transfers'],
-    j['succession'],
-    j['heir'],
-    j['ally'],
-    j['head'],
-    j['running'],
-    List<int>.from(j['power']),
-    {for (final v in j['used']) Move.values.byName(v)},
-    {for (final v in j['laws']) Move.values.byName(v)},
-    {for (final v in j['honors']) Ambition.values.byName(v)},
-    List<int>.from(j['line']),
-    List<String>.from(j['history']),
-    j['sponsor'],
-    j['pledged'] ?? false,
-  ).._network = FactionNetwork.fromJson(j['network']);
+  factory PoliticalLife.fromJson(Map<String, dynamic> j) =>
+      PoliticalLife._(
+          Origin.values.byName(j['origin']),
+          Movement.values.byName(j['movement']),
+          Ambition.values.byName(j['ambition']),
+          Creed.values.byName(j['creed']),
+          Office.values.byName(j['office']),
+          j['actor'],
+          j['money'],
+          j['reputation'],
+          j['seats'],
+          j['transfers'],
+          j['succession'],
+          j['heir'],
+          j['ally'],
+          j['head'],
+          j['running'],
+          List<int>.from(j['power']),
+          {for (final v in j['used']) Move.values.byName(v)},
+          {for (final v in j['laws']) Move.values.byName(v)},
+          {for (final v in j['honors']) Ambition.values.byName(v)},
+          List<int>.from(j['line']),
+          List<String>.from(j['history']),
+          j['sponsor'],
+          j['pledged'] ?? false,
+        )
+        .._network = FactionNetwork.fromJson(j['network'])
+        .._party = j['party'] == null
+            ? PartyPolitics()
+            : PartyPolitics.fromJson(j['party']);
 }
 
 extension PoliticalCareer on Commonwealth {
@@ -617,6 +652,7 @@ extension PoliticalCareer on Commonwealth {
             coalition +
             institutionalBonus(district) +
             popularSupport(district) +
+            campaignEffect +
             district.literacy ~/ 10 +
             (life.executive ? 3 : 0) -
             pressure)
@@ -662,6 +698,11 @@ extension PoliticalCareer on Commonwealth {
       ? 'Kerabat'
       : 'Anak angkat';
   String? blocked(Move m, Constituency district, {int? target}) {
+    if (m.intrigue) {
+      if (target != null) return 'Tindakan ini tidak memerlukan sasaran.';
+      final issue = _intrigueBlock(m, district);
+      if (issue != null) return issue;
+    }
     if ((m == Move.decline || m == Move.promise) &&
         (life.sponsor == null || life.pledged)) {
       return 'Tidak ada tuntutan baru.';
@@ -828,6 +869,14 @@ extension PoliticalCareer on Commonwealth {
     l._money -= m.cost;
     if (m.power != null) l._boost(m.power!, gain(m));
     switch (m) {
+      case Move.foundParty:
+      case Move.conspire:
+      case Move.reply:
+      case Move.noConfidence:
+        e.record(player.id, m.title);
+        e._intrigueAction(m, district);
+        e.honors(district);
+        return e.finish();
       case Move.investigate:
       case Move.protect:
       case Move.disclose:
@@ -994,6 +1043,20 @@ extension _PoliticalYear on _Session {
         );
     final wasExecutive = l.executive;
     l.network._inherit();
+    final party = l.party;
+    party._endPlot();
+    party._scandalUntil = 0;
+    party._report = null;
+    if (party.chair == previous.id ||
+        party.chair != null && !people[party.chair!].alive) {
+      party._chair = board.firstWhere(
+        (i) => i != successor.id && i != previous.id && people[i].alive,
+      );
+      party._congress = year + 1;
+    } else if (party.founded && party.congress <= year) {
+      // A succession replaces this year's political session.
+      party._congress = year + 1;
+    }
     l._actor = successor.id;
     l._line.add(successor.id);
     l._transfers++;
@@ -1061,6 +1124,7 @@ extension _PoliticalYear on _Session {
       return;
     }
     if (g != null) l.network._advance(this, g);
+    _partyYear(district);
     final ballot = finish();
     if (l.head != null && !people[l.head!].alive) l._head = ballot.rival.id;
     if (district.offer(year) && l.sponsor == null) {
@@ -1128,6 +1192,7 @@ extension _PoliticalYear on _Session {
     if (g != null) {
       l.network._yearInOffice(this, g);
       l.network._invite(this, g);
+      _plotYear(g);
     }
     honors(district);
   }

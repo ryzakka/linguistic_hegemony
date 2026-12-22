@@ -2584,6 +2584,9 @@ class GameController extends StateNotifier<GameState> {
       final next = previous.advance(nextDate.year, district: current.district);
       final major =
           next.life.actor != previous.life.actor ||
+          next.party.report != previous.party.report ||
+          next.party.lastCongress != previous.party.lastCongress ||
+          next.party.lastMotion != previous.party.lastMotion ||
           next.life.network.invitation != null ||
           next.life.network.deadline == next.year ||
           (previous.life.network.patron != null && next.life.network.patron == null) ||
